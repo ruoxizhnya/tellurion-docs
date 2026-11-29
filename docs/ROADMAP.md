@@ -1,13 +1,14 @@
 ---
 status: evergreen
-last-verified: 2026-11-13
-verified-by: ODR-074（2026-11-13）：九条挂起任务裁决同步——§明确不做 补实盘证券状态校验 / 期权·两融·竞价 / 产业链 UI / 浅色主题四行，§S2 补 `hypothesis_source` 维持挂起与「加列已解锁」。DOC-24（2026-11-13）：S2 由「⬜ 待开始」改为「🔶 部分达成」——实测 core `docs/openapi.yaml` 已收录 Industry (P2-2) 四个端点与 Macro (P2-1)，`hypothesis_source` 在 12 仓零命中；出口判据逐条标注。此前：DOC-PRODUCT-DRIFT-FIX（2026-11-12）：QT-32 状态对齐 core 台账（2026-11-10 收口）、删除「仅 data 接线」过期断言并改指 SYSTEM-DESIGN §4/§5、实盘说明死链改指 broker ADR-0003。此前：DOC-FRONTMATTER-HYGIENE（2026-11-12）：frontmatter 校时。此前：DOC-11（2026-10-26）：修正「当前阶段」与阶段表的自相矛盾（S0 已完成、S1 进行中），补工程解耦线与产品线的分工；产品阶段判据未改。此前：产品重构讨论（2026-09-16）
+last-verified: 2026-11-29
+verified-by: 2026-11-29 现行基线核验：补 v2.0 目标文档指针；按 agent 实现订正红队验证器链为 5+1 已接入探索循环与 verdict 回写，S2 仍因 `hypothesis_source` 未达成。
 supersedes: archive/ROADMAP-history.md（Phase 1-4 / Sprint 1-8）
 ---
 
 # ROADMAP — 阶段规划
 
 > 任务明细见 [TASKS.md](https://github.com/ruoxizhnya/tellurion/blob/main/docs/TASKS.md) · 定位见 [PRODUCT.md](PRODUCT.md) · 架构见 [SYSTEM-DESIGN.md](SYSTEM-DESIGN.md)（`ARCHITECTURE.md` 已 `status: archived`，仅作拆仓前历史参考）
+> **v2.0 目标**见 [`design/v2-0-target-architecture.md`](design/v2-0-target-architecture.md)；它不改变本页 S0~S4 的当前状态，阶段状态仍以本页核验为准。
 
 ---
 
@@ -36,7 +37,7 @@ S0 的出口判据（回测数字可信）已达成，所以当前不是 S0。S1
 | 阶段 | 名称 | 目标 | 出口判据（可验证） | 状态 |
 |---|---|---|---|---|
 | **S0** | 止血 | 让现有回测数字可信 | P0-1~P0-6 全部通过；CI 红绿可见；新测试能被 git 跟踪 | ✅ 完成（2026-09-17） |
-| **S1** | 通回路 | AI 能跑完一次完整实验循环 | 一条意图 → 配置 → 注册 → 回测 → 出结果，端到端可复现 | ⏳ 进行中 |
+| **S1** | 通回路 | AI 能持续跑完完整实验循环 | 无人干预连续 100 次实验，并产出一份含路径缩略图的可审阅摘要 | ⏳ 进行中 |
 | **S2** | 加解释 | 让因子带因果来源 | 产业链数据底座可用 ✅；每个因子有 `hypothesis_source` ⬜ | 🔶 部分达成（底座 ✅ / `hypothesis_source` ⬜） |
 | **S3** | 加宽度 | 拓宽策略空间 | 宏观/跨境数据源接入；新增策略与已有策略相关性 < 0.5 | ⬜ 待开始 |
 | **S4** | 加监控 | 让失效能被发现 | 策略健康度周报可用；regime + drift 接入主流程 | ⬜ 待开始 |
@@ -68,14 +69,14 @@ S0 的出口判据（回测数字可信）已达成，所以当前不是 S0。S1
 
 ---
 
-## S2 · 加解释 🔶（部分达成，2026-11-13 复核）
+## S2 · 加解释 🔶（部分达成，2026-11-29 复核）
 
 schema 收口（migrations 可执行 + 版本管理）· 产业链数据底座最小版 `query_supply_chain()` · 因子增加 `hypothesis_source` 字段 · 红队验证器链落地。
 
-**现状（2026-11-13 实测）**：
+**现状（2026-11-29 实测）**：
 - 产业链数据底座 ✅ —— core `docs/openapi.yaml` 已收录 `Industry (P2-2)`（`/api/industry/tree` · `/edges` · `/vitality` · `/etf/{etf_code}/constituents`）与 `Macro (P2-1)`（`/api/macro/series`），路由实现在 `cmd/analysis`；
 - `hypothesis_source` ⬜ —— 12 仓 `*.go` / `*.py` / `*.sql` 零命中，字段与写入链均未开始；2026-11-13 裁决**维持挂起**（ODR-074 D9）：等 S1 出口，形状由真实探索数据决定；加列技术上已解锁（core 七表 DDL 退役、漂移对拍退场），阶段门是唯一阻因；
-- 红队验证器链 ⬜ —— 未见落地证据。
+- 红队验证器链 🔶 —— agent 的 5+1 验证器已实现并接入探索循环与 `verdict` 回写；冗余维可能因缺少 `Existing` 输入而「未评估」，因果验证仅覆盖最终候选且依赖 LLM 配置。
 
 **出口**：至少 1 个"从产业链假设出发"的因子完成完整验证并带因果来源。
 **出口判据达成情况**：产业链底座可用 ✅ / 因子带 `hypothesis_source` ⬜（整体未达成，不进入 S3）。

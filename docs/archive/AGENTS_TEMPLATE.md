@@ -1,3 +1,9 @@
+---
+status: archived
+last-verified: 2026-11-30
+verified-by: 2026-11-30 归档为历史模板；活跃导航无引用，现行根 AGENTS.md 采用最小约束与按需索引
+---
+
 # AGENTS.md — AI Agent 通用模板
 
 > **版本**: v2.0

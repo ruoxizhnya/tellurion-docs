@@ -44,13 +44,13 @@ python tools/test_check_repo_docs.py     # 巡检脚本自身的夹具测试（1
 
 | 路径 | 放什么 | 不放什么 |
 |---|---|---|
-| `README.md` | 知识库入口：三种读法 + 12 仓地图 + 单一真相源表 | 具体设计内容 |
+| `README.md` | 知识库入口：四种读法 + 文档分层 + 检查入口 | 具体设计内容 |
 | `docs/SYSTEM-DESIGN.md` | **现行总体设计**：分层 / 四条主链路 / 数据归属 / 边界原则 / 演进阶梯 | 单仓的表与端点 |
 | `docs/REPO-MAP.md` | 12 仓：管什么 / 不管什么 / 拥有 schema / 依赖 | 实现细节 |
 | `docs/SERVICE-INDEX.md` | 各仓 db / api / dataflow 的**索引** | 复制过来的契约正文 |
 | `docs/archive/ARCHITECTURE-pre-split.md` | ⚠️ 拆仓前历史 Reference（已归档，不再更新） | 新的现状描述 |
 | `docs/adr/` | 跨领域架构决策（编号 `adr-NNN`） | 单仓决策（放该仓 `docs/adr/`） |
-| `docs/design/` | 跨领域功能规格（如 EquityDeep） | 服务实现设计 |
+| `docs/design/` | v2.0 目标、独立维护控制面设计与可复用研究 | 服务实现设计、已收口蓝图 |
 | `docs/guides/` | 本地起步 / 部署 / 数据依赖 / 运维 | 一次性排查记录（进 `archive/`） |
 | `docs/archive/` | 历史档案（只读） | 任何"以后要看"的活文档 |
 
@@ -86,3 +86,10 @@ python tools/test_check_repo_docs.py     # 巡检脚本自身的夹具测试（1
 
 本仓的活只在 [docs/TASKS.md](docs/TASKS.md)：目前只有"知识库维护"类事项（导航、坏链、过时声明）。
 跨仓的施工任务一律去 core 的台账，**不要在本仓建单**（会造成两份真相）。
+
+## 7. Agent 阅读与检索边界
+
+- 普通实现任务先读任务包、活跃索引和相关章节；按 ADR 编号展开 `docs/adr/`，不要通读全部决策。
+- `docs/archive/` 只在历史、迁移或审计任务中显式检索，其内容不得直接作为当前事实。
+- `.trae/` 是工具过程材料，不是设计真相；普通实现不读取。
+- 不新增全局 ignore 隐藏历史；需要溯源时必须仍能检索。

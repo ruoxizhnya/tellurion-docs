@@ -1,12 +1,13 @@
 ---
 status: evergreen
-last-verified: 2026-11-13
-verified-by: ODR-074（2026-11-13）：九条挂起任务裁决同步——§4 实盘行补「live + 回环只 Warn 为有意设计」（D5）、表后补实盘域代码边界（D1）、§7 过渡态补实盘交易域代码退役批（D1/D3）。DOC-21（2026-11-13）：§2 版本 pin 数字全部改为指向 `REPO-MAP.md` §「版本 pin」（该节由脚本比对 12 仓 `go.mod`，本页不重复维护版本号）。DOC-19（2026-11-13）：§7 部署路径句删除已不存在的 services 覆盖层 compose 文件（2026-11-11 回收），改指 core 唯一 `docker-compose.yml` + `--profile`（full / nt / orchestration-worker / tools，实测 core 仓 compose 服务与 profile）。此前：DOC-P3-MATRIX-TABLE-GRAIN（2026-11-12）：核验 §5 `run` 行未含 `run.backtest_results` 例外（原文按 schema 粒度把 `run.*` 全归 orchestration），按 core 审计矩阵 `:41` 与 `pkg/storage/backtest_results.go` 的事实补注「表粒度例外：结果面 `run.backtest_results` 归 core，编排只经 API 读」；`public` 行与因子派生表归属未动。此前：2026-11-11 DDD 边界审查同步（§4 批量/分析的目标态改为「core 指标权威 + analytics 只读参考，不迁移」，依据 ADR-039；§5 新增 `public` 行，钉因子治理与派生表 owner=core，依据 ADR-037/038；§2 contracts 版本口径当时同步，2026-11-13 起统一指向 REPO-MAP）；代码-文档对齐审计（2026-11-11）：订正 §3 依赖边（`contracts` 与 `kit` 实测互不 require）、§4「今天」四条链路、§5「今天实际」六行、§7 阶梯与过渡态；删去「生产写入仍由 core `cmd/data` 主写」「core 侧零调用方（strategy/risk）」「core `backtest_jobs` 双 owner」「core 仍留 `experiments`/`factor_hypothesis`」四处过期陈述。依据 = 各仓 `AGENTS.md` / `docs/TASKS.md` + core `internal/repoguard/*_retired_test.go` + 12 仓 `go.mod`。此前：DOC-10 + DOC-11 + DOC-12（2026-10-26）按第四轮目的对齐审计与 ADR-036 订正 §3 依赖边、§5「今天实际」、§7 阶梯/过渡态。
+last-verified: 2026-11-29
+verified-by: 2026-11-29 现行基线核验：订正 `factor_cache` 的 Migration 066 定义与本机施工库现状、broker G3 完成状态，并补 v2.0 目标文档指针；按需求值与因子派生表边界不变。
 ---
 
 # 总体设计（SYSTEM DESIGN）
 
 > **本文是"整个系统怎么设计"的现行版本。** 只写跨仓的结构与边界判断；每个仓的表、接口、链路细节在**该仓的 `docs/`** 里，本文只给指针。
+> **v2.0 目标**见 [`design/v2-0-target-architecture.md`](design/v2-0-target-architecture.md)；本文仍描述现行设计，不受该目标文档替代。
 > 与 [`archive/ARCHITECTURE-pre-split.md`](archive/ARCHITECTURE-pre-split.md) 的分工：那份是**拆仓前的历史 Reference**（含端口/表数等已失效数字，已移入归档层），本文是**现任**。两者冲突时以本文 + 各仓 `docs/` 为准。
 
 ---
@@ -95,7 +96,7 @@ verified-by: ODR-074（2026-11-13）：九条挂起任务裁决同步——§4 �
 | `ai` | `tellurion-agent` | 自持自读 | agent 是唯一写者；core 的 `experiments` / `factor_hypothesis` 裸表与写方法已于 2026-11-10 退役（`SVC-CORE-AI-RETIRE`） |
 | `quant` | `tellurion`（core） | 只有 core 写 | 运行态真相：订单/成交/持仓/组合快照/对账/`risk_events`（`strategy_state` 已裁**留 core**，U3 作废） |
 | `audit` | `tellurion`（core，`pkg/eventstore` + `pkg/msgbus`） | 只追加；用于消息重放 | 与 `risk.audit_logs`（人操作审计）**不是一回事** |
-| `public`（无 schema 前缀：因子治理 / 用户 / 审计 / `factor_cache`·`factor_returns`·`ic_analysis`） | `tellurion`（core） | core 进程内；对外只有治理面 `POST /api/factor/registrations` | 因子定义与派生值同源归 core（ADR-037/038）；按需求值已于 2026-11-12 落地（run setup 求值 → run 级内存，ADR-037 D2/§8）；`factor_cache` **已退役为遗留表**（ADR-037 D3 修订）：零写者、**禁止新增写者**、覆盖度门禁不读它，空表是预期状态；`factor_returns`/`ic_analysis` 零写者，且**不迁 data/analytics**；`GET /api/factors/:name` 是死链（ADR-041） |
+| `public`（无 schema 前缀：因子治理 / 用户 / 审计 / `factor_cache`·`factor_returns`·`ic_analysis`） | `tellurion`（core） | core 进程内；对外只有治理面 `POST /api/factor/registrations` | 因子定义与派生值同源归 core（ADR-037/038）；按需求值已于 2026-11-12 落地（run setup 求值 → run 级内存，ADR-037 D2/§8）；`factor_cache` **已退役且禁止新增写者**（ADR-037 D3 修订）：core HEAD Migration 066 定义 `DROP TABLE IF EXISTS public.factor_cache`，本机施工库已实测不存在，其他环境须启动迁移或查库确认；覆盖度门禁不读它；`factor_returns`/`ic_analysis` 零写者，且**不迁 data/analytics**；`GET /api/factors/:name` 已退役并返回 410（ADR-041），不得恢复幻影代理 |
 | 无表 | `contracts` / `kit` / `broker` / `ui` | — | 见各仓 `db-schema.md` 的"为什么没有表" |
 
 > 迁移纪律：**按 schema 搬，不按表搬**；每次搬都是"先建第二写者 → 对拍 → 切读 → 停写"，不允许一步切换（QT-17 的四步样板）。
@@ -125,7 +126,7 @@ verified-by: ODR-074（2026-11-13）：九条挂起任务裁决同步——§4 �
 | **S1** | 契约与工具**直接落两个新仓**，core / agent 用 `require` 伪版本（**无 replace**） | ✅ 完成（ADR-D31 形态；contracts / kit 代码已落） |
 | **S2** | 两仓打首个 tag，下游换 tag；两仓自治补齐 | ✅ 完成（细节见 ADR-D31 形态）。**pin 的现状、推进顺序与前置只写在 [`REPO-MAP.md`](REPO-MAP.md) §「版本 pin」，此处不写版本号、不重复维护** |
 | **S3** | agent 删 `replace ../tellurion`，只依赖 tag + HTTP | ✅ 完成（2026-10-25；agent 零 import core） |
-| **X1~X6** | 六个能力服务按 ADR-036 服务化 | ✅ 收口（2026-11-11）：六仓 G0–G4 全绿 —— data G3 2026-11-10、strategy G3/G4 2026-11-10、risk G1/G3/G4 2026-11-10、orchestration G1/G3 2026-11-09、broker G1/G2/G4 已落；analytics 的 `SVC-AN-G3` 由 ADR-0005 关闭、`K7` 挂起，broker `X6c` ⏸。逐仓证据见 [`SERVICE-INDEX.md`](SERVICE-INDEX.md) 与各仓台账归档 |
+| **X1~X6** | 六个能力服务按 ADR-036 服务化 | ✅ 收口（2026-11-11）：data G3 2026-11-10、strategy G3/G4 2026-11-10、risk G1/G3/G4 2026-11-10、orchestration G1/G3 2026-11-09、broker G1/G2/G3/G4 已落（G3 ✅ 2026-11-10，Mock 切读）；analytics 的 `SVC-AN-G3` 由 ADR-0005 关闭、`K7` 挂起，broker `X6c` ⏸。逐仓证据见 [`SERVICE-INDEX.md`](SERVICE-INDEX.md) 与各仓台账归档 |
 
 **已知过渡态（写在这里，避免被当成设计）**：
 - ~~`agent` 仍 `replace ../tellurion`~~ → **已于 2026-10-25 S3 消除**；今天 agent 只走 HTTP。

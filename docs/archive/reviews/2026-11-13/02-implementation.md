@@ -1,5 +1,5 @@
 ---
-status: review
+status: archived
 last-verified: 2026-11-13
 verified-by: 2026-11-13 只读深度审查（角度 2 实现）；证据 = 代码 file:line + 只读目录/哈希/git 观测
 ---

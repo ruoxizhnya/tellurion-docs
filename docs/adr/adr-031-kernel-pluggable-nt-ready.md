@@ -1,6 +1,6 @@
 # ADR-031: 内核可插拔 + 外围服务 NT-ready —— buy vs build 路线（NautilusTrader 侧车，整体替换否决）
 
-> **Status**: **Accepted**（2026-10-12 若曦拍板固化）——阶段 1（契约化）与阶段 2（NT 侧车 PoC）立即执行；**决策门已于 2026-10-14 裁决（若曦拍板）：① 推进生产化**，阶段 3 随 K16 落地，详见 D4 末尾「决策门裁决记录」。**决议变更（2026-10-14，若曦拍板）**：内核定位扩展为**双完整核心热转换（路线二）**，见文末「决议变更记录」，附件 = [design/data-factor-unification.md](../design/data-factor-unification.md)。
+> **Status**: **Accepted**（2026-10-12 若曦拍板固化）——阶段 1（契约化）与阶段 2（NT 侧车 PoC）立即执行；**决策门已于 2026-10-14 裁决（若曦拍板）：① 推进生产化**，阶段 3 随 K16 落地，详见 D4 末尾「决策门裁决记录」。**决议变更（2026-10-14，若曦拍板）**：内核定位扩展为**双完整核心热转换（路线二）**，见文末「决议变更记录」，附件 = [archive/data-factor-unification.md](../archive/data-factor-unification.md)。
 > **Date**: 2026-10-12
 > **Category**: Architecture
 > **Related**: [ADR-027](adr-027-modular-decomposition-to-independent-services.md) · [ADR-028](adr-028-tiered-extension-of-strategy-expression-capability.md) · [ADR-029](adr-029-ai-layer-2026-agent-practice-alignment.md) · [ADR-030](adr-030-draft-observed-improvements.md) · core 仓 `docs/design/kernel/nautilus-trader-kernel-evaluation.md`（NT 深度调研，2026-10-12）· core 仓 `docs/design/kernel/kernel-pluggable-nt-ready.md`（需求与设计）· core 仓 `docs/design/kernel/target-architecture-modular-kernel.md`（模块化内核蓝图，D1–D5）
@@ -139,7 +139,7 @@ Dashboard 与 AI 层**近零改造**（只依赖 canonical 结果 schema，不�
 | D4 决策门三裁决 | **维持**（推进生产化 / VeighNa 取消 / impact 维持 fixed） |
 | D5 Go 约束 | **维持**——NT 全栈指「国外市场策略与执行在 NT 侧车内」，侧车仍是 Python 独立进程、经四契约交互、安全约束不放松 |
 
-**配套蓝图（附件）**：[design/data-factor-unification.md](../design/data-factor-unification.md)——热转换语义五条、性能红线（高频永不跨进程）、规范层 schema、时间语义红线（PIT fail-closed）、因子三元组与热插拔、三期实施路线、拆仓/服务化评估（已归口 ADR-027 复评节）。
+**配套蓝图（附件）**：[archive/data-factor-unification.md](../archive/data-factor-unification.md)——热转换语义五条、性能红线（高频永不跨进程）、规范层 schema、时间语义红线（PIT fail-closed）、因子三元组与热插拔、三期实施路线、拆仓/服务化评估（已归口 ADR-027 复评节）。
 
 **未决处置拍板（2026-10-14，蓝图 §9 七条全按建议落实）**：
 

@@ -1,5 +1,5 @@
 ---
-status: review
+status: archived
 last-verified: 2026-11-13
 verified-by: 2026-11-13 只读深度审查（角度 3 测试）；证据 = CI 定义 + 测试代码 file:line + 当日真跑日志（reports/test-2026-11-13/*，只读引用）
 ---

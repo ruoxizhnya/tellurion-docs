@@ -1,13 +1,13 @@
 ---
 status: evergreen
-last-verified: 2026-11-13
-verified-by: ODR-074（2026-11-13）：九条挂起任务裁决后同步对外口径——L2 产业链查询改为「仅 API，无 UI 入口」、能力状态补建页触发（S2 出口）与 `hypothesis_source` 维持挂起、边界表补实盘证券状态校验 / 期权·两融·竞价 / 产业链 UI / 浅色主题四行。DOC-27（2026-11-13）：成功指标节补「数据从哪来 / 多久可评 / 能否回填 / 责任仓」表——先证伪：读取 agent `handlers_pipeline.go` 与 `api-schema.md`、core `cmd/analysis/main.go` 保留期（90/365 天）、data `internal/sync` 与 `ingest.raw`、三仓 CI artifact（仅 UI e2e 7 天）；结合 ODR-072「宿主 PG 无备份」结论，明确四个指标均「可测但不可回填」。DOC-26（2026-11-13）：按 analytics 本仓 ADR-0005 把 `tellurion-analytics` 从「扩展舱（可独立部署能力单元）」移出，单列「参考实现」角色（core 调用方 0 = 设计），删除正文「有意为之」的旧表述。DOC-25（2026-11-13）：按实测补三处能力状态标——产业链查询（core openapi Industry P2-2 / Macro P2-1 已有，UI `web/src` 零命中 ⇒ 后端可用、仅 API）、`hypothesis_source`（12 仓零命中 ⇒ 未实现，对齐 ROADMAP S2 部分达成）、测量端点（agent `handlers_pipeline.go` 已实现，契约权威在 agent `api-schema.md`，core openapi 已非真相源）。此前：DOC-PRODUCT-DRIFT-FIX（2026-11-12）：按 SYSTEM-DESIGN §4/§5 基准订正「系统构成」接线现状段（data 取数 + strategy resolve + risk resolve + broker HTTP + orchestration 队列，analytics 有意为 0），删除「其余四条无调用方」类过期断言。此前：DOC-FRONTMATTER-HYGIENE（2026-11-12）：frontmatter 校时。此前：DOC-06 成文（2026-10-25 口径三问拍定：扩展舱按"可选项"叙事 / 工程纪律不升入 VISION / 系统构能用功能粒度）——哲学层未动，只补「系统构成」一节并把架构指针从 ARCHITECTURE.md 换到 SYSTEM-DESIGN.md
+last-verified: 2026-11-29
+verified-by: 2026-11-29 v2.0 对齐：工具门面不再把目标态 MCP 写成现行能力；试验日志只提供计数，统计防护仍需显式门禁。其余现行口径沿用 2026-11-13 核证。
 supersedes: 2026-09-15 版（"双对等工作面 + 飞轮闭环"）
 ---
 
 # PRODUCT — 产品定义
 
-> 设计原则见 [VISION.md](VISION.md) · 架构见 [SYSTEM-DESIGN.md](SYSTEM-DESIGN.md)（现行总体设计；`ARCHITECTURE.md` 已于 DOC-03 降级为**拆仓前历史 Reference**，不再作现状依据）· 待办见 [TASKS.md](https://github.com/ruoxizhnya/tellurion/blob/main/docs/TASKS.md)
+> 设计原则见 [VISION.md](VISION.md) · 现行架构见 [SYSTEM-DESIGN.md](SYSTEM-DESIGN.md) · v2.0 目标见 [目标架构](design/v2-0-target-architecture.md) · 待办见 [core TASKS.md](https://github.com/ruoxizhnya/tellurion/blob/main/docs/TASKS.md)
 
 ---
 
@@ -69,7 +69,7 @@ supersedes: 2026-09-15 版（"双对等工作面 + 飞轮闭环"）
 
 ```
 L3  AI 编排层    AI 实验员（唯一编排者，会循环） · 因果审查（被调用，不循环）  ← 唯一需要人在环
-L2  能力层       [MCP 工具桥] → 因子计算 | 回测 | 产业链查询（后端 ✅ / 仅 API，无 UI 入口） | 证据查询 | 验证器链×5   ← 禁止 AI 直接摸数据
+L2  能力层       [工具门面] → 因子计算 | 回测 | 产业链查询（后端 ✅ / 仅 API，无 UI 入口） | 证据查询 | 验证器链×5   ← 禁止 AI 直接摸数据
 L1  数据层       行情 | 财务 | 产业链图谱 | 研究洞察 | 实验日志
 ```
 
@@ -111,7 +111,7 @@ EquityDeep 提供数据与洞察（产业链图谱 + 研究洞察库），**不�
 持续监控：市场状态 + 策略漂移 → 失效即回流到 ①
 ```
 
-**过拟合防护是操作回路的免费副产品**：AI 每调一次底座就留一条日志，"试了多少次"这个数字天然可得——而过拟合的核心判据正是它。所以先跑通回路、把日志记全，防护后面再算。
+**试验计数是操作回路的副产品**：AI 每调一次底座就留一条日志，"试了多少次"因此可得；但多重检验、保留集隔离和晋升门禁仍须显式执行。先跑通回路、把失败与人工重试也记全，再以这些记录支撑过拟合防护。
 
 **AI 挖的是这七维空间里的一个点**：① 因子表达式 ② 系数/参数 ③ 股票池 ④ 持有期 ⑤ 合成权重 ⑥ 过滤条件 ⑦ 买卖规则。每一次"挖"= 调底座跑一次。
 

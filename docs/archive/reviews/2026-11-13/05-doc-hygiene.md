@@ -1,5 +1,5 @@
 ---
-status: review
+status: archived
 last-verified: 2026-11-13
 verified-by: 2026-11-13 自上而下五角审查 · 角度 5（文档架构与卫生）；只读静态审查，未运行构建/测试，未修改任何既有文档
 ---

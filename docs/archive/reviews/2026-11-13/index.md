@@ -1,5 +1,5 @@
 ---
-status: review
+status: archived
 last-verified: 2026-11-13
 verified-by: 2026-11-13 自上而下五角审查索引；只读审查，未修改业务代码与既有文档；审查阶段未提交，本目录由后续施工会话原样入库（仅把 `file://` 绝对链接规范为相对路径 / 仓 URL）
 ---

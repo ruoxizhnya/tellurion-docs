@@ -1,7 +1,7 @@
 ---
 status: evergreen
-last-verified: 2026-11-11
-verified-by: 10 仓功能边界契约（db / api / dataflow）落地后建立索引；每行与对应仓实际文件核对。2026-11-07 DOC-13：新增「六服务 × ADR-036 就绪门 → 工单对照」。2026-11-11 代码-文档对齐审计：六服务台账已瘦身（结案条目移入各仓 `docs/archive/`），原「`###` 标题 + 行号」取证方式失效；改为按各仓 `TASKS.md` frontmatter 与 `AGENTS.md` 的收口日期重判每门状态（data G3 2026-11-10、strategy G3/G4 2026-11-10、risk G1/G3/G4 2026-11-10、orchestration G1/G3 2026-11-09、broker G3 ⬜）。
+last-verified: 2026-11-29
+verified-by: 2026-11-29 现行基线核验：broker G3 已于 2026-11-10 完成（Mock 切读）；X6c 真钱通道仍挂起，读法继续区分两者。
 ---
 
 # 服务仓功能边界索引（SERVICE INDEX）
@@ -76,11 +76,11 @@ verified-by: 10 仓功能边界契约（db / api / dataflow）落地后建立索
 | `tellurion-risk` | X3 · `QT-42` | ✅ | ✅ 2026-11-10 | ✅ | ✅ 2026-11-10 | ✅ 2026-11-10 |
 | `tellurion-analytics` | X4 · `QT-43` | ✅ | ✅ | ✅ | **关闭**（ADR-0005，2026-11-10；`K7` 挂起 — 非未完成） | ✅ |
 | `tellurion-orchestration` | X5 · `QT-44` | ✅ | ✅ 2026-11-09 | ✅ | ✅ 2026-11-09 | ✅ |
-| `tellurion-broker` | X6 · `QT-45` | ✅ | ✅ | ✅ | ⬜（开放；不影响 Mock 通道） | ✅ |
+| `tellurion-broker` | X6 · `QT-45` | ✅ | ✅ | ✅ | ✅ 2026-11-10（Mock 切读） | ✅ |
 
 **读法**：
 - ✅ = 该门已收口且有真库/端到端证据（日期为收口日）；⬜ = 仍未做；「关闭」= 经裁决不再实施，不是没做。
-- `tellurion-broker` 的 `X6c`（真实 XTP）仍 ⏸，重开条件 P1~P5 写在 broker `docs/TASKS.md`；**`G3 ⬜` 与 `X6c ⏸` 是两件事**，前者是 HTTP 面/部署腿的剩余项，后者是真钱通道。
+- `tellurion-broker` 的 `X6c`（真实 XTP）仍 ⏸，重开条件 P1~P5 写在 broker `docs/TASKS.md`；**`G3 ✅` 与 `X6c ⏸` 是两件事**，前者是 Mock 通道的切读收口，后者是真钱通道，G3 完成不代表 X6c 开放。
 - 六仓的「G3」都不是「切读完成度」的统一口径：data 的 G3 是 core `cmd/data` 停写并删除，risk 的 G3 是 core 走 `resolve` 快照（`SVC-CORE-RISK-RETIRE`），orchestration 的 G3 是 core 裸表 `backtest_jobs` 退役。**判据看各仓归档里的验收输出，不看门号**。
 
 **脚注 1 · 同号不同义：「派发块 G4」≠「就绪门 G4」**。表内 G4 列只指 ADR-036 的**可运维就绪门**（失败语义 / 超时重试 / runbook）。六仓台账里另有一套「**派发块 G4**」编号（wave-2 派工块，ADR-0006「服务间角色 `service` 落策略表」），现行出处为 `tellurion-risk` 台账 / 归档里的派工块条目。**施工记录里的「派发块 G4」不得当成就绪验收引用**。

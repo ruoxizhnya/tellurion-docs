@@ -1,7 +1,7 @@
 ---
 status: evergreen
-last-verified: 2026-11-13
-verified-by: DOC-28（2026-11-13）：六处漂移订正——data 对外面删已撤的 `/factors/{name}@{hash}` 并改 28 条路由 / 25 张表（原 23）；strategy 改 13 业务端点（5 公开读 + 8 受保护写，原「写 7 + 读 2」）；orchestration 改 16 条 `/api/*`（任务 7 + 父作业 2 + worker 5 + artifacts 1 + provenance 1，原「任务 4 + 批量 4 + 算力 2」）；risk「零 import contracts」已于 2026-11-11 收口（实测 5 文件 import、go.mod v0.10.0），偏差只剩 analytics；表头加核对日期与口径。DOC-21（2026-11-13）：§版本 pin 改为机器可读表（`<!-- pins:begin -->`），逐行退化为「pin 见 §版本 pin 表」，由 tools/check_doc_counts.py --workspace 比对 12 仓 go.mod（实测 contracts 全 pin v0.10.0、kit 全 pin v0.5.0，analytics 未引入 contracts、broker 未引入 kit）。此前：DOC-P3-MATRIX-TABLE-GRAIN（2026-11-12）：core / orchestration 两行显式标 `run.backtest_results` 表粒度例外（owner=core，证据 core `pkg/storage/backtest_results.go` + core 审计矩阵 `:41`），并注明 core 矩阵 `:43` 因子派生表 owner 待 core 订正（本仓台账 `CORE-MATRIX-FACTOR-OWNER-FIX`）。此前：代码-文档对齐审计（2026-11-11）：按 12 仓 `go.mod` 实测重写版本列，按各仓 `AGENTS.md` / `docs/TASKS.md` 订正状态列与「core 侧零调用方」类断言；删去 `strategy_state` 归属、`backtest_jobs` 双 owner、core `cmd/data` 提供生产 :8081 三处过期陈述。此前：DOC-11 + DOC-12（2026-10-26）按第四轮审计订正状态列与依赖边；按 ADR-036 增加「定位」块。实测依据 = 12 仓 `go.mod` / 各仓 `cmd/*service` / 各仓 `Dockerfile` / `deploy/compose.yaml`。
+last-verified: 2026-11-29
+verified-by: 2026-11-29 现行基线核验：依赖图删除 core → analytics 的误绘出站边，注明 analytics 只读上游 artifact；broker 订正为 G0–G4 完成，X6c 真钱通道仍挂起。
 ---
 
 # 仓地图（REPO MAP）
@@ -24,7 +24,7 @@ verified-by: DOC-28（2026-11-13）：六处漂移订正——data 对外面删�
 | 8 | `tellurion-risk` | 服务 | `tellurion-risk` | 规则真相源（定义/版本/审批/审计）+ 聚合监控 + 熔断下发 | **同步裁决**（`CheckOrder` 留 core 进程内）；不下单；不碰资金 | `risk` | 规则 5 + 运行 4 + 监控 3 | 已实装；G0–G4 全绿（G1/G3/G4 ✅ 2026-11-10，:8089）；core 的 `risk_service.resolve_enabled` 出厂 **true**（限额走 `POST /api/risk/resolve` 快照），`events_enabled` 仍出厂 **false**（事件回传覆盖见 `RISK-EVENTS-COVERAGE` ⏸）；依赖见 §版本 pin 表 |
 | 9 | `tellurion-analytics` | 服务 | `tellurion-analytics` | 指标 / 基准 / Brinson 与因子归因 / 敏感性 / 蒙特卡洛 / 报告导出 | 不生产数据；不改回测结果；**不读时钟、不读随机**（`seed` 必填） | `analysis` | 8 端点（2 个异步） | 已实装；G0–G2/G4 已跑真库腿（:8087）；ADR-0005（2026-11-10）定位为独立只读分析服务/参考实现，**core 调用方为 0 是有意为之**（`SVC-AN-G3` 关闭、K7 挂起）；pin 见 §版本 pin 表 |
 | 10 | `tellurion-orchestration` | 服务 | `tellurion-orchestration` | job 队列 / batch / walkforward / worker 注册 / `run_artifacts` 三 hash 留痕 | **不解释结果**、不重算指标、不做风控裁决；**`run` 是任务域，不含订单/持仓** | `run`（六表；`strategy_state` **不属本仓** —— 2026-10-21 H5 裁决归 core `quant.strategy_state`；**表粒度例外**：`run.backtest_results` 归 core，见本节注） | 16 条 `/api/*`：任务 7 + 父作业 2 + worker 5 + artifacts 1 + provenance 1（另 2 条公开探针） | 已实装；G0–G4 全绿（G1 ✅ 2026-11-09、G3 ✅ 2026-11-09，:8088）；worker 进程在 core（本仓零 import core）；`run.backtest_jobs` 是唯一 owner（core 裸表 `backtest_jobs` 已随 Migration 065 删除）；pin 见 §版本 pin 表 |
-| 11 | `tellurion-broker` | 服务 | `tellurion-broker` | 交易通道适配（`MockTrader` → `XTPTrader`）：下单/撤单/查单/持仓/成交 | 不做风控判断；不改订单内容（除柜台最小单位换算）；**无对账+幂等+熔断不接真钱**；不做本地交易真相 | 无（订单/成交/持仓在 **core `quant`**；将来建 `exec` 镜像须先立 ADR） | `BrokerGateway` port + HTTP 面（G1） | 服务（ADR-036）：Mock 网关 :8091 + `Dockerfile` / `deploy/compose.yaml`；G0–G2/G4 已收口，G1 HTTP 面已落且 **core 唯一真实通道已切到本仓 HTTP**（`SVC-CORE-BROKER-RETIRE` 2026-11-10：`pkg/bootstrap.BuildExecutionTrader` → `pkg/brokerhttp`，缺 `BROKER_URL` 即 fail-loud；`pkg/trading` 的 `MockTrader` 类型仍在但已无装配入口）；真实 XTP 挂起（X6c ⏸，重开条件 P1~P5）；pin 见 §版本 pin 表 |
+| 11 | `tellurion-broker` | 服务 | `tellurion-broker` | 交易通道适配（`MockTrader` → `XTPTrader`）：下单/撤单/查单/持仓/成交 | 不做风控判断；不改订单内容（除柜台最小单位换算）；**无对账+幂等+熔断不接真钱**；不做本地交易真相 | 无（订单/成交/持仓在 **core `quant`**；将来建 `exec` 镜像须先立 ADR） | `BrokerGateway` port + HTTP 面（G1） | 服务（ADR-036）：Mock 网关 :8091 + `Dockerfile` / `deploy/compose.yaml`；G0–G4 已收口（G3 ✅ 2026-11-10，Mock 切读），G1 HTTP 面已落且 **core 唯一真实通道已切到本仓 HTTP**（`SVC-CORE-BROKER-RETIRE` 2026-11-10：`pkg/bootstrap.BuildExecutionTrader` → `pkg/brokerhttp`，缺 `BROKER_URL` 即 fail-loud；`pkg/trading` 的 `MockTrader` 类型仍在但已无装配入口）；真实 XTP 挂起（X6c ⏸，重开条件 P1~P5）；pin 见 §版本 pin 表 |
 | 12 | `tellurion-docs` | 文档 | — | 总体设计 / 跨领域 ADR / 运维指南 / 历史档案 | 不复制服务仓的 db/api/dataflow；不放过期现状数字 | 无 | 本仓 | 现行 |
 
 > **`run.backtest_results` 表粒度例外（2026-11-12 补注，DOC-P3-MATRIX-TABLE-GRAIN）**：该表归 **core**（结果面单一写者），orchestration 只经 API 读结果；证据 = core `pkg/storage/backtest_results.go` 的 `CREATE TABLE run.backtest_results` + core 审计矩阵 `:41`（2026-10-21 裁决）。本仓 `SYSTEM-DESIGN.md` §5 `run` 行已同步标注同一例外。另：core 审计矩阵 `:43` 的因子派生表 owner 仍写 `tellurion-data`（与 ADR-038 矛盾），属 core 仓文件，本仓已立待派指针 `CORE-MATRIX-FACTOR-OWNER-FIX`（见 [TASKS.md](TASKS.md)），不代改。
@@ -36,10 +36,12 @@ verified-by: DOC-28（2026-11-13）：六处漂移订正——data 对外面删�
 ```
 ui ──(HTTP)──► core ◄──(HTTP)── agent
                 │
-                ├──(HTTP，run 前 / 异步)──► data / strategy / risk / analytics / orchestration / broker
+                ├──(HTTP，run 前 / 异步)──► data / strategy / risk / orchestration / broker
                 ├──(require)──► contracts
                 └──(require)──► kit
 ```
+
+> `tellurion-analytics` 只读上游 artifact，core 不调用 analytics，因此图中没有 core → analytics 的 HTTP 出站边。
 
 > **`contracts` 与 `kit` 互不依赖**（2026-11-11 实测：两者 `go.mod` 都没有对方）。库是两个正交的：契约放业务形状，kit 放工具。
 
@@ -82,8 +84,8 @@ ui ──(HTTP)──► core ◄──(HTTP)── agent
 **前置（升之前必须满足）**：① 目标版本已 push annotated tag；② 该版本的 `CHANGELOG.md` 节与兼容矩阵行已更新（库仓 `check_release_matrix` 绿）；③ 若涉及删符号，先满足对应下游迁移单（如 contracts 的 `CT-06-ALIAS-EXIT` 要求三仓迁移完成）。
 
 > **箭头图例**：`A ──► B` = A 调用 / 依赖 B，箭头指向**被调方**（与下表「从 → 到」同向）。
-> 六服务的 HTTP 边一律是 **core → 各服务的「对外面」**（run 前取数 / 异步派活），
-> 六服务在此是**被调方** —— 与上表「对外面」列、各仓 `docs/ARCHITECTURE.md` §5
+> 除 analytics 外，当前实际 HTTP 出站边按 [`SYSTEM-DESIGN.md`](SYSTEM-DESIGN.md) §4/§5；
+> 上图列出的 data / strategy / risk / orchestration / broker 在此是**被调方** —— 与上表「对外面」列、各仓 `docs/ARCHITECTURE.md` §5
 > 的读侧（引擎读服务端点）同向。
 
 | 边 | 机制 | 违反的后果 |

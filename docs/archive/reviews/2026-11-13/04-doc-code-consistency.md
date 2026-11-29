@@ -1,5 +1,5 @@
 ---
-status: review
+status: archived
 last-verified: 2026-11-13
 verified-by: 2026-11-13 只读深度审查（角度 4 文档-代码一致性）；逐仓对照 go.mod / 路由注册 / openapi / 各仓 docs
 ---

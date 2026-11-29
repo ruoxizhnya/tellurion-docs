@@ -409,6 +409,6 @@ verified-by: 2026-11-11 代码-文档对齐审计；端口/端点未复制
 
 - 12 仓根目录的 `SERVICE.md` 已按本规范落地，各仓 `README.md` 顶部加了指针；每仓一个独立 commit（`docs(card): 新增 service card`）。
 - core / agent / ui 三仓没有 runbook，其卡片 `truth.runbook` 写 `null`，「排查」段指向 `docs/TASKS.md` 的六字段缺口条；**没有虚构 runbook 指针**。
-- 未裁归属在卡片里显式标注「待裁决」并指向 `ddd-boundary-review-2026-11-11.md` 的对应条目：`factor_returns` / `ic_analysis`（C3/D1）、core 与 analytics 指标权威口径（C4/D4）、`contracts/risk` 与 risk 自持 `Snapshot`（C5/D3）。
+- 原 DDD 审查中的三项归属均已裁决，卡片不再标注「待裁决」：`factor_returns` / `ic_analysis` 归 core（[ADR-038](../adr/adr-038-factor-derived-tables-ownership.md)）；core 是运行时指标权威、analytics 是只读参考实现（[ADR-039](../adr/adr-039-metric-authority-and-dual-implementation.md)）；`Snapshot` 等风控快照形状以 `contracts/risk` 为唯一真相（[ADR-040](../adr/adr-040-risk-snapshot-single-source.md)）。[2026-11-11 DDD 审查](../archive/ddd-boundary-review-2026-11-11.md) 仅作历史证据。
 - `SERVICE-INDEX.md` 已加「服务卡」列。
 - **没有写 `tools/check_service_cards.py`**：是否把 frontmatter / 边 / 路径做成门禁仍是**待定**，本轮不设门禁；现阶段只靠 `last-verified` 与本规范 §9 的触发复核。
