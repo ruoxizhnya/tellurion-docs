@@ -53,6 +53,7 @@ verified-by: 2026-11-30索引轻量化：保留编号、状态、日期、链接
 | [ADR-039](adr/adr-039-metric-authority-and-dual-implementation.md) | **指标权威：core 运行时权威，analytics 只读参考实现** | **Accepted** | 2026-11-11 |
 | [ADR-040](adr/adr-040-risk-snapshot-single-source.md) | **风控快照形状唯一真相 = `contracts/risk`** | **Accepted** | 2026-11-11 |
 | [ADR-041](adr/adr-041-ai-factor-tools-no-phantom-endpoints.md) | **AI 因子工具面：不新造端点** | **Accepted** | 2026-11-11 |
+| [ADR-042](adr/adr-042-readonly-snapshot-and-coarse-screening-boundary.md) | **只读研究快照与粗筛边界** | **Proposed**（2026-11-30 起草，待主任裁决；批准前不得施工） | 2026-11-30 |
 
 > **状态唯一真相源**：上表是 ADR 状态的唯一维护处，本页不另设状态清单或状态变更日志；改状态只改对应索引行。
 > **归档规则**：Superseded 文件通常移入 [`archive/superseded-adr/`](archive/superseded-adr/)；被大量在版 ADR 正文引用者可留原位，但须在文首与本表同时标注。
@@ -137,9 +138,10 @@ verified-by: 2026-11-30索引轻量化：保留编号、状态、日期、链接
 | [ODR-072](archive/odr/odr-072-audit-wave5-security-reliability-deps.md) | 第五轮 · 安全 / 可靠性 / 依赖（W5） | Accepted | Audit | 2026-11-11 |
 | [ODR-073](archive/odr/odr-073-audit-wave6-service-repos-frontend.md) | 第五轮 · 服务仓 / 前端逐仓巡检（W6） | Accepted | Audit | 2026-11-11 |
 | [ODR-074](archive/odr/odr-074-rulings-on-nine-suspended-tasks.md) | 九条挂起任务裁决（退役 / 不做 / 保留 / 维持挂起） | Accepted | Process | 2026-11-13 |
+| [ODR-075](archive/odr/odr-075-v2-four-rulings.md) | v2.0 四个裁决点（C-1 接线 / C-2 入 hash / P1c 归属 / 前置 ADR 起草顺序） | Accepted | Process | 2026-11-30 |
 
 > ODR 正文均保存在 [`archive/odr/`](archive/odr/)；本表保留其状态、类别与日期，不另复制实施记录。
 
 ---
 
-**索引规模**：ADR 41 条（ADR-001~041，含已归档 009/010/012/021/022）；ODR 74 条（ODR-001~074）。当前状态一律以上方索引表为准。
+**索引规模**：ADR 42 条（ADR-001~042，含已归档 009/010/012/021/022）；ODR 75 条（ODR-001~075）。当前状态一律以上方索引表为准。
