@@ -3,7 +3,7 @@
 > **Status**: Accepted
 > **Date**: 2026-11-30
 > **Category**: Process
-> **Related ADRs**: [ADR-042](../adr/adr-042-readonly-snapshot-and-coarse-screening-boundary.md)（`Proposed`，本记录 D4 授权起草）、[ADR-039](../adr/adr-039-metric-authority-and-dual-implementation.md)（指标权威：core 运行时权威 / analytics 只读参考）、[ADR-040](../adr/adr-040-risk-snapshot-single-source.md)（风控快照形状唯一真相）、[ADR-041](../adr/adr-041-ai-factor-tools-no-phantom-endpoints.md)（能力未提供就显式「未提供」）
+> **Related ADRs**: [ADR-042](../adr/adr-042-readonly-snapshot-and-coarse-screening-boundary.md)（本记录 D4 授权起草；**同日已按主任授权代裁六条并推进至 `Accepted`**，非主任亲签）、[ADR-039](../adr/adr-039-metric-authority-and-dual-implementation.md)（指标权威：core 运行时权威 / analytics 只读参考）、[ADR-040](../adr/adr-040-risk-snapshot-single-source.md)（风控快照形状唯一真相）、[ADR-041](../adr/adr-041-ai-factor-tools-no-phantom-endpoints.md)（能力未提供就显式「未提供」）
 > **Supersedes**: n/a（承 `docs/design/v2-0-target-architecture.md` §6 门禁与 §9 前置 ADR；本记录只裁决，不含施工）
 
 ---
