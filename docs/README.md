@@ -49,7 +49,7 @@ verified-by: DOC-NAV（2026-11-29）：任务式导航与渐进披露
 | 需求 | 入口 | 状态 / 说明 |
 |---|---|---|
 | 查 12 仓服务卡、架构、契约与台账 | [SERVICE-INDEX.md](SERVICE-INDEX.md) | 现行；12 仓已全部落地 |
-| 查跨领域架构决策 | [ADR.md](ADR.md) → `adr/` | 42 条；编号至 ADR-042，009/010/012/021/022 已归档（042 为 `Proposed`）；历史实施记录 ODR 001–075 仅供溯源 |
+| 查跨领域架构决策 | [ADR.md](ADR.md) → `adr/` | 42 条；编号至 ADR-042，009/010/012/021/022 已归档（042 为授权代裁 `Accepted`）；历史实施记录 ODR 001–075 仅供溯源 |
 | 查测试策略与读数口径 | [TEST.md](TEST.md) | 现行；注意文首读数快照声明 |
 | 本地起步、部署、数据依赖与运维 | [guides/local-dev.md](guides/local-dev.md)、[guides/nt-sidecar-operations.md](guides/nt-sidecar-operations.md) | 长期操作指南；一次性排查记录不进导航 |
 | 查当前施工顺序与未完成工单 | [core `docs/TASKS.md`](https://github.com/ruoxizhnya/tellurion/blob/main/docs/TASKS.md) | 唯一跨仓施工台账；本仓 `TASKS.md` 只维护知识库事项 |

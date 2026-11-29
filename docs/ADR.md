@@ -53,7 +53,7 @@ verified-by: 2026-11-30索引轻量化：保留编号、状态、日期、链接
 | [ADR-039](adr/adr-039-metric-authority-and-dual-implementation.md) | **指标权威：core 运行时权威，analytics 只读参考实现** | **Accepted** | 2026-11-11 |
 | [ADR-040](adr/adr-040-risk-snapshot-single-source.md) | **风控快照形状唯一真相 = `contracts/risk`** | **Accepted** | 2026-11-11 |
 | [ADR-041](adr/adr-041-ai-factor-tools-no-phantom-endpoints.md) | **AI 因子工具面：不新造端点** | **Accepted** | 2026-11-11 |
-| [ADR-042](adr/adr-042-readonly-snapshot-and-coarse-screening-boundary.md) | **只读研究快照与粗筛边界** | **Proposed**（2026-11-30 起草，待主任裁决；批准前不得施工） | 2026-11-30 |
+| [ADR-042](adr/adr-042-readonly-snapshot-and-coarse-screening-boundary.md) | **只读研究快照与粗筛边界** | **Accepted**（2026-11-30；六条待答问题由主任授权本轮代裁，非主任亲签） | 2026-11-30 |
 
 > **状态唯一真相源**：上表是 ADR 状态的唯一维护处，本页不另设状态清单或状态变更日志；改状态只改对应索引行。
 > **归档规则**：Superseded 文件通常移入 [`archive/superseded-adr/`](archive/superseded-adr/)；被大量在版 ADR 正文引用者可留原位，但须在文首与本表同时标注。
