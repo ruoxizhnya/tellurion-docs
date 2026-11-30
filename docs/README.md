@@ -1,7 +1,7 @@
 ---
 status: evergreen
-last-verified: 2026-11-29
-verified-by: DOC-NAV（2026-11-29）：任务式导航与渐进披露
+last-verified: 2026-11-30
+verified-by: DOC-NAV（2026-11-30）：新增 as-built 架构入口
 ---
 
 # Quant Lab 文档入口
@@ -26,6 +26,7 @@ verified-by: DOC-NAV（2026-11-29）：任务式导航与渐进披露
 | 文档 | 定位与使用时机 |
 |---|---|
 | [design/v2-0-target-architecture.md](design/v2-0-target-architecture.md) | **唯一 v2.0 目标真相**：演进取舍、P0a~P3 门禁与回退；仅在评估或实施 v2 任务时展开，**不是现行架构**。 |
+| [design/v2-0-as-built-architecture.md](design/v2-0-as-built-architecture.md) | **as-built 现状参考（2026-11-30 快照）**：按代码反推 12 仓拓扑、9 条服务主链与回测数据 schema，并单列文档/代码漂移；用于排障和改动前核对，**不是目标，也不替代 [SYSTEM-DESIGN](SYSTEM-DESIGN.md)**。 |
 | [design/agentic-self-maintenance.md](design/agentic-self-maintenance.md) | **独立、可选的维护控制面目标**：面向代码、文档与运行维护；不是现行能力，也不是 v2 研究路线 P0~P3 的前置。 |
 
 其他一次性设计和历史材料不进入日常导航；需要历史时从 ADR 索引中的指针或 git log 溯源。
@@ -49,7 +50,7 @@ verified-by: DOC-NAV（2026-11-29）：任务式导航与渐进披露
 | 需求 | 入口 | 状态 / 说明 |
 |---|---|---|
 | 查 12 仓服务卡、架构、契约与台账 | [SERVICE-INDEX.md](SERVICE-INDEX.md) | 现行；12 仓已全部落地 |
-| 查跨领域架构决策 | [ADR.md](ADR.md) → `adr/` | 42 条；编号至 ADR-042，009/010/012/021/022 已归档（042 为授权代裁 `Accepted`）；历史实施记录 ODR 001–075 仅供溯源 |
+| 查跨领域架构决策 | [ADR.md](ADR.md) → `adr/` | 42 条；编号至 ADR-042，009/010/012/021/022 已归档（042 为授权代裁 `Accepted`）；历史实施记录 ODR 001–076 仅供溯源 |
 | 查测试策略与读数口径 | [TEST.md](TEST.md) | 现行；注意文首读数快照声明 |
 | 本地起步、部署、数据依赖与运维 | [guides/local-dev.md](guides/local-dev.md)、[guides/nt-sidecar-operations.md](guides/nt-sidecar-operations.md) | 长期操作指南；一次性排查记录不进导航 |
 | 查当前施工顺序与未完成工单 | [core `docs/TASKS.md`](https://github.com/ruoxizhnya/tellurion/blob/main/docs/TASKS.md) | 唯一跨仓施工台账；本仓 `TASKS.md` 只维护知识库事项 |

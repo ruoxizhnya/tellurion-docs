@@ -1,7 +1,7 @@
 ---
 status: evergreen
-last-verified: 2026-11-29
-verified-by: 2026-11-29 现行基线核验：订正 `factor_cache` 的 Migration 066 定义与本机施工库现状、broker G3 完成状态，并补 v2.0 目标文档指针；按需求值与因子派生表边界不变。
+last-verified: 2026-11-30
+verified-by: 2026-11-30 as-built 对账：订正 quant 运行态表为"目标未建"、行情只接 HTTP provider（PGProvider 为 stub）、`factor_returns`/`ic_analysis` 有管理面写者、risk 二进制默认与 compose 覆盖的区别，并补 broker 仅 `order_acks` 的表归属。
 ---
 
 # 总体设计（SYSTEM DESIGN）
@@ -75,7 +75,7 @@ verified-by: 2026-11-29 现行基线核验：订正 `factor_cache` 的 Migration
 
 | 链路 | 今天（2026-11-11） | 目标态 | 关键约束 |
 |---|---|---|---|
-| **回测** | ui → core `cmd/analysis` 的 HTTP → `pkg/backtest` 引擎（进程内）→ 读行情（`pkg/marketdata`：HTTP 客户端 / 本地 PG 两条实现）→ 结果落库 | 引擎仍在 core；**取数走 `tellurion-data` 的 aggregator（run 前 1 次）** | 同一 `dataset_snapshot_hash` 的两次拉取必须逐位一致；前视由 `visible_at` 拦两道 |
+| **回测** | ui → core `cmd/analysis` 的 HTTP → `pkg/backtest` 引擎（进程内）→ 读行情（`pkg/marketdata` HTTP provider → `tellurion-data`；`PGProvider` 是契约 stub，未接线）→ 结果落库 | 引擎仍在 core；**取数走 `tellurion-data` 的 aggregator（run 前 1 次）** | 同一 `dataset_snapshot_hash` 的两次拉取必须逐位一致；前视由 `visible_at` 拦两道 |
 | **AI 实验** | agent（`cmd/ai`）→ 生成策略 → 调 core 回测 → 实验日志落 agent 自持的 `ai.*` | agent 自持 `ai.*`；与 core 只走 HTTP 粗粒度 | 实验必须能回答"用哪份策略 / 数据 / 规则"（三 hash） |
 | **实盘** | core 进程内 `RiskPolicy.CheckOrder`（限额来自 risk 快照）→ `pkg/brokerhttp` 调 `tellurion-broker`（Mock 网关） | 裁决仍进程内；通道走 `tellurion-broker`（对账 + 幂等 + 熔断之后） | **同步裁决永不出仓**；无对账/幂等/熔断不接真钱；`BROKER_CHANNEL=live` + 回环地址**只 Warn 不拦截**为有意设计——误配由 `/version.channel` 对拍拒绝启动，同机真实网关合法（ODR-074 D5） |
 | **批量 / 分析** | core 的 `pkg/backtest/batch` + `walkforward` 仍可跑；新的排队 / worker 走 `tellurion-orchestration`；指标/归因仍在 core `cmd/analysis` | 排队与 worker 归 `tellurion-orchestration`；**指标运行时仍归 core（权威）**，`tellurion-analytics` 提供只读参考实现 + 报告/导出面（ADR-039；**不迁移**，收敛条件见该 ADR D4） | 编排**只派活不裁决**；分析**纯函数**（不读时钟、不读随机，蒙特卡洛必须带 `seed`）；同名指标以 core 为准 |
@@ -90,14 +90,14 @@ verified-by: 2026-11-29 现行基线核验：订正 `factor_cache` 的 Migration
 |---|---|---|---|
 | `market` / `ingest` | `tellurion-data` | 只读 API（`/datasets/*`） | 生产写入由 `tellurion-data` 独占（core `cmd/data` 于 2026-11-08 删除）；core 只剩 `market.index_daily` 一条 DDL 与 `pkg/marketdata` 只读客户端 |
 | `strategy` | `tellurion-strategy` | 写侧 HTTP / 读侧 resolve | 内置策略仍在 core 本地 registry（不联网）；非空 `strategy_ref` 走本仓 `resolve`（`strategy_asset.resolve_url`，出厂启用）；core 的旧 DB 注册表已删（SVC-STRAT-G3，2026-11-10） |
-| `risk` | `tellurion-risk` | run 前拉快照（内容寻址）；事件异步回传 | core `LoadRiskPolicy` 走 `POST /api/risk/resolve` 的内联 `snapshot` → `risk.PolicyFromSnapshot`（`resolve_enabled` 出厂 **true**，`SVC-CORE-RISK-RETIRE` 2026-11-09）；事件回传 `events_enabled` 仍出厂 **false** |
+| `risk` | `tellurion-risk` | run 前拉快照（内容寻址）；事件异步回传 | core `LoadRiskPolicy` 走 `POST /api/risk/resolve` 的内联 `snapshot` → `risk.PolicyFromSnapshot`（`resolve_enabled` **二进制默认 true**；统一 compose 用 `RISK_SERVICE_RESOLVE_ENABLED:-false` 覆盖，full 栈需显式设 true，`SVC-CORE-RISK-RETIRE` 2026-11-09）；事件回传 `events_enabled` 仍出厂 **false** |
 | `analysis` | `tellurion-analytics` | 只读上游结果，写自己的报告 | core `cmd/analysis` 仍直接算（ADR-0005：metrics/reporting 保留冻结、不迁移）；analytics 是独立只读服务，**core 零调用是有意为之**（`SVC-AN-G3` 关闭、K7 挂起） |
 | `run` | `tellurion-orchestration`（**表粒度例外**：`run.backtest_results` 归 core，结果面单一写者；编排只经 API 读） | 任务状态 / artifact 指针（**不含**订单、成交、持仓——那是 `quant`；`strategy_state` 留 core） | `run.*` 是唯一任务状态权威（结果面 `run.backtest_results` 归 core）；core 裸表 `backtest_jobs` / `walk_forward_reports` 已于 Migration 065 删除；worker 进程仍在 core（`cmd/worker`） |
 | `ai` | `tellurion-agent` | 自持自读 | agent 是唯一写者；core 的 `experiments` / `factor_hypothesis` 裸表与写方法已于 2026-11-10 退役（`SVC-CORE-AI-RETIRE`） |
-| `quant` | `tellurion`（core） | 只有 core 写 | 运行态真相：订单/成交/持仓/组合快照/对账/`risk_events`（`strategy_state` 已裁**留 core**，U3 作废） |
+| `quant` | `tellurion`（core） | 只有 core 写 | 已有：`run_provenance`、`run_analysis_artifacts`、`strategy_state`。**目标态（未建）**：订单/成交/持仓/组合快照/对账/`risk_events`；其 DDL 目前只在 `contracts/kernel_modules.schema.sql` 契约样本，core 运行时迁移不创建，broker 的订单/成交/持仓仍在内存 + `broker.order_acks`（见 [broker db-schema](https://github.com/ruoxizhnya/tellurion-broker/blob/main/docs/db-schema.md)） |
 | `audit` | `tellurion`（core，`pkg/eventstore` + `pkg/msgbus`） | 只追加；用于消息重放 | 与 `risk.audit_logs`（人操作审计）**不是一回事** |
-| `public`（无 schema 前缀：因子治理 / 用户 / 审计 / `factor_cache`·`factor_returns`·`ic_analysis`） | `tellurion`（core） | core 进程内；对外只有治理面 `POST /api/factor/registrations` | 因子定义与派生值同源归 core（ADR-037/038）；按需求值已于 2026-11-12 落地（run setup 求值 → run 级内存，ADR-037 D2/§8）；`factor_cache` **已退役且禁止新增写者**（ADR-037 D3 修订）：core HEAD Migration 066 定义 `DROP TABLE IF EXISTS public.factor_cache`，本机施工库已实测不存在，其他环境须启动迁移或查库确认；覆盖度门禁不读它；`factor_returns`/`ic_analysis` 零写者，且**不迁 data/analytics**；`GET /api/factors/:name` 已退役并返回 410（ADR-041），不得恢复幻影代理 |
-| 无表 | `contracts` / `kit` / `broker` / `ui` | — | 见各仓 `db-schema.md` 的"为什么没有表" |
+| `public`（无 schema 前缀：因子治理 / 用户 / 审计 / `factor_cache`·`factor_returns`·`ic_analysis`） | `tellurion`（core） | core 进程内；对外只有治理面 `POST /api/factor/registrations` | 因子定义与派生值同源归 core（ADR-037/038）；按需求值已于 2026-11-12 落地（run setup 求值 → run 级内存，ADR-037 D2/§8）；`factor_cache` **已退役且禁止新增写者**（ADR-037 D3 修订）：core HEAD Migration 066 定义 `DROP TABLE IF EXISTS public.factor_cache`，本机施工库已实测不存在，其他环境须启动迁移或查库确认；覆盖度门禁不读它；`factor_returns`/`ic_analysis` **有写者**，唯一入口是管理面 `POST /api/factor-analytics/compute`，且**不迁 data/analytics**；`GET /api/factors/:name` 已退役并返回 410（ADR-041），不得恢复幻影代理 |
+| 无表 | `contracts` / `kit` / `ui`；`broker` 仅有 `broker.order_acks` 幂等映射表 | 见各仓 `db-schema.md` 的"为什么没有表" | broker 的订单/成交/持仓在 Mock 内存，唯一持久表是 `order_acks`（见 [broker db-schema](https://github.com/ruoxizhnya/tellurion-broker/blob/main/docs/db-schema.md)） |
 
 > 迁移纪律：**按 schema 搬，不按表搬**；每次搬都是"先建第二写者 → 对拍 → 切读 → 停写"，不允许一步切换（QT-17 的四步样板）。
 
