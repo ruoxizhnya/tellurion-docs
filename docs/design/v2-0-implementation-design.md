@@ -448,7 +448,7 @@ graph LR
 | I-V16.P1 | 统一数据模型 | 只有标的+日频 OHLCV | 新建 | data:`internal/schema/contract.go`（`Instrument/Contract/TermStructure/ClauseState`） | 模型冲突拒绝迁移 | E-V16-2；`go test ./internal/schema -run TestContractModel -v` |
 | I-V16.P2 | 现有资产补项 | 已有 tushare_daily_basic/moneyflow/macro、eastmoney、xueqiu；缺两融/解禁/质押/ETF 份额 | 改造 | data:`internal/schema/market.go` + 现有 `declarations_*` 扩字段 | 字段缺失标「未接入」 | E-V16-1；产物 `reports/v2/E-V16-1/width-matrix.csv` |
 | I-V16.P3 | 新资产类别 | 无期权/可转债/期货/海外声明 | 新建 | data:`internal/ingest/declarations_{options,convertible,futures,overseas}.go` | 合约主数据缺失拒绝入库 | E-V16-2；`go test ./internal/ingest -run TestOptionsDeclaration -v` |
-| I-V16.P4 | PIT 与公司行动 | `internal/schema/visible_at.go:104`、`internal/normalize/pit.go` 已具备 | 改造 | data:`internal/normalize/pit.go` 增公告/生效/修订三时间 | 时区/日历错误阻断 | E-V16-3；`go test ./internal/schema -run TestPITContract -v` |
+| I-V16.P4 | PIT 与公司行动 | `internal/schema/visible_at.go:104`、`internal/normalize/pit.go` 已具备 | 改造 | data:`internal/normalize/pit.go` 增公告/生效/修订三时间 | 时区/日历错误阻断 | E-V16-3；`go test ./internal/normalize -run TestPITContract -v` |
 | I-V16.P5 | 质量与覆盖 SLO | `internal/ingest/gate.go` 有基础门 | 新建 | data:`internal/catalog/slo.go` + `internal/ingest/gate.go` 扩覆盖率/延迟/缺失/异常 | 不达标不进入策略 | E-V16-1；`go test ./internal/catalog -run TestSLOWidth -v` |
 | I-V16.P6 | ADR 门禁 | 无数据模型 ADR | 新建 | docs:`docs/adr/adr-050-contract-data-model.md`（编号 ADR-050，**不得占用 ADR-044**） | 未 Accepted 不施工 | E-V16-2；`python tools/check_doc_links.py` + ADR 状态检查 |
 
@@ -931,6 +931,8 @@ graph LR
 > 约定：`[T]`=单包/仓测试；`[R]`=报告产物（`reports/v2/<E>/`）+ 门禁；`[Q]`=真实数据库/查询证据；`[A]`=审计/文档检查；`[X]`=跨仓 e2e（`e2e/v2` 建成后可用）。统计、覆盖率、校准、OOS、容量、TCA、延迟一律 `[R]`，不得只给 `go test`。
 >
 > 测试名一致性：同一 `E-` 在 §1 与 §3 使用同一入口测试名；`[T]/[X]` 的入口测试必须出现在其绑定 `I-` 行的验收列，`[R]` 必须有 `TestV2Evidence` 或等价门禁（由 `tools/check_design_trace.py` 校验）。
+>
+> **`-run` 取证通则**：凡判据含 `go test … -run X`，必须同时给出「`X` 确实存在」的取证点——同仓 `git ls-files` 命中用例文件（例：`data:internal/normalize/pit_contract_test.go` 承载 `TestPITContract`），或门禁里断言该 `-run` 至少匹配一条用例（`go test -run X -list '.*'` 非空、或 `repoguard` 守卫显式断言包内确有该测试）。理由：`go test -run` 在零匹配时仍 exit 0，已撞到两次假绿——`TestV2Evidence` 在 analytics `internal/analysis`、risk `internal/event`、`internal/rule` 三处均无该用例；`TestPITContract` 被指到 `data:internal/schema`（实际在 `internal/normalize`）。缺陷登记见 `docs/design/v2-0-design-defect-register.md`（DD-01/DD-02）。
 
 | E-ID | 判据（高层） | 绑定 I- | 类型 | 命令 / 产物 | 失败条件 |
 |---|---|---|---|---|---|
@@ -987,7 +989,7 @@ graph LR
 | E-V15-3 | 成本/延迟与回退（挂起） | I-V15.P6 | — | 未覆盖 | — |
 | E-V16-1 | 覆盖矩阵 | I-V16.P2/P5 | R | `go test ./internal/catalog -run TestSLOWidth -v` + `reports/v2/E-V16-1/width-matrix.csv` + `go test ./internal/repoguard -run TestV2Evidence -v` | 缺项未标 |
 | E-V16-2 | 新资产模型与回填 | I-V16.P1/P3/P6 | T | `go test ./internal/schema -run TestContractModel -v` | 模型不完整 |
-| E-V16-3 | PIT/时区测试 | I-V16.P4 | T | `go test ./internal/schema -run TestPITContract -v` | 时区/日历错误 |
+| E-V16-3 | PIT/时区测试 | I-V16.P4 | T | `go test ./internal/normalize -run TestPITContract -v`（用例：data `internal/normalize/pit_contract_test.go`） | 时区/日历错误 |
 | E-V17-1 | 生命周期重建 | I-V17.P1/P2/P6 | T | `go test ./pkg/ledger -run TestLedgerModel -v` | 重启丢账/不可重建 |
 | E-V17-2 | 滑点分解 | I-V17.P3/P5 | R | `go test ./pkg/ledger -run TestQuery -v` + `reports/v2/E-V17-2/slippage.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 出现无法解释残差 |
 | E-V17-3 | 对账报告 | I-V17.P4 | T | `go test ./internal/reconcile -run TestReconcile -v`（broker） | 差异未分类 |
