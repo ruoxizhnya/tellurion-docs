@@ -91,6 +91,37 @@ def check(high_level: Path, impl: Path) -> int:
     if unbound:
         failures.append(f"有 {len(unbound)} 个 E 在实现正文无落点：{unbound[:10]}")
 
+    names_by_e: dict[str, set[str]] = {}
+    rows: list[tuple[str, str, str]] = []
+    in_s1 = False
+    for line in doc.splitlines():
+        if line.startswith("## 1."):
+            in_s1 = True
+            continue
+        if line.startswith("## 2."):
+            in_s1 = False
+        if in_s1 and line.startswith("| I-V"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) == 7:
+                for e in E_CODE.findall(cells[6]):
+                    found = re.findall(r"-run (\w+)", cells[6])
+                    if found:
+                        names_by_e.setdefault(e, set()).update(found)
+        if line.startswith("| E-V"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) == 6:
+                rows.append((cells[0], cells[3], cells[4]))
+    for eid, kind, command in rows:
+        codes = E_CODE.findall(eid)
+        if not codes:
+            continue
+        code = codes[0]
+        name = re.search(r"-run (\w+)", command)
+        if kind in ("T", "X") and name and name.group(1) not in names_by_e.get(code, set()):
+            failures.append(f"{code} 的 §3 入口测试 {name.group(1)} 未出现在 §1 绑定行")
+        if kind == "R" and "TestV2Evidence" not in command and "门禁" not in command:
+            failures.append(f"{code} 为 [R] 但缺门禁")
+
     print(f"高层 V 点：{len(hl_points)}；实现 I 点：{len(i_points)}；E 判据：{len(hl_e)}；矩阵行：{len(matrix_e)}")
     print(f"I 行：{len(seen)}")
     if failures:
