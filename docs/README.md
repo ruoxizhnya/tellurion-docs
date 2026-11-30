@@ -1,7 +1,7 @@
 ---
 status: evergreen
 last-verified: 2026-12-01
-verified-by: 2026-12-01 新增 ADR-043（冻结读面与数据集身份开放）与 ODR-077（真钱通道冻结），计数同步 43 条 / ODR 001–077；同日新增 v2.0 vision/high-level/implementation 三份设计并更新目标文档导航
+verified-by: 2026-12-01 新增 ADR-044~049（V2.0 设计链六条关键决策）并同步索引，计数 49 条 / ODR 001–077；同日新增 v2.0 vision/high-level/implementation 三份设计并更新目标文档导航
 ---
 
 # Quant Lab 文档入口
@@ -53,7 +53,7 @@ verified-by: 2026-12-01 新增 ADR-043（冻结读面与数据集身份开放）
 | 需求 | 入口 | 状态 / 说明 |
 |---|---|---|
 | 查 12 仓服务卡、架构、契约与台账 | [SERVICE-INDEX.md](SERVICE-INDEX.md) | 现行；12 仓已全部落地 |
-| 查跨领域架构决策 | [ADR.md](ADR.md) → `adr/` | 43 条；编号至 ADR-043，009/010/012/021/022 已归档（042 为授权代裁 `Accepted`，043 为 2026-12-01 裁决）；历史实施记录 ODR 001–077 仅供溯源 |
+| 查跨领域架构决策 | [ADR.md](ADR.md) → `adr/` | 49 条；编号至 ADR-049，009/010/012/021/022 已归档（042 为授权代裁 `Accepted`；044~049 为 2026-12-01 V2.0 设计链裁决）；历史实施记录 ODR 001–077 仅供溯源 |
 | 查测试策略与读数口径 | [TEST.md](TEST.md) | 现行；注意文首读数快照声明 |
 | 本地起步、部署、数据依赖与运维 | [guides/local-dev.md](guides/local-dev.md)、[guides/nt-sidecar-operations.md](guides/nt-sidecar-operations.md) | 长期操作指南；一次性排查记录不进导航 |
 | 查当前施工顺序与未完成工单 | [core `docs/TASKS.md`](https://github.com/ruoxizhnya/tellurion/blob/main/docs/TASKS.md) | 唯一跨仓施工台账；本仓 `TASKS.md` 只维护知识库事项 |

@@ -1,7 +1,7 @@
 # ADR-002: TimescaleDB vs. Vanilla PostgreSQL for OHLCV Storage
 
 **Date:** 2026-03-24
-**Status:** Superseded — 实际实现为**原生 PostgreSQL**（见下方裁决记录）
+**Status:** Superseded — 原裁决记录为「实际实现为原生 PostgreSQL」（见下）；2026-12-01 起由 [ADR-047](adr-047-storage-topology-timescaledb-v1-gate.md) 接替，重新采纳本 ADR 的 Option A 并把 hypertable 恢复为 V1 硬要求。
 
 ## Context
 
@@ -40,3 +40,5 @@ Compression and time-series query performance are worth the operational complexi
 psql "$TEST_DATABASE_DSN" -tAc "SELECT extname FROM pg_extension;"   # 应只有 plpgsql
 grep -n "create_hypertable" pkg/storage/postgres.go                  # 只有 best-effort 尝试 + warn
 ```
+
+**后续（2026-12-01）**：ADR-047 重新采纳本 ADR 的 Option A，并把 TimescaleDB hypertable 恢复为 V1 硬要求；本条 Superseded 记录保留为历史，索引与文首状态改标「Superseded by ADR-047」。

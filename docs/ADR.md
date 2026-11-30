@@ -1,7 +1,7 @@
 ---
 status: evergreen
 last-verified: 2026-12-01
-verified-by: 2026-12-01 新增 ADR-043（冻结读面与数据集身份开放）与 ODR-077（真钱通道冻结）；计数同步 43 / 077；未改既有决策状态
+verified-by: 2026-12-01 新增 ADR-044~049（事件内核 / 因子账本 / 风控契约 / 存储拓扑 / 指标与 TCA / PIT），ADR-002 改标 Superseded by ADR-047；计数同步 49 / 077
 ---
 
 # Architecture Decision Records (ADR) & Operational Decision Records (ODR)
@@ -13,7 +13,7 @@ verified-by: 2026-12-01 新增 ADR-043（冻结读面与数据集身份开放）
 | ADR | Title | Status | Date |
 |-----|-------|--------|------|
 | [ADR-001](adr/adr-001-plugin-loading.md) | Dynamic Plugin Loading vs. Compiled Strategies | Accepted（人工编写的策略插件机制保留；AI 生成代码不加载不执行，见 ADR-024 §4） | 2026-03-24 |
-| [ADR-002](adr/adr-002-timescaledb.md) | TimescaleDB vs. Vanilla PostgreSQL for OHLCV Storage | Superseded（原生 PG，见裁决记录） | 2026-03-24 |
+| [ADR-002](adr/adr-002-timescaledb.md) | TimescaleDB vs. Vanilla PostgreSQL for OHLCV Storage | Superseded by [ADR-047](adr/adr-047-storage-topology-timescaledb-v1-gate.md)（V1 恢复 hypertable 硬要求） | 2026-03-24 |
 | [ADR-003](adr/adr-003-background-worker.md) | In-Process Backtest vs. Background Worker | Accepted | 2026-03-24 |
 | [ADR-004](adr/adr-004-scoring-method.md) | Rank-Based Composite Scoring vs. Portfolio Optimization | Accepted | 2026-03-24 |
 | [ADR-005](adr/adr-005-strategy-config.md) | YAML Strategy Config vs. Database-Driven Strategy Config | Accepted | 2026-03-24 |
@@ -55,6 +55,12 @@ verified-by: 2026-12-01 新增 ADR-043（冻结读面与数据集身份开放）
 | [ADR-041](adr/adr-041-ai-factor-tools-no-phantom-endpoints.md) | **AI 因子工具面：不新造端点** | **Accepted** | 2026-11-11 |
 | [ADR-042](adr/adr-042-readonly-snapshot-and-coarse-screening-boundary.md) | **只读研究快照与粗筛边界** | **Accepted**（2026-11-30；六条待答问题由主任授权本轮代裁，非主任亲签） | 2026-11-30 |
 | [ADR-043](adr/adr-043-provenance-readsurface-freeze-and-dataset-identity-openness.md) | **冻结读面与新数据源开放：provenance 读面不承载数据版本状态** | **Accepted**（2026-12-01） | 2026-12-01 |
+| [ADR-044](adr/adr-044-event-kernel-replaces-daily-bar-authority.md) | **事件内核替换日频 bar 引擎的权威地位**（分阶段 parity，不并行两套权威） | **Accepted**（2026-12-01） | 2026-12-01 |
+| [ADR-045](adr/adr-045-factor-ledger-single-authority.md) | **因子账本唯一权威 = core `pkg/mining`**；`strategy/internal/asset` 不承载因子生命周期 | **Accepted**（2026-12-01） | 2026-12-01 |
+| [ADR-046](adr/adr-046-risk-rule-contract-extension-and-clipper-host.md) | **风控规则契约扩三族 + 裁剪器宿主 = core 进程内** | **Accepted**（2026-12-01） | 2026-12-01 |
+| [ADR-047](adr/adr-047-storage-topology-timescaledb-v1-gate.md) | **存储拓扑：恢复 TimescaleDB hypertable 为 V1 硬要求**（Supersedes ADR-002） | **Accepted**（2026-12-01） | 2026-12-01 |
+| [ADR-048](adr/adr-048-metric-authority-and-tca-writeback-boundary.md) | **指标权威落点与 TCA 回写边界**（ADR-039 补充） | **Accepted**（2026-12-01） | 2026-12-01 |
+| [ADR-049](adr/adr-049-pit-single-implementation-and-infoset-guard.md) | **PIT 单一实现：data 读面执行 + core `InfoSet` fail-closed 断言** | **Accepted**（2026-12-01） | 2026-12-01 |
 
 > **状态唯一真相源**：上表是 ADR 状态的唯一维护处，本页不另设状态清单或状态变更日志；改状态只改对应索引行。
 > **归档规则**：Superseded 文件通常移入 [`archive/superseded-adr/`](archive/superseded-adr/)；被大量在版 ADR 正文引用者可留原位，但须在文首与本表同时标注。
@@ -147,4 +153,4 @@ verified-by: 2026-12-01 新增 ADR-043（冻结读面与数据集身份开放）
 
 ---
 
-**索引规模**：ADR 43 条（ADR-001~043，含已归档 009/010/012/021/022）；ODR 77 条（ODR-001~077）。当前状态一律以上方索引表为准。
+**索引规模**：ADR 49 条（ADR-001~049，含已归档 009/010/012/021/022）；ODR 77 条（ODR-001~077）。当前状态一律以上方索引表为准。
