@@ -1,7 +1,7 @@
 ---
 status: evergreen
 last-verified: 2026-12-01
-verified-by: 2026-12-01 新增 ADR-044~049（V2.0 设计链六条关键决策）并同步索引，计数 49 条 / ODR 001–077；同日新增 v2.0 vision/high-level/implementation 三份设计并更新目标文档导航；2026-12-01 再增 ADR-051（文件湖列式依赖），计数 50 条，050 预留未落地
+verified-by: 2026-12-01 新增 ADR-044~049（V2.0 设计链六条关键决策）并同步索引，计数 49 条 / ODR 001–077；同日新增 v2.0 vision/high-level/implementation 三份设计并更新目标文档导航；2026-12-01 再增 ADR-051（文件湖列式依赖）与 ADR-050（合约与数据模型，Draft 待主任签），计数 51 条
 ---
 
 # Quant Lab 文档入口
@@ -53,7 +53,7 @@ verified-by: 2026-12-01 新增 ADR-044~049（V2.0 设计链六条关键决策）
 | 需求 | 入口 | 状态 / 说明 |
 |---|---|---|
 | 查 12 仓服务卡、架构、契约与台账 | [SERVICE-INDEX.md](SERVICE-INDEX.md) | 现行；12 仓已全部落地 |
-| 查跨领域架构决策 | [ADR.md](ADR.md) → `adr/` | 50 条；编号至 ADR-051，009/010/012/021/022 已归档（042 为授权代裁 `Accepted`；044~049 为 2026-12-01 V2.0 设计链裁决；051 为文件湖列式依赖选型，050 预留给 `ADR-050-CONTRACT-DATA-MODEL`，未落地）；历史实施记录 ODR 001–077 仅供溯源 |
+| 查跨领域架构决策 | [ADR.md](ADR.md) → `adr/` | 51 条；编号至 ADR-051，009/010/012/021/022 已归档（042 为授权代裁 `Accepted`；044~049 为 2026-12-01 V2.0 设计链裁决；050 为合约与数据模型四类型，`Draft` 待主任签；051 为文件湖列式依赖选型）；历史实施记录 ODR 001–077 仅供溯源 |
 | 查测试策略与读数口径 | [TEST.md](TEST.md) | 现行；注意文首读数快照声明 |
 | 本地起步、部署、数据依赖与运维 | [guides/local-dev.md](guides/local-dev.md)、[guides/nt-sidecar-operations.md](guides/nt-sidecar-operations.md) | 长期操作指南；一次性排查记录不进导航 |
 | 查当前施工顺序与未完成工单 | [core `docs/TASKS.md`](https://github.com/ruoxizhnya/tellurion/blob/main/docs/TASKS.md) | 唯一跨仓施工台账；本仓 `TASKS.md` 只维护知识库事项 |
