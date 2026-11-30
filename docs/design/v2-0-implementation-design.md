@@ -932,7 +932,7 @@ graph LR
 >
 > 测试名一致性：同一 `E-` 在 §1 与 §3 使用同一入口测试名；`[T]/[X]` 的入口测试必须出现在其绑定 `I-` 行的验收列，`[R]` 必须有 `TestV2Evidence` 或等价门禁（由 `tools/check_design_trace.py` 校验）。
 >
-> **`-run` 取证通则**：凡判据含 `go test … -run X`，必须同时给出「`X` 确实存在」的取证点——同仓 `git ls-files` 命中用例文件（例：`data:internal/normalize/pit_contract_test.go` 承载 `TestPITContract`），或门禁里断言该 `-run` 至少匹配一条用例（`go test -run X -list '.*'` 非空、或 `repoguard` 守卫显式断言包内确有该测试）。理由：`go test -run` 在零匹配时仍 exit 0，已撞到两次假绿——`TestV2Evidence` 在 analytics `internal/analysis`、risk `internal/event`、`internal/rule` 三处均无该用例；`TestPITContract` 被指到 `data:internal/schema`（实际在 `internal/normalize`）。缺陷登记见 `docs/design/v2-0-design-defect-register.md`（DD-01/DD-02）。
+> **`-run` 取证通则**：凡判据含 `go test … -run X`，必须同时给出「`X` 确实存在」的取证点——同仓 `git ls-files` 命中用例文件（例：`data:internal/normalize/pit_contract_test.go` 承载 `TestPITContract`），或门禁里断言该 `-run` 至少匹配一条用例（`go test -run X -list '.*'` 非空、或 `repoguard` 守卫显式断言包内确有该测试）。理由：`go test -run` 在零匹配时仍 exit 0，已撞到两次假绿——`TestPITContract` 被指到 `data:internal/schema`（实际在 `internal/normalize`）；`TestV2Evidence` 虽已在 core/data/risk 三仓的 `internal/repoguard` 落地（`7c60e1e`/`046b857`/`0befce9`），但本表有 11 条把它写在 analytics `internal/analysis`、risk `internal/event`/`internal/rule`、orch `internal/champion` 这些不承载该用例的包上（逐仓复核与空跑实证见台账 DD-02 复核记录）。缺陷登记见 `docs/design/v2-0-design-defect-register.md`（DD-01/DD-02）。
 
 | E-ID | 判据（高层） | 绑定 I- | 类型 | 命令 / 产物 | 失败条件 |
 |---|---|---|---|---|---|
