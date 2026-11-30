@@ -118,7 +118,7 @@ graph LR
 | V-17 ↔ V-22 | V-17 依赖成交模型；V-22 校准依赖账本 | 制度/费用/成交先做（W2），冲击校准与对拍后做（W3） | `I-V22.P1/P2/P3/P5 → I-V17.P1 → I-V37.P1 → I-V22.P4/P6` |
 | V-06 ↔ V-08 | 两边互相依赖 | 估计器先、消费后 | `I-V06.P1/P2 → I-V08.P2 → I-V08.P3/P4 → I-V06.P3` |
 | V-12 → V-22 → V-17 → V-22 | 长链经账本回指 | 同 V-17↔V-22；V-12 只依赖 V-22 的规则集，不依赖账本 | `I-V22.P1 → I-V12.P4 → I-V17.P1` |
-| V-35 ↔ V-42 | V-35 依赖路由启用；V-42 后处理依赖 V-35 | V-35 是无路由也能生效的执行面约束；路由只在后处理链里调用它 | `I-V35.* → I-V42.P4`（无反向边） |
+| V-35 ↔ V-42 | V-35 依赖路由启用；V-42 后处理依赖 V-35 | V-35 是无路由也能生效的执行面约束；路由只在后处理链里调用它（**目标态**：V-35 `I-V35.P1` 为新建，core `pkg/risk` 现无 cooldown 状态机，接线前不成立） | `I-V35.* → I-V42.P4`（无反向边） |
 | V-39 ↔ V-40 | V-39 依赖 V-40，V-40 又依赖 V-39 | Skill 契约先于 MCP Server | `I-V40.P1/P2 → I-V39.P1` |
 | V-42 ↔ V-43 | V-42 启用依赖 V2 门禁；V-43.P2 依赖路由 | 设计与启用分离：设计 W5，启用由 `V-42.P6` 四条件判定 | `I-V42.P1~P3 → I-V43.P2 → I-V42.P6（启用）` |
 
@@ -535,8 +535,8 @@ graph LR
 
 | 点 | 高层要点 | 现状（实测） | 状态 | 落点（仓:路径；首个切片） | 失败/降级 | 验收（E-；命令/产物） |
 |---|---|---|---|---|---|---|
-| I-V22.P1 | 规则集单一实现 | `pricelimit.go`、`pkg/risk/lot.go` 各自实现；无 `TradingRuleSet` | 改造 | core:`pkg/backtest/pricelimit.go` 抽唯一规则集，`pkg/event/fill.go`（随 `I-V22.P5` 新建）调用；tick 取整显式化（0.01 元） | 规则缺失拒绝运行 | E-V22-1；`go test ./pkg/backtest -run TestRuleSet -v` |
-| I-V22.P2 | T+1 交收（**复用，不新建**） | `pkg/settlement/settlement.go:23/36/48` + `pkg/backtest/tracker/tracker.go` + `tracker_t1_test.go` | 复用 | core:`pkg/backtest/tracker` 在事件序中调用 `settlement.RollOver/SellableQty` | 当日买入可卖→测试红 | E-V22-2；`go test ./pkg/settlement -run TestT1 -v`、`go test ./pkg/backtest/tracker -run TestT1` |
+| I-V22.P1 | 规则集单一实现 | `pricelimit.go`、`pkg/risk/lot.go` 各自实现；无 `TradingRuleSet` | 改造 | core:`pkg/backtest/pricelimit.go` 抽唯一规则集，`pkg/event/fill.go`（随 `I-V22.P5` 新建）调用（**目标态/新建待接线**：该包与撮合调用点均未存在）；tick 取整显式化（0.01 元） | 规则缺失拒绝运行 | E-V22-1；`go test ./pkg/backtest -run TestRuleSet -v` |
+| I-V22.P2 | T+1 交收（**复用，不新建**） | `pkg/settlement/settlement.go:23/36/48` + `pkg/backtest/tracker/tracker.go` + `tracker_t1_test.go` | 复用 | core:`pkg/backtest/tracker` 状态机（多批次累加）与 `pkg/settlement` 纯函数（替换）双向钉住；二者语义不同不可互替，tracker 只调 `settlement.IsFlat`，不调用 `RollOver/SellableQty` | 当日买入可卖→测试红 | E-V22-2；`go test ./pkg/settlement -run TestT1 -v`、`go test ./pkg/backtest/tracker -run TestT1 -v`（事件序） |
 | I-V22.P3 | 费用与税费（复用+版本化） | `pkg/execution/cost.go:139` Commission、`pkg/trading/paper_cost.go` | 改造 | core:`pkg/execution/cost.go` 增口径版本并进 `run_spec` | 费用为负/口径错→测试红 | E-V22-4；`go test ./pkg/execution -run TestFees -v` |
 | I-V22.P4 | 冲击模型（复用+校准+缺失语义） | `market_impact.go:47` 平方根；`adv<=0` 返回 0（违反不变量） | 改造 | core:`pkg/marketimpact` 缺失改「未覆盖/拒绝」；analytics 用账本按标的分时段回归校准 | 缺失默认零冲击→测试红 | E-V22-3；报告 `reports/v2/E-V22-3/impact-calibration.md` + `go test ./pkg/marketimpact -run TestImpactCalibration -v` |
 | I-V22.P5 | 成交模型 | `pkg/backtest/{pricelimit,exec_algo,engine_daily}.go` 有涨跌停/部分成交 | 新建 | core:`pkg/event/fill.go` 驱动；旧日频成交模型降 `reference` | 涨跌停成交→测试红 | E-V22-1；`go test ./pkg/backtest -run TestFillConstraints -v` |
@@ -702,7 +702,7 @@ graph LR
 |---|---|---|---|---|---|---|
 | I-V33.P1 | 唯一裁剪器 | 无 `Clipper`；无裁剪点 | 新建 | core:`pkg/risk/clipper.go`（`Clip(intents, budget) []intent`，只依赖 `contracts/risk` 纯形状） | 裁剪无解→返回不可行并拒绝下单 | E-V33-1；`go test ./pkg/risk -run TestClipperExists -v` |
 | I-V33.P2 | 契约扩展 | `RuleType` 仅 4 类 | 改造 | contracts:`risk/snapshot.go` 增 `parameter_bounds`（ADR-046 D1）；risk:`internal/rule/{hash,model,params}.go` 解析 | 未知键/缺 `version_hash` fail-closed | E-V33-4；`go test ./risk -run TestParameterBounds -v`（contracts） |
-| I-V33.P3 | 唯一入口 | 无参数包进入处 | 改造 | core:`pkg/risk/manager.go` 仅在此调用 `Clip`；静态护栏证明无第二入口 | 旁路裁剪→守卫红 | E-V33-1；`go test ./internal/repoguard -run TestClipperSingleEntry -v` |
+| I-V33.P3 | 唯一入口 | 无参数包进入处 | 改造 | core:`pkg/risk/manager.go` 仅在此调用 `Clip`（**目标态/新建待接线**：`pkg/risk` 现无 `Clip` 入口，`TestClipperSingleEntry` 待立）；静态护栏证明无第二入口 | 旁路裁剪→守卫红 | E-V33-1；`go test ./internal/repoguard -run TestClipperSingleEntry -v` |
 | I-V33.P4 | 版本审计 | 无版本审计 | 改造 | contracts:`risk/snapshot.go` + core:`pkg/backtest/provenance.go` 记 `version_hash` | 版本缺失拒绝 | E-V33-3；`go test ./pkg/risk -run TestClipAudit -v` |
 | I-V33.P5 | 性质测试 | 无 | 新建 | core:`pkg/risk/clipper_property_test.go`（暴露不增/现金不变负/换手不超/边界不突破/幂等） | 任一性质破坏→测试红 | E-V33-2；`go test ./pkg/risk -run TestClipperProperties -v` |
 | I-V33.P6 | 部署顺序 | 无 | 改造 | risk:读侧先升；core 释放后生产写新快照 | 旧读者拒收未升→回滚 | E-V33-5；`reports/v2/E-V33-5/rollout.md` + `go test ./internal/rule -run TestCompat -v` |
@@ -901,7 +901,7 @@ graph LR
 | I-V42.P1~P3 | I-V43.P2 | V2 门禁依赖路由/参数包身份 |
 | I-V43.P2 | I-V42.P6 | 启用门禁依赖 V2 门禁结论 |
 | I-V40.P1/P2 | I-V39.P1 | Skill 契约先于 MCP Server |
-| I-V35.* | I-V42.P4 | 后处理链调用冷静期，不反向依赖路由 |
+| I-V35.* | I-V42.P4 | 后处理链调用冷静期，不反向依赖路由（**目标态**：冷静期待建，接线前非现状） |
 
 **禁止出现的边**（审查环的反向边）：`V-17 → V-01`、`V-01 → V-17` 双向同时存在；`V-22 → V-17` 与 `V-17 → V-22` 同时存在；`V-08 → V-06` 与 `V-06 → V-08` 同时存在；`V-42 → V-35`；`V-39 → V-40`；`V-43 → V-42.P1~P3`。
 
@@ -1011,7 +1011,7 @@ graph LR
 | E-V21-2 | 一致性抽检 | I-V21.P4/P6 | R | `go test ./internal/lake -run TestArchiveIdentity -v` + `reports/v2/E-V21-2/consistency.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 抽检不一致 |
 | E-V21-3 | 转正回滚 | I-V21.P3/P5 | T | `go test ./internal/serving -run TestPromotionPath -v` | 回退失败 |
 | E-V22-1 | 规则对拍表 | I-V22.P1/P5/P6 | T | `go test ./pkg/backtest -run TestRuleSet -v` | 任一规则不一致 |
-| E-V22-2 | T+1 不变量 | I-V22.P2 | T | `go test ./pkg/settlement -run TestT1 -v` | 当日买入可卖 |
+| E-V22-2 | T+1 不变量 | I-V22.P2 | T | `go test ./pkg/settlement -run TestT1 -v` + `go test ./pkg/backtest/tracker -run TestT1 -v`（事件序） | 当日买入可卖 |
 | E-V22-3 | 冲击校准报告 | I-V22.P4 | R | `go test ./pkg/marketimpact -run TestImpactCalibration -v` + `reports/v2/E-V22-3/impact-calibration.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 缺失默认零冲击 |
 | E-V22-4 | 费用对账 | I-V22.P3 | T | `go test ./pkg/execution -run TestFees -v` | 费用为负/口径错 |
 | E-V22-5 | 差异归因表 | I-V22.P6 | R | `go test ./pkg/conformance -run TestTradingRuleConformance -v` + `reports/v2/E-V22-5/diff-attribution.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 差异未归因 |
