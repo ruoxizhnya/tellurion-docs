@@ -146,8 +146,10 @@ npx playwright test --project=chromium
 
 | 项目 | 当日记录 | 解释边界 |
 |---|---|---|
-| core CI 覆盖率门 | `-total-min=52`，`tellurion/pkg/backtest` 为 `65` | 是当日 CI 配置快照，不是覆盖率实测值，也未在 2026-11-30 复核 |
+| core CI 覆盖率门 | 现行 `-total-min=67`，`pkg/backtest` 为 `77`（2026-11-30 订正；原记 `52/65` 为 `CORE-COVERAGE-FLOOR` 抬阈值前的旧快照） | 是 CI 配置阈值，不是覆盖率实测值；阈值来源 = 2026-11-13 隔离 PG 全量实测 `total 72.6%` / `pkg/backtest 82.4%` 各减 5 点余量（证据：core `.github/workflows/ci.yml`、`Makefile` 的 `test` 目标、`internal/repoguard/coverage_floor_test.go`） |
 | 前端 Vitest | 52 个测试文件 / 643 条，记录为全部通过 | 仅对应当日 `tellurion-ui` 代码与环境 |
 | Playwright | 31 个 spec；原始日志为 211 passed / 7 failed / 2 skipped（合计 220 条） | 原文“218 条 / 0 skipped”与日志不一致，此处按 2026-11-13 原始日志纠正；不是当前通过率或当前失败清单 |
 
-配置证据见 [core CI（2026-11-13 文档所引位置）](https://github.com/ruoxizhnya/tellurion/blob/main/.github/workflows/ci.yml#L142-L146)，实测解释见文首两份 2026-11-13 审查。需要“当前是否通过”的答案时，必须在对应 owner 仓重新执行并记录新日期。
+配置证据见 [core CI 覆盖率门禁（现行阈值 67/77）](https://github.com/ruoxizhnya/tellurion/blob/main/.github/workflows/ci.yml#L169-L176)，实测解释见文首两份 2026-11-13 审查。需要“当前是否通过”的答案时，必须在对应 owner 仓重新执行并记录新日期。
+
+> **订正（2026-11-30）**：本表 core 覆盖率门一行的 `52/65` 是 `CORE-COVERAGE-FLOOR` 抬阈值**之前**的快照，已按现行配置订正为 `67/77`（同一笔改动同时落在 `Makefile` 的 `test` 目标、`AGENTS.md` §8 与 `internal/repoguard/coverage_floor_test.go`）。本表仍是**阈值快照**，不是实测覆盖率。
