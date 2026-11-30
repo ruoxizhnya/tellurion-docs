@@ -1,7 +1,7 @@
 ---
 status: evergreen
 last-verified: 2026-12-01
-verified-by: 2026-12-01 新增 ADR-044~049（事件内核 / 因子账本 / 风控契约 / 存储拓扑 / 指标与 TCA / PIT），ADR-002 改标 Superseded by ADR-047；计数同步 49 / 077；同日再增 ADR-051（文件湖列式依赖 `parquet-go/parquet-go` v0.33.0）与 ADR-050（合约与数据模型四类型，Draft 待主任签），计数 51 / 077
+verified-by: 2026-12-01 新增 ADR-044~049（事件内核 / 因子账本 / 风控契约 / 存储拓扑 / 指标与 TCA / PIT），ADR-002 改标 Superseded by ADR-047；计数同步 49 / 077；同日再增 ADR-051（文件湖列式依赖 `parquet-go/parquet-go` v0.33.0）与 ADR-050（合约与数据模型四类型，经主任授权代裁 Accepted、非亲签），计数 51 / 077
 ---
 
 # Architecture Decision Records (ADR) & Operational Decision Records (ODR)
@@ -61,10 +61,10 @@ verified-by: 2026-12-01 新增 ADR-044~049（事件内核 / 因子账本 / 风�
 | [ADR-047](adr/adr-047-storage-topology-timescaledb-v1-gate.md) | **存储拓扑：恢复 TimescaleDB hypertable 为 V1 硬要求**（Supersedes ADR-002） | **Accepted**（2026-12-01） | 2026-12-01 |
 | [ADR-048](adr/adr-048-metric-authority-and-tca-writeback-boundary.md) | **指标权威落点与 TCA 回写边界**（ADR-039 补充） | **Accepted**（2026-12-01） | 2026-12-01 |
 | [ADR-049](adr/adr-049-pit-single-implementation-and-infoset-guard.md) | **PIT 单一实现：data 读面执行 + core `InfoSet` fail-closed 断言** | **Accepted**（2026-12-01） | 2026-12-01 |
-| [ADR-050](adr/adr-050-contract-data-model.md) | **合约与数据模型：`Instrument` / `Contract` / `TermStructure` / `ClauseState` 四类型、冲突判定与 `market.*` 映射**（`I-V16.P6` ADR 门禁） | **Draft（待主任签）** | 2026-12-01 |
+| [ADR-050](adr/adr-050-contract-data-model.md) | **合约与数据模型：`Instrument` / `Contract` / `TermStructure` / `ClauseState` 四类型、冲突判定与 `market.*` 映射**（`I-V16.P6` ADR 门禁） | **Accepted**（2026-12-01；经主任授权本轮代裁、非亲签，五项裁决见该 ADR §5） | 2026-12-01 |
 | [ADR-051](adr/adr-051-parquet-lake-vendor.md) | **文件湖列式依赖 = `parquet-go/parquet-go` v0.33.0；mmap 零拷贝按 `B/op < 堆读 50%` 可证伪** | **Accepted**（2026-12-01） | 2026-12-01 |
 
-> **ADR-050 是 Draft**：`I-V16.P6` 要求「新资产类别先立数据模型 ADR，再做采集与回填」，D-14/D-15/D-16/D-20 的施工以本条转 Accepted 为前提；五项开放口径见该 ADR §5，需主任裁决后同步本行状态。
+> **ADR-050 为授权代裁 Accepted**：主任 2026-12-01 授权本轮定案，按 ADR-042 同口径注明「非亲签」；五项开放口径的裁决（`contract_id` 全局唯一、`tenor` 词表、`ClauseState` 五态、跨仓枚举暂不并入等）见该 ADR §5。`I-V16.P6` 对 D-14/D-15/D-16/D-20 的阻塞状态随之改为「已裁决、可施工」。
 
 > **状态唯一真相源**：上表是 ADR 状态的唯一维护处，本页不另设状态清单或状态变更日志；改状态只改对应索引行。
 > **归档规则**：Superseded 文件通常移入 [`archive/superseded-adr/`](archive/superseded-adr/)；被大量在版 ADR 正文引用者可留原位，但须在文首与本表同时标注。
@@ -157,4 +157,4 @@ verified-by: 2026-12-01 新增 ADR-044~049（事件内核 / 因子账本 / 风�
 
 ---
 
-**索引规模**：ADR 51 条（ADR-001~051，含已归档 009/010/012/021/022；050 为 Draft 待主任签）；ODR 77 条（ODR-001~077）。当前状态一律以上方索引表为准。
+**索引规模**：ADR 51 条（ADR-001~051，含已归档 009/010/012/021/022；050 为经主任授权代裁 Accepted、非亲签）；ODR 77 条（ODR-001~077）。当前状态一律以上方索引表为准。
