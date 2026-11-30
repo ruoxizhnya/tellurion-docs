@@ -13,6 +13,7 @@
 | DD-03 | `E-V04-3` / `E-V44-1` 容器口径偏差：设计 `I-V04.P2` 写「生产库 hypertable」，`E-V04-3` 只列 `psql` 三查；证据实际取自隔离验证容器与临时库 | `tellurion-data:reports/v2/E-V04-3/report.md` §2（载体 `tellurion-timescale-verify`、`timescale/timescaledb:2.17.2-pg16`、`TEMPLATE template0` 空库 + 28800 行合成样本）、§6.1（`cmd/dataservice` 未接 `timescale.Boot`）；`tellurion-data:reports/v2/E-V44-1/UNCOVERED.md` | ①「生产库已装扩展且已转 hypertable」不能由该证据推出，判据读起来却是生产口径；②启动 fail-closed 只由包语义保证，进程装配未验；③`E-V44-1` 产物在 §3（湖/宽表/引擎/防火墙四项 + 门禁）与 §4（往返 + 身份 + 24 项矩阵摘要）两处写法不一致，宽表腿目前 `UNCOVERED` | ①判据里写明取证载体（容器名 + 镜像 digest + 库名）与「验证容器 ≠ 生产库」的等价边界；②把「启动接线」从 `I-V04.P2` 拆成独立 `I-`/`E-`，用「扩展缺失 → 进程退出」取证；③统一 `E-V44-1` 产物清单为 ADR-047 D6 六项格式，§3/§4 同文 | 挂起（重开条件：主任裁决「验证容器证据可否等效生产」，或启动接线单立项；本轮只登记不改 `I-V04.P2`/`E-V44-1` 判据） |
 | DD-04 | D-02 把 `I-V04.P2` 的「生产库 hypertable」收窄到 5 张表，设计未写入选/排除判据 | `tellurion-data:reports/v2/E-V04-3/report.md` §4（实测 `create_hypertable` 报 `cannot create a unique index without the column "trade_date"`；11 张自增主键/业务主键表待主键改造） | 设计读作「全量时序表已宽表化」，实际只 `market.{ohlcv_minute,realtime_quote,ohlcv_daily_qfq,global_ohlcv,daily_basic}` 5 张；不加注会被后续会话当成漏做或已做 | 在 §1 `I-V04.P2` 落点/失败列补「入选三判据（有时间轴列、主键/唯一约束含该列、观测流非参考数据）+ 首切片 5 张 + 其余 11 张走 `internal/schema` 主键改造单」；不为凑满而扩本单范围 | 已登记，设计表待统稿补注（挂起：重开条件 = 下一次 `I-V04.P2` 相关统稿） |
 | DD-05 | 24 项清单未枚举，`E-V05-1` 的「24 行」无权威对表依据 | `tellurion-data:reports/v2/E-V05-1/report.md` §1（设计只规定「24 项 × 九列」，未逐条列出，施工侧按「已接入 14 + 设计点名缺口 10」构造）、§5（运维侧取值待 `E-V44-1` 补齐） | 矩阵虽可 diff，但口径由施工侧推定；若设计后续补枚举将产生返工，也存在「为凑 24 行而凑项」的风险；W3 边际贡献评估（`I-V05.P3`）会直接引用该清单 | 设计侧补 24 项枚举附表，或明确授权 `internal/catalog.DefaultRegistry().CSV()` 为唯一清单并冻结；W3 开工前做一次清单对表，差异写回本台账与 `coverage-matrix.csv` | 挂起（重开条件：W3 `I-V05.P3` 开工前对表） |
+| DD-06 | 设计把 T+1 写成「`pkg/backtest/tracker` 在事件序中调用 `settlement.RollOver/SellableQty`」（§1 `I-V22.P2`），实测 **tracker 未调用 `RollOver`**：`AdvanceDay` 是**多批次累加**（`QuantityYesterday += QuantityToday`），而 `RollOver` 是**替换**语义（`return qtyToday, 0`，丢弃旧昨日量），「已有昨仓 + 当日加仓」时两者结果不同；tracker 只调 `settlement.IsFlat`，`RollOver`/`SellableQty` 在生产代码里无调用方（仅 `pkg/settlement` 自身测试） | `tellurion:reports/v2/E-V22-2/mutation.log`（破坏 1 后的「诚实记录」段，施工会话已实测并写明口径差异）；实测 `tellurion:pkg/settlement/settlement.go:36-38`、`tellurion:pkg/backtest/tracker/tracker.go:904-907`、`tracker.go` 内 7 处 `settlement.IsFlat`；`git grep "RollOver\|SellableQty"` 全仓仅命中 `pkg/settlement` 与其测试 | 设计读作「T+1 有一个被复用的统一入口」，实际是两套语义各自成立。若后续真按设计把 tracker 改成调用 `RollOver`，会在「已有昨仓 + 当日加仓」场景下覆盖昨仓量（少算可卖量），直接破坏 T+1 不变量；另外 §3 `E-V22-2` 只捆 settlement 侧用例，事件序那条只出现在 §1 验收列，单看 §3 会漏验 tracker 侧 | ① 改 §1 `I-V22.P2` 落点为「T+1 由 tracker 状态机（累加）与 settlement 纯函数（替换）双向钉住，二者语义不同、不可互相替代；`RollOver/SellableQty` 现仅由 settlement 单测钉住」；② 若要收敛为单一入口，先提 ADR 定义「昨仓叠加当日加仓」的唯一语义，再动代码（不得先改实现）；③ §3 `E-V22-2` 判据补事件序用例 `go test ./pkg/backtest/tracker -run TestT1 -v`，与 §1 同文 | 挂起（未改 §1/§3；重开条件：设计统稿，或 ADR 立项后按裁决改，二选一） |
 
 ## DD-02 复核记录
 
@@ -63,6 +64,19 @@ foreach($r in $repos){
 | 门禁未建（orch） | E-V43-1 | 矩阵行尾标「门禁未建：orch `internal/champion` 与 `TestV2Evidence` 建成前，本条不得声称通过」 | 挂起；重开条件 = `internal/champion` 建包并同立守卫（当前该目录不存在，命令直接 exit 1） |
 
 判定口径：**「判据先行」不等于「可以算过」**——标注期间该 E-ID 只能记「未覆盖/不可判」，不得在报告或台账里写成通过。
+
+## DD-06 同类待核（「A 调用 B」类断言）
+
+- 扫描命令与范围：2026-12-01 `grep -n "调用" docs/design/v2-0-implementation-design.md`，命中 14 行（L79、121、244、508、512、538、539、660、705、795、797、888、904、1075）。
+- 分类：共 14 行 = DD-06 本体 1 行（L539）+ 失败条件/审计字段描述 8 行（L79/244/512/660/795/797/888/1075，不构成调用关系断言）+ 现状取证 1 行（L508：§V-20 取证行 L504 给了 `engine.go:2395-2413`、`factor_derive.go:218/284/312`、`run_context.go:451/551` 的确切行号，要清的只是迁移目标）+ 余 4 行（L121、L904、L538、L705，按下表合并为 3 条）。
+
+| 位置 | 断言原文要点 | 实测 | 判定 |
+|---|---|---|---|
+| §2.1 边表 L121 + L904 | `I-V35.* → I-V42.P4`：后处理链调用 V-35 冷静期，「路由只在后处理链里调用它」 | core `pkg/risk` 下 `Cooldown` 命中 0（全 `pkg` 仅命中无关的 `pkg/backtest/qt31_symbol_scope_test.go` 与 `pkg/alert/...`），`I-V35.P1` 状态为「新建」 | **目标态描述，非现状断言**；风险在于 `I-V42.P4` 现状列写「`pkg/risk/manager.go` 单点」会让人以为链路已在，需在 V-35/V-42 接线后以 `TestPostprocessOrder` 实证 |
+| §1 L538（`I-V22.P1`） | 抽出的唯一规则集「`pkg/event/fill.go`（随 `I-V22.P5` 新建）调用」，即撮合调用规则集 | `pkg/event/fill.go` 未建（同列已标「随 P5 新建」） | **计划态**，与 DD-06 同族（调用关系写在目标包里）；实现时须补「调用点唯一」取证，否则与 DD-02 的 `-run` 空跑合流 |
+| §1 L705（`I-V33.P3`） | 「`pkg/risk/manager.go` 仅在此调用 `Clip`；静态护栏证明无第二入口」 | `pkg/risk` 下无名为 `Clip` 的入口（`git grep "Clip" -- pkg` 只命中无关符号：`pkg/strategy/plugins/risk_parity.go:132/218` 的权重裁剪注释、`TestClipToRunRange` 等区间裁剪用例）；`TestClipperSingleEntry` 全仓命中 0 | **目标态**；该守卫用例不存在，按 DD-02 机制同属空跑风险，须在建包时同立守卫而非事后补 |
+
+判定口径：设计里的调用关系必须落在三种状态之一——**现状已实现（须给文件/行号或守卫）、目标态（须标「新建/待接线」，不得写成现状）、或计划外（删掉）**；写成现状但实测无调用方的，一律按 DD-06 处理。
 
 ## 与验收矩阵的关系
 
