@@ -1,7 +1,7 @@
 ---
 status: active
-last-verified: 2026-11-29
-verified-by: 基于 v2.0 审查与现行文档/有限代码抽核；目标非现状
+last-verified: 2026-12-01
+verified-by: 2026-12-01 §8 补真钱重开的两层条件（ODR-077 + broker ADR-0005：裁决条件 = 系统全面验证通过 + 主任明确启动；开工前提 = P1~P5）；目标与门禁其余文字未改
 ---
 
 # Tellurion v2.0 目标架构与演进门禁
@@ -149,7 +149,7 @@ MCP 与 Skill 只是工具接口和使用规约，不授予信任。认证授权
 
 完整订单生命周期、broker 重连、回报去重与对账、恢复和灾备，都是未来真钱工程的必需范围，**不进入 P0～P2 的前置条件**，也不得借 v2.0 提前复活。
 
-真钱重开仍受 [broker ADR-0003](https://github.com/ruoxizhnya/tellurion-broker/blob/main/docs/adr/0003-真钱通道暂不实施与重开条件.md) 约束：P1~P5 同时取证、另立 X6c 工单并另立真钱形态 ADR。Mock 全绿不等于实盘就绪。
+真钱重开受 [broker ADR-0003](https://github.com/ruoxizhnya/tellurion-broker/blob/main/docs/adr/0003-真钱通道暂不实施与重开条件.md) 与 [ODR-077](../archive/odr/odr-077-real-money-gate-system-verification.md) / [broker ADR-0005](https://github.com/ruoxizhnya/tellurion-broker/blob/main/docs/adr/0005-真钱通道重开条件-系统全面验证与主任启动.md) 共同约束：**裁决条件 = 系统全面验证通过 + 主任明确启动**（两条同时成立）；**开工物理前提 = P1~P5 逐项取证**（原 ADR-0003 条件，不放宽）。两层都成立后另立 X6c 工单并另立真钱形态 ADR。Mock 全绿、外部条件到手或上游正式版发布都**不**自动解冻。
 
 ## 9. 所需决策：最小 ADR 清单
 

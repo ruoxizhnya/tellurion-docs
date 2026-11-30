@@ -1,7 +1,7 @@
 ---
 status: evergreen
-last-verified: 2026-11-30
-verified-by: 2026-11-30索引轻量化：保留编号、状态、日期、链接和替代关系；施工史由决策正文、archive与git history承接；未改任何状态
+last-verified: 2026-12-01
+verified-by: 2026-12-01 新增 ADR-043（冻结读面与数据集身份开放）与 ODR-077（真钱通道冻结）；计数同步 43 / 077；未改既有决策状态
 ---
 
 # Architecture Decision Records (ADR) & Operational Decision Records (ODR)
@@ -54,6 +54,7 @@ verified-by: 2026-11-30索引轻量化：保留编号、状态、日期、链接
 | [ADR-040](adr/adr-040-risk-snapshot-single-source.md) | **风控快照形状唯一真相 = `contracts/risk`** | **Accepted** | 2026-11-11 |
 | [ADR-041](adr/adr-041-ai-factor-tools-no-phantom-endpoints.md) | **AI 因子工具面：不新造端点** | **Accepted** | 2026-11-11 |
 | [ADR-042](adr/adr-042-readonly-snapshot-and-coarse-screening-boundary.md) | **只读研究快照与粗筛边界** | **Accepted**（2026-11-30；六条待答问题由主任授权本轮代裁，非主任亲签） | 2026-11-30 |
+| [ADR-043](adr/adr-043-provenance-readsurface-freeze-and-dataset-identity-openness.md) | **冻结读面与新数据源开放：provenance 读面不承载数据版本状态** | **Accepted**（2026-12-01） | 2026-12-01 |
 
 > **状态唯一真相源**：上表是 ADR 状态的唯一维护处，本页不另设状态清单或状态变更日志；改状态只改对应索引行。
 > **归档规则**：Superseded 文件通常移入 [`archive/superseded-adr/`](archive/superseded-adr/)；被大量在版 ADR 正文引用者可留原位，但须在文首与本表同时标注。
@@ -140,9 +141,10 @@ verified-by: 2026-11-30索引轻量化：保留编号、状态、日期、链接
 | [ODR-074](archive/odr/odr-074-rulings-on-nine-suspended-tasks.md) | 九条挂起任务裁决（退役 / 不做 / 保留 / 维持挂起） | Accepted | Process | 2026-11-13 |
 | [ODR-075](archive/odr/odr-075-v2-four-rulings.md) | v2.0 四个裁决点（C-1 接线 / C-2 入 hash / P1c 归属 / 前置 ADR 起草顺序） | Accepted | Process | 2026-11-30 |
 | [ODR-076](archive/odr/odr-076-p1b-block-and-p1d-p2a-split.md) | P1b 判外部阻塞 / P1d 与 P2a 拆两段 / P1c 收口 / B-05 只读解锁 | Accepted | Process | 2026-11-30 |
+| [ODR-077](archive/odr/odr-077-real-money-gate-system-verification.md) | 真钱通道冻结：系统全面验证通过 + 主任明确启动前不接触真钱 | Accepted | Process | 2026-12-01 |
 
 > ODR 正文均保存在 [`archive/odr/`](archive/odr/)；本表保留其状态、类别与日期，不另复制实施记录。
 
 ---
 
-**索引规模**：ADR 42 条（ADR-001~042，含已归档 009/010/012/021/022）；ODR 76 条（ODR-001~076）。当前状态一律以上方索引表为准。
+**索引规模**：ADR 43 条（ADR-001~043，含已归档 009/010/012/021/022）；ODR 77 条（ODR-001~077）。当前状态一律以上方索引表为准。
