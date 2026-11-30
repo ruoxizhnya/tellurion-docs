@@ -932,7 +932,11 @@ graph LR
 >
 > 测试名一致性：同一 `E-` 在 §1 与 §3 使用同一入口测试名；`[T]/[X]` 的入口测试必须出现在其绑定 `I-` 行的验收列，`[R]` 必须有 `TestV2Evidence` 或等价门禁（由 `tools/check_design_trace.py` 校验）。
 >
-> **`-run` 取证通则**：凡判据含 `go test … -run X`，必须同时给出「`X` 确实存在」的取证点——同仓 `git ls-files` 命中用例文件（例：`data:internal/normalize/pit_contract_test.go` 承载 `TestPITContract`），或门禁里断言该 `-run` 至少匹配一条用例（`go test -run X -list '.*'` 非空、或 `repoguard` 守卫显式断言包内确有该测试）。理由：`go test -run` 在零匹配时仍 exit 0，已撞到两次假绿——`TestPITContract` 被指到 `data:internal/schema`（实际在 `internal/normalize`）；`TestV2Evidence` 虽已在 core/data/risk 三仓的 `internal/repoguard` 落地（`7c60e1e`/`046b857`/`0befce9`），但本表有 11 条把它写在 analytics `internal/analysis`、risk `internal/event`/`internal/rule`、orch `internal/champion` 这些不承载该用例的包上（逐仓复核与空跑实证见台账 DD-02 复核记录）。缺陷登记见 `docs/design/v2-0-design-defect-register.md`（DD-01/DD-02）。
+> **`-run` 取证通则**：凡判据含 `go test … -run X`，必须同时给出「`X` 确实存在」的取证点——同仓 `git ls-files` 命中用例文件（例：`data:internal/normalize/pit_contract_test.go` 承载 `TestPITContract`），或门禁里断言该 `-run` 至少匹配一条用例（`go test -run X -list '.*'` 非空、或 `repoguard` 守卫显式断言包内确有该测试）。
+>
+> **「判据先行、门禁未建」标注**：包与门禁尚未建成的 `[R]` 行，命令列尾统一标 `（**门禁未建**：<仓>:<包> 与 TestV2Evidence 建成前，本条不得声称通过）`；标注期间该行不得声称通过，包与门禁建成后删标注、命令改指真实门禁，并在台账 DD-02 销项。
+>
+> 理由：`go test -run` 在零匹配时仍 exit 0，已撞到两次假绿——`TestPITContract` 被指到 `data:internal/schema`（实际在 `internal/normalize`）；`TestV2Evidence` 虽已在 core/data/risk 三仓的 `internal/repoguard` 落地（`7c60e1e`/`046b857`/`0befce9`），但本表原 11 条把它写在 analytics `internal/analysis`、risk `internal/event`/`internal/rule`、orch `internal/champion` 这些不承载该用例的包上——risk 两条已改指 `./internal/repoguard`，余 9 条按上述标注处理（逐仓复核与空跑实证见台账 DD-02 复核记录）。缺陷登记见 `docs/design/v2-0-design-defect-register.md`（DD-01/DD-02）。
 
 | E-ID | 判据（高层） | 绑定 I- | 类型 | 命令 / 产物 | 失败条件 |
 |---|---|---|---|---|---|
@@ -950,8 +954,8 @@ graph LR
 | E-V04-3 | hypertable 查询计划 | I-V04.P2 | Q | `psql`：`pg_extension`/`hypertables`/`EXPLAIN`，产物 `reports/v2/E-V04-3/explain.txt` | 无 chunk exclusion |
 | E-V04-4 | 身份一致性抽检 | I-V04.P4/P6 | T | `go test ./internal/serving -run TestDatasetIdentity -v` | 两态 hash 不一致 |
 | E-V05-1 | 24 项覆盖矩阵 | I-V05.P1/P2/P5/P6 | R | `go test ./internal/catalog -run TestCoverageMatrix -v` + `reports/v2/E-V05-1/coverage-matrix.csv`（24 行）+ go test ./internal/repoguard -run TestV2Evidence -v | 少于 24 行或未标注 |
-| E-V05-2 | 边际贡献报告 | I-V05.P3 | R | `reports/v2/E-V05-2/contribution.md` + CI + `go test ./internal/analysis -run TestV2Evidence -v` | 无 CI 或样本不足未标 |
-| E-V05-3 | 成本账本 | I-V05.P4 | R | `reports/v2/E-V05-3/cost-ledger.csv` + `go test ./internal/analysis -run TestV2Evidence -v` | 缺项/超预算未批准 |
+| E-V05-2 | 边际贡献报告 | I-V05.P3 | R | `reports/v2/E-V05-2/contribution.md` + CI + `go test ./internal/analysis -run TestV2Evidence -v`（**门禁未建**：analytics `internal/analysis` 与 `TestV2Evidence` 建成前，本条不得声称通过） | 无 CI 或样本不足未标 |
+| E-V05-3 | 成本账本 | I-V05.P4 | R | `reports/v2/E-V05-3/cost-ledger.csv` + `go test ./internal/analysis -run TestV2Evidence -v`（**门禁未建**：analytics `internal/analysis` 与 `TestV2Evidence` 建成前，本条不得声称通过） | 缺项/超预算未批准 |
 | E-V06-1 | 参数恢复 | I-V06.P1/P2/P4 | T | `go test ./statistics/process -run TestParameterRecovery -v` | 恢复误差超阈值 |
 | E-V06-2 | 真实数据校准报告 | I-V06 | R | `reports/v2/E-V06-2/calibration.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 仅单测无报告 |
 | E-V06-3 | 消费点集成 | I-V06.P3/P5 | T | `go test ./pkg/risk -run TestProcessConsumption -v` | 无消费点/沿用旧值 |
@@ -982,7 +986,7 @@ graph LR
 | E-V13-3 | 回填/回滚演练 | I-V13.P4/P5 | T | `go test ./internal/sync -run TestBackfill -v` | 回滚后不可解析 |
 | E-V13-4 | 草稿因子拒绝 | I-V13.P3 | X | `go test ./e2e/v2 -run TestFactorRegistration -v` | 草稿参与计算 |
 | E-V14-1 | 风格化事实报告 | I-V14.P1~P5 | R | `go test ./internal/analysis/stress -run TestBootstrap -v` + `reports/v2/E-V14-1/stylized-facts.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 事实未通过 |
-| E-V14-2 | 数千路径生存率 | I-V14.P1/P5 | R | `reports/v2/E-V14-2/survival.md` + `go test ./internal/analysis -run TestV2Evidence -v` | 路径数不足 |
+| E-V14-2 | 数千路径生存率 | I-V14.P1/P5 | R | `reports/v2/E-V14-2/survival.md` + `go test ./internal/analysis -run TestV2Evidence -v`（**门禁未建**：analytics `internal/analysis` 与 `TestV2Evidence` 建成前，本条不得声称通过） | 路径数不足 |
 | E-V14-3 | 复现性 | I-V14.P6 | T | `go test ./internal/analysis -run TestSyntheticUsage -v` | 两次生成不同 |
 | E-V15-1 | 分位/尾部对比（挂起） | I-V15.P1/P2/P4 | — | 未覆盖 | — |
 | E-V15-2 | 无泄漏审计（挂起） | I-V15.P3/P5 | — | 未覆盖 | — |
@@ -1014,16 +1018,16 @@ graph LR
 | E-V23-1 | 反例套件 | I-V23.P5/P6 | X | `go test ./e2e/v2 -run TestLookaheadCases -v` | 任一反例通过 |
 | E-V23-2 | 静态检查 | I-V23.P4 | T | `go test ./internal/repoguard -run TestNoFutureAccess -v` | 未来访问 |
 | E-V23-3 | 生产/回测同闸门 | I-V23.P1/P2/P3 | T | `go test ./internal/schema -run TestVisibleAt -v`（data） | 两套实现 |
-| E-V24-1 | 高原图 | I-V24.P1 | R | `reports/v2/E-V24-1/plateau-map.md` + `go test ./internal/analysis -run TestV2Evidence -v` | 网格未预注册 |
+| E-V24-1 | 高原图 | I-V24.P1 | R | `reports/v2/E-V24-1/plateau-map.md` + `go test ./internal/analysis -run TestV2Evidence -v`（**门禁未建**：analytics `internal/analysis` 与 `TestV2Evidence` 建成前，本条不得声称通过） | 网格未预注册 |
 | E-V24-2 | 邻域统计 | I-V24.P2/P3/P6 | R | `go test ./internal/analysis -run TestPlateauSelect -v` + `reports/v2/E-V24-2/plateau.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 接受孤立尖峰 |
 | E-V24-3 | PBO 报告 | I-V24.P4 | R | `reports/v2/E-V24-3/pbo.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | PBO 超阈值仍晋级 |
-| E-V24-4 | OOS 相关性 | I-V24.P5 | R | `reports/v2/E-V24-4/plateau-oos.md` + `go test ./internal/analysis -run TestV2Evidence -v` | 无相关性证据 |
+| E-V24-4 | OOS 相关性 | I-V24.P5 | R | `reports/v2/E-V24-4/plateau-oos.md` + `go test ./internal/analysis -run TestV2Evidence -v`（**门禁未建**：analytics `internal/analysis` 与 `TestV2Evidence` 建成前，本条不得声称通过） | 无相关性证据 |
 | E-V25-1 | 口径锁定 | I-V25.P1/P2 | T | `go test ./internal/asset -run TestBaselineIdentity -v` | 口径被改 |
 | E-V25-2 | 增量报告 | I-V25.P3/P4/P5 | R | `go test ./internal/analysis -run TestPreRegisteredMetrics -v` + `reports/v2/E-V25-2/delta.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 缺 CI |
 | E-V25-3 | 晋级拒绝/通过记录 | I-V25.P6 | T | `go test ./internal/asset -run TestShadowGate -v`（strategy） | 样本内比较晋级 |
 | E-V26-1 | 标准报告 | I-V26.P1/P2/P4 | R | `go test ./internal/analysis -run TestSliceDefinition -v` + `reports/v2/E-V26-1/slices.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 缺章节 |
 | E-V26-2 | 小样本标记 | I-V26.P3 | T | `go test ./internal/analysis -run TestSmallSample -v` | 小样本给确定结论 |
-| E-V26-3 | 结论可复核 | I-V26.P5/P6 | R | `reports/v2/E-V26-3/reviewable.md` + 交易清单 + `go test ./internal/analysis -run TestV2Evidence -v` | 缺清单 |
+| E-V26-3 | 结论可复核 | I-V26.P5/P6 | R | `reports/v2/E-V26-3/reviewable.md` + 交易清单 + `go test ./internal/analysis -run TestV2Evidence -v`（**门禁未建**：analytics `internal/analysis` 与 `TestV2Evidence` 建成前，本条不得声称通过） | 缺清单 |
 | E-V27-1 | 泄漏测试 | I-V27.P2/P3 | T | `go test ./pkg/backtest -run TestPurgeEmbargo -v` | 泄漏 |
 | E-V27-2 | 逐折记录 | I-V27.P1/P4 | R | `go test ./pkg/backtest/walkforward -run TestWFAFold -v` + `reports/v2/E-V27-2/folds.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 缺参数/快照 |
 | E-V27-3 | 汇总报告 | I-V27.P5/P6 | R | `go test ./internal/analysis -run TestWFADiff -v` + `reports/v2/E-V27-3/wfa.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 缺分布/CI |
@@ -1043,12 +1047,12 @@ graph LR
 | E-V32-1 | 阈值校准 | I-V32.P2 | R | `reports/v2/E-V32-1/thresholds.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 未校准启用 |
 | E-V32-2 | 盘前运行 | I-V32.P1/P3/P4 | T | `go test ./internal/ingest -run TestOvernightSource -v` | 未按时运行 |
 | E-V32-3 | 缺数据降级 | I-V32.P5 | T | `go test ./pkg/risk -run TestOvernightDegrade -v` | 缺数据放行 |
-| E-V32-4 | 事件研究 | I-V32.P6 | R | `reports/v2/E-V32-4/event-study.md` + `go test ./internal/event -run TestV2Evidence -v` | 缺审计 |
+| E-V32-4 | 事件研究 | I-V32.P6 | R | `reports/v2/E-V32-4/event-study.md` + `go test ./internal/repoguard -run TestV2Evidence -v`（risk） | 缺审计 |
 | E-V33-1 | 路径覆盖静态护栏 | I-V33.P1/P3 | T | `go test ./pkg/risk -run TestClipperExists -v` | 存在旁路 |
 | E-V33-2 | 性质测试 | I-V33.P5 | T | `go test ./pkg/risk -run TestClipperProperties -v` | 性质破坏 |
 | E-V33-3 | 裁剪审计 | I-V33.P4 | T | `go test ./pkg/risk -run TestClipAudit -v` | 缺版本审计 |
 | E-V33-4 | 契约兼容 golden | I-V33.P2 | T | `go test ./risk -run TestParameterBounds -v`（contracts） | 旧读者破坏 |
-| E-V33-5 | 部署顺序 | I-V33.P6 | R | `reports/v2/E-V33-5/rollout.md` + `go test ./internal/rule -run TestV2Evidence -v` | 先写后读 |
+| E-V33-5 | 部署顺序 | I-V33.P6 | R | `reports/v2/E-V33-5/rollout.md` + `go test ./internal/repoguard -run TestV2Evidence -v`（risk） | 先写后读 |
 | E-V34-1 | ADT 口径 | I-V34.P1 | T | `go test ./pkg/backtest -run TestADT -v` | 口径不一致 |
 | E-V34-2 | 事前/回测一致 | I-V34.P2/P3/P4 | T | `go test ./pkg/risk -run TestParticipationCap -v` | 两处不同 |
 | E-V34-3 | 容量报告 | I-V34.P5/P6 | R | `go test ./internal/rule -run TestLiquidityParams -v` + `reports/v2/E-V34-3/capacity.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 缺容量曲线 |
@@ -1060,8 +1064,8 @@ graph LR
 | E-V36-3 | 恢复审计 | I-V36.P4/P6 | X | `go test ./e2e/v2 -run TestCircuitBreakerRecovery -v`；动作级 `go test ./pkg/trading -run TestBreakerActions -v` | 无恢复证据解除 |
 | E-V36-4 | 回撤单源校验 | I-V36.P1 | T | `go test ./internal/repoguard -run TestSingleEquitySource -v` | 重算净值 |
 | E-V37-1 | 分解报告 | I-V37.P1/P3 | R | `go test ./internal/analysis -run TestTCAPipeline -v` + `reports/v2/E-V37-1/tca.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 分解不平且无残差说明 |
-| E-V37-2 | 高滑点定位 | I-V37.P2/P6 | R | `reports/v2/E-V37-2/tca.md` + `go test ./internal/analysis -run TestV2Evidence -v` | 缺聚合 |
-| E-V37-3 | 改进对照 | I-V37.P4/P5 | R | `reports/v2/E-V37-3/improvement.md` + `go test ./internal/analysis -run TestV2Evidence -v` | 无前后对照 |
+| E-V37-2 | 高滑点定位 | I-V37.P2/P6 | R | `reports/v2/E-V37-2/tca.md` + `go test ./internal/analysis -run TestV2Evidence -v`（**门禁未建**：analytics `internal/analysis` 与 `TestV2Evidence` 建成前，本条不得声称通过） | 缺聚合 |
+| E-V37-3 | 改进对照 | I-V37.P4/P5 | R | `reports/v2/E-V37-3/improvement.md` + `go test ./internal/analysis -run TestV2Evidence -v`（**门禁未建**：analytics `internal/analysis` 与 `TestV2Evidence` 建成前，本条不得声称通过） | 无前后对照 |
 | E-V38-1 | OOS 识别报告 | I-V38.P1/P2/P3 | R | `go test ./pkg/risk -run TestFailureFeatures -v` + `reports/v2/E-V38-1/failure-regime.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 无 OOS/误报漏报 |
 | E-V38-2 | 休眠/唤醒审计 | I-V38.P2 | T | `go test ./internal/rule -run TestFailureRegimeRule -v` | 无审计 |
 | E-V38-3 | 影子记录 | I-V38.P4/P5/P6 | T | `go test ./pkg/risk -run TestRegimeConfirmation -v` | 缺影子 |
@@ -1082,7 +1086,7 @@ graph LR
 | E-V42-3 | 回退演练 | I-V42.P5 | R | `reports/v2/E-V42-3/fallback.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 无法回退规则基线 |
 | E-V42-4 | OOS 增益 | I-V42.P3/P4 | R | `go test ./pkg/router -run TestBlend -v` + `reports/v2/E-V42-4/blend-oos.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 无增益仍启用 |
 | E-V42-5 | 生产端清单 | I-V42.P1 | A | `reports/v2/E-V42-5/production-models.md` | 载体/版本缺失 |
-| E-V43-1 | 各级门禁报告 | I-V43.P1/P2/P3/P5 | R | `reports/v2/E-V43-1/v1-gate.md`（V2/V3 标不可判/未覆盖）+ `go test ./internal/champion -run TestV2Evidence -v` | 越级 |
+| E-V43-1 | 各级门禁报告 | I-V43.P1/P2/P3/P5 | R | `reports/v2/E-V43-1/v1-gate.md`（V2/V3 标不可判/未覆盖）+ `go test ./internal/champion -run TestV2Evidence -v`（**门禁未建**：orch `internal/champion` 与 `TestV2Evidence` 建成前，本条不得声称通过） | 越级 |
 | E-V43-2 | 回退演练 | I-V43.P4 | T | `go test ./internal/asset -run TestStagePromotion -v` | 跳级/绕过 |
 | E-V43-3 | 身份复现 | I-V43.P6 | T | `go test ./internal/champion -run TestFreezeIdentity -v` | 不可复现 |
 | E-V44-1 | 五要素逐项 | I-V44.P1~P4 | R | `reports/v2/E-V44-1/`（湖/宽表/引擎/防火墙四项证据）+ `go test ./internal/repoguard -run TestV2Evidence -v` | 任一要素缺证据 |
