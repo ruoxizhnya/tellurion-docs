@@ -139,9 +139,10 @@ verified-by: 2026-11-30索引轻量化：保留编号、状态、日期、链接
 | [ODR-073](archive/odr/odr-073-audit-wave6-service-repos-frontend.md) | 第五轮 · 服务仓 / 前端逐仓巡检（W6） | Accepted | Audit | 2026-11-11 |
 | [ODR-074](archive/odr/odr-074-rulings-on-nine-suspended-tasks.md) | 九条挂起任务裁决（退役 / 不做 / 保留 / 维持挂起） | Accepted | Process | 2026-11-13 |
 | [ODR-075](archive/odr/odr-075-v2-four-rulings.md) | v2.0 四个裁决点（C-1 接线 / C-2 入 hash / P1c 归属 / 前置 ADR 起草顺序） | Accepted | Process | 2026-11-30 |
+| [ODR-076](archive/odr/odr-076-p1b-block-and-p1d-p2a-split.md) | P1b 判外部阻塞 / P1d 与 P2a 拆两段 / P1c 收口 / B-05 只读解锁 | Accepted | Process | 2026-11-30 |
 
 > ODR 正文均保存在 [`archive/odr/`](archive/odr/)；本表保留其状态、类别与日期，不另复制实施记录。
 
 ---
 
-**索引规模**：ADR 42 条（ADR-001~042，含已归档 009/010/012/021/022）；ODR 75 条（ODR-001~075）。当前状态一律以上方索引表为准。
+**索引规模**：ADR 42 条（ADR-001~042，含已归档 009/010/012/021/022）；ODR 76 条（ODR-001~076）。当前状态一律以上方索引表为准。
