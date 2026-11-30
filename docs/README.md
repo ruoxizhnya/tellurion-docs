@@ -26,8 +26,8 @@ verified-by: 2026-12-01 新增 ADR-044~049（V2.0 设计链六条关键决策）
 | 文档 | 定位与使用时机 |
 |---|---|
 | [design/v2-0-vision-register.md](design/v2-0-vision-register.md) | **v2.0 承诺清单（V-01~V-44）**：设计上游与编号真相；每条含要什么、为什么、可观测达成判据、不要求。 |
-| [design/v2-0-high-level-design.md](design/v2-0-high-level-design.md) | **v2.0 高层设计（当前）**：逐条对应 V-01~V-44，含七层架构、限界上下文、14 项恢复裁决与双向追溯矩阵。 |
-| [design/v2-0-implementation-design.md](design/v2-0-implementation-design.md) | **v2.0 实现设计**：每个 `V-xx.Pn` 展开为 `I-Vxx.Pn`，写明仓/包/接口/数据结构、失败降级、验收路径与命令。 |
+| [design/v2-0-high-level-design.md](design/v2-0-high-level-design.md) | **v2.0 高层设计（当前）**：逐条对应 V-01~V-44，含七层架构、限界上下文、§0.6 裁决表（14 项恢复 + 7 节重裁 + 6 条 ADR + 3 处挂起 + 27 条补账）与双向追溯矩阵；V-12/V-22/V-33/V-36/V-39/V-42/V-44 已按 ADR-044~049 重写。 |
+| [design/v2-0-implementation-design.md](design/v2-0-implementation-design.md) | **v2.0 实现设计（待整段重做）**：现状列、波次、落点表与验收表四张表同时失真（见高层 §0.6.2 与设计链总账），不得据此派单 |
 | [design/v2-0-target-architecture.md](design/v2-0-target-architecture.md) | **旧 v2.0 目标架构（2026-11 版）**：保留用于差异对照；被 vision 重设计收窄的 14 项已在高层设计 §0.6 裁决，不再作为裁剪依据。 |
 | [design/v2-0-as-built-architecture.md](design/v2-0-as-built-architecture.md) | **as-built 现状参考（2026-11-30 快照）**：按代码反推 12 仓拓扑、9 条服务主链与回测数据 schema，并单列文档/代码漂移；用于排障和改动前核对，**不是目标，也不替代 [SYSTEM-DESIGN](SYSTEM-DESIGN.md)**。 |
 | [design/agentic-self-maintenance.md](design/agentic-self-maintenance.md) | **独立、可选的维护控制面目标**：面向代码、文档与运行维护；不是现行能力，也不是 v2 研究路线 P0~P3 的前置。 |
