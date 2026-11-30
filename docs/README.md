@@ -1,7 +1,7 @@
 ---
 status: evergreen
 last-verified: 2026-12-01
-verified-by: 2026-12-01 新增 ADR-043（冻结读面与数据集身份开放）与 ODR-077（真钱通道冻结），计数同步 43 条 / ODR 001–077
+verified-by: 2026-12-01 新增 ADR-043（冻结读面与数据集身份开放）与 ODR-077（真钱通道冻结），计数同步 43 条 / ODR 001–077；同日新增 v2.0 vision/high-level/implementation 三份设计并更新目标文档导航
 ---
 
 # Quant Lab 文档入口
@@ -25,7 +25,10 @@ verified-by: 2026-12-01 新增 ADR-043（冻结读面与数据集身份开放）
 
 | 文档 | 定位与使用时机 |
 |---|---|
-| [design/v2-0-target-architecture.md](design/v2-0-target-architecture.md) | **唯一 v2.0 目标真相**：演进取舍、P0a~P3 门禁与回退；仅在评估或实施 v2 任务时展开，**不是现行架构**。 |
+| [design/v2-0-vision-register.md](design/v2-0-vision-register.md) | **v2.0 承诺清单（V-01~V-44）**：设计上游与编号真相；每条含要什么、为什么、可观测达成判据、不要求。 |
+| [design/v2-0-high-level-design.md](design/v2-0-high-level-design.md) | **v2.0 高层设计（当前）**：逐条对应 V-01~V-44，含七层架构、限界上下文、14 项恢复裁决与双向追溯矩阵。 |
+| [design/v2-0-implementation-design.md](design/v2-0-implementation-design.md) | **v2.0 实现设计**：每个 `V-xx.Pn` 展开为 `I-Vxx.Pn`，写明仓/包/接口/数据结构、失败降级、验收路径与命令。 |
+| [design/v2-0-target-architecture.md](design/v2-0-target-architecture.md) | **旧 v2.0 目标架构（2026-11 版）**：保留用于差异对照；被 vision 重设计收窄的 14 项已在高层设计 §0.6 裁决，不再作为裁剪依据。 |
 | [design/v2-0-as-built-architecture.md](design/v2-0-as-built-architecture.md) | **as-built 现状参考（2026-11-30 快照）**：按代码反推 12 仓拓扑、9 条服务主链与回测数据 schema，并单列文档/代码漂移；用于排障和改动前核对，**不是目标，也不替代 [SYSTEM-DESIGN](SYSTEM-DESIGN.md)**。 |
 | [design/agentic-self-maintenance.md](design/agentic-self-maintenance.md) | **独立、可选的维护控制面目标**：面向代码、文档与运行维护；不是现行能力，也不是 v2 研究路线 P0~P3 的前置。 |
 
