@@ -28,7 +28,6 @@
 | `TASKS-history.md` | Sprint 1–8 旧任务文档 v3.41 | 被新台账取代 |
 | `tasks-phase-2.md` | Phase 4 任务追踪 v1.3 | 已完成 / 前端部分按 ODR-045 废弃 |
 | `test-plan-pre-v2-2026-11-13.md` | 2026-11-13 前 TEST.md 全文（测试策略、环境记录与历史读数） | 2026-11-30由轻量TEST.md承接策略，原文与历史读数保留 |
-| `v2-0-target-design-whitepaper.md` | v2.0 目标设计原始研究白皮书 | 有效结论已被 `design/v2-0-target-architecture.md` 吸收，仅留历史研究参考 |
 | `VISION-full.md` | 旧愿景全文 v2.0（ADR-022 口径） | 精简为 VISION.md |
 | `odr/` | ODR 001–077：实施与取证记录 | 与 git log 重复，2026-08-31 起归档 |
 | `plans-2026-Q3/` | 3 份 S7 P3 计划与索引（5–7 号） | 计划已执行完毕 |
@@ -38,6 +37,8 @@
 | `research-2026-Q2/` | 6 份 2026-Q2 调研与阶段评审 | 结论已并入活跃文档 |
 | `superseded-adr/` | ADR 009/010/012/021/022 全文 | 已被新 ADR 取代（状态见 [ADR.md](../ADR.md) 索引表） |
 <!-- archive:end -->
+
+> 原 `v2-0-target-design-whitepaper.md` 已于 2026-12-01 移入 [design/](../design/v2-0-target-design-whitepaper.md)：有效结论已由 [v2.0 目标架构](../design/v2-0-target-architecture.md) 吸收，原文仅作历史研究参考。
 
 ## 怎么找归档内容
 
