@@ -2,7 +2,7 @@
 status: draft
 type: design
 last-verified: 2026-12-01
-verified-by: 2026-12-01 全量重写：现状列逐条对 12 仓代码取证（go list / git ls-files / git grep），波次改为 DAG，验收绑 154 条 E-Vxx-n；未改业务代码
+verified-by: 2026-12-01 全量重写：现状列逐条对 12 仓代码取证（go list / git ls-files / git grep），波次改为 DAG，验收绑 155 条 E-Vxx-n；未改业务代码
 ---
 
 # Tellurion V2.0 实现设计（I-V01.P1 ~ I-V44.P6）
@@ -208,8 +208,8 @@ graph LR
 
 ### 0.6 覆盖与计数（自检口径）
 
-- 高层 `V-xx.Pn`：**259** 个（去重）；本文 `I-Vxx.Pn`：**259** 个，一一对应。
-- 高层 `E-Vxx-n`：**154** 个；§3 验收矩阵逐条绑定，缺失 0、多余 0。
+- 高层 `V-xx.Pn`：**260** 个（去重）；本文 `I-Vxx.Pn`：**260** 个，一一对应。
+- 高层 `E-Vxx-n`：**155** 个；§3 验收矩阵逐条绑定，缺失 0、多余 0。
 - 每条 `I-` 四要素齐全：仓（落点列前缀）/落点/状态/验收。
 - 校验命令：`python tools/check_design_trace.py`（实现本轮新增，见 §4）。
 
@@ -466,6 +466,7 @@ graph LR
 | I-V17.P4 | 对账 | `broker:internal/reconcile/reconcile.go` 已有差异分类 | 复用 | broker:`internal/reconcile` 输出差异；core 账本消费 | 差异未处理禁止发布 TCA | E-V17-3；`go test ./internal/reconcile -run TestReconcile -v`（broker） |
 | I-V17.P5 | 查询与保留 | 无 | 新建 | core:`pkg/ledger/query.go`（按标的/时段/算法/规模聚合 + 保留策略） | 超时降级只读日聚合 | E-V17-2；`go test ./pkg/ledger -run TestQuery -v` |
 | I-V17.P6 | paper 也写账本 | `pkg/trading/paper_session.go` 产出 `PaperFill`，不落账本 | 改造 | core:`pkg/trading/paper_session.go` 写 `pkg/ledger`；`order_store.go` 落 `decision_id` | 账本缺失→paper 结果不可晋级 | E-V17-1；`go test ./pkg/trading -run TestPaperLedger -v` |
+| I-V17.P7 | 决策时点价捕获（来源 + 时戳） | core 无捕获点：`pkg/ledger.PriceObservation` 只有 state/value/reason；`BrokerHTTPPort.SubmitOrder` 从不填 `broker.OrderRequest.ArrivalPrice`（contracts v0.12.0 字段已就绪） | 新建 | core:`pkg/trading/arrival.go`（`ArrivalSource`/`CaptureArrival`：值 + 行情来源 + 行情时戳；缺失一律 uncovered 且原因必填）+ `pkg/brokerhttp/port.go`（下单 wire 带 `arrival_price`） | 无行情源/读失败/非正价/缺来源/缺时戳→uncovered+原因；不得填 0、不得用成交价或收盘价顶替；非法观测按 `ErrArrivalPriceInvalid` 拒绝 | E-V17-4；`go test ./pkg/trading -run TestDecisionArrivalCapture -v` |
 
 **依赖（DAG）**：W3；`I-V01.P1/P2 → I-V17.P1`；`I-V22.P1/P2/P3/P5 → I-V17.P1`；`I-V17.P1 → I-V37.P1`、`I-V22.P4`。
 
@@ -930,7 +931,7 @@ graph LR
 | 风控防火墙 | W2 | 四闸门可失败用例 | `I-V44.P4` / E-V44-1 |
 | OOS + 身份 | W3 | 报告 + 门禁 + 冻结 | `I-V44.P5/P6` / E-V44-2/3 |
 
-## 3. 验收矩阵（154 条 E-Vxx-n）
+## 3. 验收矩阵（155 条 E-Vxx-n）
 
 > 约定：`[T]`=单包/仓测试；`[R]`=报告产物（`reports/v2/<E>/`）+ 门禁；`[Q]`=真实数据库/查询证据；`[A]`=审计/文档检查；`[X]`=跨仓 e2e（`e2e/v2` 建成后可用）。统计、覆盖率、校准、OOS、容量、TCA、延迟一律 `[R]`，不得只给 `go test`。
 >
@@ -1003,6 +1004,7 @@ graph LR
 | E-V17-1 | 生命周期重建 | I-V17.P1/P2/P6 | T | `go test ./pkg/ledger -run TestLedgerModel -v` | 重启丢账/不可重建 |
 | E-V17-2 | 滑点分解 | I-V17.P3/P5 | R | `go test ./pkg/ledger -run TestQuery -v` + `reports/v2/E-V17-2/slippage.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 出现无法解释残差 |
 | E-V17-3 | 对账报告 | I-V17.P4 | T | `go test ./internal/reconcile -run TestReconcile -v`（broker） | 差异未分类 |
+| E-V17-4 | 决策时点价捕获 | I-V17.P7 | T | `go test ./pkg/trading -run TestDecisionArrivalCapture -v` | 缺来源/缺时戳却标 captured，或用成交价/收盘价/0 冒充 |
 | E-V18-1 | 新适配器零引擎改动 | I-V18.P2/P3 | T | core `pkg/marketdata` 无 `TestAdapterContract`（`TestDataAdapter_*` 测 Provider 回退，不含 `MarketFeedAdapter` 契约）；缺「新适配器接入零引擎改动」断言，由 I-V18.P2/P3 补：**门禁未建**，建成前本条不得声称通过 | 改引擎 |
 | E-V18-2 | 契约测试全绿 | I-V18.P1/P4/P6 | T | `go test ./domain/market -run TestStandardEvent -v`（依据：用例在 contracts `domain/market/event_test.go`，`./domain` 根包零匹配） | 任一适配器失败 |
 | E-V18-3 | 缺字段 fail-fast | I-V18.P5 | T | core `pkg/marketdata` 无 `TestFailFast`；缺「首批数据缺字段即启动失败」断言，由 I-V18.P5 补：**门禁未建**，建成前本条不得声称通过 | 缺字段继续跑 |
@@ -1107,18 +1109,18 @@ graph LR
 
 | 项 | 期望 | 实测 | 结论 |
 |---|---|---|---|
-| 高层 `V-xx.Pn` 去重 | 259 | 259 | 通过 |
-| 本文 `I-Vxx.Pn` 去重 | 259 | 259 | 通过 |
+| 高层 `V-xx.Pn` 去重 | 260 | 260 | 通过 |
+| 本文 `I-Vxx.Pn` 去重 | 260 | 260 | 通过 |
 | 一一对应 | 差集为空 | 空 | 通过 |
-| 高层 `E-Vxx-n` 去重 | 154 | 154 | 通过 |
-| §3 覆盖的 E | 154 | 154 | 通过 |
+| 高层 `E-Vxx-n` 去重 | 155 | 155 | 通过 |
+| §3 覆盖的 E | 155 | 155 | 通过 |
 | 每条 `I-` 四要素 | 缺 0 | 0 | 通过 |
 
 ### 4.2 红线逐条核对
 
 1. **现状列可取证**：表 0-2 的 9 类反例全部改口；所有 `[复用]/[改造]` 均给出实测路径（关键锚点带行号）；`data/internal/{lake,timescale,catalog}`、`pkg/{decision,feature,state,router}`、`analytics/tca.go`、`contracts/domain/intent.go`、`agent/pkg/ai/{mcp,skill,debate,memory}` 全部标 `[新建]` 并给首个切片。
 2. **波次成图**：§0.3 的 DAG + §2.1 边表 + §2.2 施工单；7 个审查环逐一给破环边；V1 五要素在 W1~W3，未压到 W5。
-3. **验收绑 E**：§3 共 154 行；统计类判据（E-V01-3、E-V05-1/2/3、E-V06-2、E-V08-2/3、E-V09-4、E-V11-1、E-V14-1/2、E-V17-2、E-V22-3/5、E-V24-1~4、E-V25-2、E-V26-1/3、E-V27-2/3、E-V32-1、E-V34-3、E-V37-1~3、E-V38-1、E-V42-1/2/4、E-V44-1/2）均落「报告产物 + 门禁」；前端命令用真实脚本 `npm test`/`npm run test:coverage`，未出现 `test:unit`。
+3. **验收绑 E**：§3 共 155 行；统计类判据（E-V01-3、E-V05-1/2/3、E-V06-2、E-V08-2/3、E-V09-4、E-V11-1、E-V14-1/2、E-V17-2、E-V22-3/5、E-V24-1~4、E-V25-2、E-V26-1/3、E-V27-2/3、E-V32-1、E-V34-3、E-V37-1~3、E-V38-1、E-V42-1/2/4、E-V44-1/2）均落「报告产物 + 门禁」；前端命令用真实脚本 `npm test`/`npm run test:coverage`，未出现 `test:unit`。
 4. **ADR 不打架**：表 0-4 覆盖 ADR-044~049 全部 D 条目，并反向标注落点；表 0-5 覆盖七节重裁；V-13 生命周期改指 `pkg/mining`（ADR-045 D2）；V-17 逐笔分解归 core 账本（ADR-048 D4）；V-23/V-30 的 PIT 执行点归 data（ADR-049 D1）；V-33 裁剪器宿主为 core 进程内（ADR-046 D3）；V-36 ACK 不复用 `broker.order_acks`。
 5. **点名的缺失补齐**：V-01 订单 `decision_id`（I-V01.P2 + 校验）、V-02 三条越权路径（I-V02.P5 + 三路径报告）、V-04 mmap（I-V04.P1 的 `reader_mmap.go` 与出口判据）、V-05 24 项矩阵（I-V05.P1 + `coverage-matrix.csv`）、V-09 批量生成（E-V09-4）、V-06 真实数据校准报告（I-V06/E-V06-2）。
 
