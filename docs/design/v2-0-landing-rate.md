@@ -185,9 +185,9 @@
 
 脚本不进仓（`%TEMP%\landing\`）：`scan.py` 扫落点与 `-run` 正则匹配，`agg.py` 按 `V-` 聚合。重跑即可刷新本表；**口径变化必须改脚本，不许改数字**。
 
-## 校验现状（FAIL 7 → 1）
+## 校验现状（FAIL 7 → 0）
 
-`python tools/check_design_trace.py` 当前 **FAIL 1 项**：`E-V43-1` 为 `[R]` 但缺门禁。计数与映射（263 `V-` / 263 `I-` / 158 `E-` / 158 矩阵行 / 263 施工单 / 47 边）全部 PASS。
+`python tools/check_design_trace.py` 当前 **FAIL 0**：`E-V43-1` 补两刀破坏验证后由 `[R]` 改标 `[T]`，原先「为 `[R]` 但缺门禁」那一项消失。计数与映射（263 `V-` / 263 `I-` / 158 `E-` / 158 矩阵行 / 263 施工单 / 47 边）全部 PASS。
 
 起点是 7 项（`11f1dab` 把 11 条命令改成 `-run` 实测式、类型仍标 `[R]` 引入）。逐条处置：
 
@@ -199,9 +199,9 @@
 | E-V37-3 | `[R]`→`[T]` | 实跑 `ok`；`mutation.log` exit 0/1；§1 `I-V37.P5` |
 | E-V42-4 | 首轮留红 → 第二轮 `[R]`→`[T]` | 是**命名对不上**而非判据缺失：`-run 'TestBlendOOS'` 是组前缀，`go test -list '.*'` 的实名 6 条里没有该函数；门禁本身由 `TestEnablementRejectsNoGain` 钉。按实名把 §1 / §3 / 测试三方对齐后三条齐（两条命令实跑 `ok`、`mutation.log` M4 exit 1→0）。**没有新写测试函数** |
 | E-V05-3 | 首轮留红 → 第二轮 `[R]`→`[T]` | 差的只是 §1 绑定行没写命令；补 `go test ./internal/catalog -run TestCostLedger -count=1` 后三条齐（实跑 `ok`、`mutation.log` 两刀 exit 1→0） |
-| E-V43-1 | **仍 `[R]` 报红**（B4 落地后重判一次） | ① 实跑 `go test ./cmd/analysis -run TestProductionStageSource_RealEvidenceStopsAtIdentityV1` = PASS；③ 测试名已补进 §1 `I-V43.P5`；**② 缺**——`reports/v2/E-V43-1/mutation.log` 仍是调查期「未执行」空账，没有「改坏 exit=1 → 还原 exit=0」。缺一条不改 |
+| E-V43-1 | 第三轮 `[R]`→`[T]`（B4 落地后补齐破坏验证） | ① 实跑 `go test ./cmd/analysis -run TestProductionStageSource_RealEvidenceStopsAtIdentityV1` = PASS；③ 测试名在 §1 `I-V43.P5`；② `reports/v2/E-V43-1/mutation.log` 两刀：M1 `unavailable`→`absent`（含 503 分支返回 nil）6 条断言红、M2 缺席证据放行 5 条断言红，各自 exit 1 → 逐字节还原 → exit 0（core `2a8d26f`） |
 
-`E-V43-1` 要转绿只剩一件事：补两刀破坏验证（让 `unavailable` 降成 `absent` ⇒ 红；让缺席证据放行 ⇒ 红）并写进 `mutation.log`。**不许为了让最后一项变绿去放宽脚本。**
+`E-V43-1` 那一项已按上面第二刀收口：两刀破坏验证进 `reports/v2/E-V43-1/mutation.log`（core `2a8d26f`），类型改 `[T]`。**这一项转绿没有放宽脚本，也没有改口径**：判据、命令、§1 绑定行一个都没动，变的只有「破坏验证留痕在不在」。它仍不代表「已经能晋级」——`identity` / `v1_elements` 还是 `absent`（见 §3.1 的那条现状）。
 
 ### 第五轮：其余 FAIL 的归因（谁负责、等什么）
 
@@ -212,6 +212,6 @@
 | `L739 I-V34.P5` 行列数=8（应 7） | `970a6dd` | 该行末列 `-run 'TestCapacityCurve\|TestCapacityEvidence'` 的转义竖线把单元格切开；连带「实现 I 点 262 ≠ 高层 263」「缺少点 V-34.P5」「施工单出现未定义点」「§0.3 W2 漏标」四项计数红同源 | 负责：`970a6dd` 那一路（V-34 容量/ADT）。等什么：把该列改成不切分的写法（如 `` `-run 'TestCapacityCurve' -v` ；`-run 'TestCapacityEvidence' -v` ``），修完这四项一起消失 |
 | `L740 I-V34.P6` 状态非法「部分」 | `970a6dd` | 该列只接受单一处置（新建/改造/复用/…），「部分」不是合法值 | 同上；应改 `改造` 并把「部分」写进现状列 |
 | `E-V08-3` 的 `TestRegimeStudyEvidence` 未进 §1 绑定行 | `2d5b375` | §3 已改为 `[T]` 并要求该测试名，§1 的 `I-V08.P4/P5` 验收列还没写这条命令 | 负责：`2d5b375` 那一路。等什么：在 §1 绑定行补同名命令。**别为了让校验变绿把 §3 退回 `[R]`** |
-| `E-V43-1` 为 `[R]` 但缺门禁 | core B4（`496b102`） | 判据已落地且实跑 PASS，但 `reports/v2/E-V43-1/mutation.log` 仍是调查期「未执行」空账 | 负责：B4 那一路。等什么：补两刀（`unavailable`→`absent` 必红；缺席证据放行必红）。补完由本文件把该条改 `[T]`，FAIL 归零 |
+| `E-V43-1` 为 `[R]` 但缺门禁 | core B4（`496b102`） | 判据已落地且实跑 PASS，缺的是 `reports/v2/E-V43-1/mutation.log` 里的破坏验证留痕 | **已消**：两刀（`unavailable`→`absent` 必红；缺席证据放行必红）已留痕（core `2a8d26f`），该条改 `[T]`，FAIL 归零 |
 
 我上一轮那两处（`I-V43.P5` 的验收命令 + 现状订正、`E-V43-1`/§3.1 的表述）**已在 HEAD**（随 `970a6dd` 一并入仓，工作区无残留），不是任何一项 FAIL 的来源。

@@ -1109,7 +1109,7 @@ graph LR
 | E-V42-3 | 回退演练 | I-V42.P5 | R | `reports/v2/E-V42-3/fallback.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 无法回退规则基线 |
 | E-V42-4 | OOS 增益 | I-V42.P3/P4 | T | `core: go test ./pkg/router -run TestEnablementRejectsNoGain -count=1`（门禁判定：无增益必须拒绝启用）+ `go test ./pkg/router -run 'TestBlendOOS' -count=1`（组前缀，实跑命中 `TestBlendOOSGain` / `WeightsIgnoreEvalRows` / `RejectsOverlap` / `NoGainRejected` / `RejectsBadSeries` / `ExplainRendering` 六条；**`TestBlendOOS` 不是函数名**）+ `reports/v2/E-V42-4/{blend-oos.md,mutation.log}`；破坏验证 M4：`gainOK := true`（门禁不看增益）⇒ `TestEnablementRejectsNoGain` / `TestEnablementComputedIsNotActive` 红，还原后 `ok`、exit 0。**类型订正（2026-12-01，第二次）**：原写不存在的 `TestBlendOOS`，按 `go test -list` 实名列对齐 §1/§3/测试后改 `[T]` | 无增益仍启用 |
 | E-V42-5 | 生产端清单 | I-V42.P1 | A | `reports/v2/E-V42-5/production-models.md` | 载体/版本缺失 |
-| E-V43-1 | 各级门禁报告 | I-V43.P1/P2/P3/P5 | R | **部分可判（2026-12-01，B4 落地）**：core 侧证据读面已建成（`496b102`，contracts `v0.19.0`），真判据 `go test ./cmd/analysis -run TestProductionStageSource_RealEvidenceStopsAtIdentityV1 -v` 今天 PASS——真实包形状下 `missing` 里**不再出现 shadow / oos**，只剩 `strategy_identity` + 4 条 `reproducibility.*` + 5 条 `v1_elements.*`，且 `allowed=false` 如实。**这只钉「证据面不再挡路」，不等于「已经能晋级」**：放行仍被 identity / v1 挡住（用例里有专门断言，不许为了本条放松它们）。**仍缺破坏验证留痕**：`reports/v2/E-V43-1/mutation.log` 还是调查期的「未执行」空账，没有「改坏 exit=1 → 还原 exit=0」记录，故保持 `[R]` 报红 | 越级 |
+| E-V43-1 | 各级门禁报告 | I-V43.P1/P2/P3/P5 | T | **部分可判（2026-12-01，B4 落地）**：core 侧证据读面已建成（`496b102`，contracts `v0.19.0`），真判据 `go test ./cmd/analysis -run TestProductionStageSource_RealEvidenceStopsAtIdentityV1 -v` 今天 PASS——真实包形状下 `missing` 里**不再出现 shadow / oos**，只剩 `strategy_identity` + 4 条 `reproducibility.*` + 5 条 `v1_elements.*`，且 `allowed=false` 如实。**这只钉「证据面不再挡路」，不等于「已经能晋级」**：放行仍被 identity / v1 挡住（用例里有专门断言，不许为了本条放松它们）。**破坏验证留痕已补（2026-12-01，core `2a8d26f`）**：`reports/v2/E-V43-1/mutation.log` 两刀实测——M1 把 `unavailable` 降成 `absent`（含 503 分支返回 nil）⇒ 6 条断言红；M2 让缺席证据放行（`checkIdentity` / `checkV1Elements` 不记缺失）⇒ 5 条断言红；两刀各自 exit 1，逐字节还原后 exit 0。三条齐，按 `[T]` 登记 | 越级 |
 | E-V43-2 | 回退演练 | I-V43.P4 | T | strategy `internal/asset` 无 `TestStagePromotion`（`TestMemoryPromotionLog_*`/`TestPG_RecordPromotionIsAppendOnly` 只测记录）；缺「回退演练不跳级/不绕过」断言，由 I-V43.P4 补：**门禁未建**，建成前本条不得声称通过 | 跳级/绕过 |
 | E-V43-3 | 身份复现 | I-V43.P6 | T | core `internal/champion` 无 `TestFreezeIdentity`（`TestV1ChampionIdentityStable` 只是占位身份的可复算机制，用例自述「不宣告 V1 已冻结」）：**门禁未建**（缺真实 champion 身份复现，由 I-V43.P6 补），建成前本条不得声称通过 | 不可复现 |
 | E-V44-1 | 五要素逐项 | I-V44.P1~P4 | R | `reports/v2/E-V44-1/`（湖/宽表/引擎/防火墙四项证据）+ `go test ./internal/repoguard -run TestV2Evidence -v` | 任一要素缺证据 |
@@ -1119,7 +1119,6 @@ graph LR
 | E-V44-5 | 排期门禁 | I-V44.P6 | A | `reports/v2/E-V44-5/schedule.md` | V1 未冻结即启动 V2 |
 | E-V16-4 | 存量库约束回填 | I-V16.P7 | T | `go test ./internal/schema -run TestGuardedConstraints_RegisterIndexWeightCheck -v`（无库腿：钉建表定义与回填清单两处登记；真库腿 `TestApplyGuardedConstraints_WeightCheckSkipsDirtyData` 钉脏库只 WARN、不加约束） | 约束只在建表生效 / 脏库被强行加约束 |
 | E-V42-6 | 门序身份接线自证 | I-V42.P7 | T | `go test ./pkg/backtest -run TestClipProvenanceRequireComparableIsWiredToRecomputeEntry -v`（只认调用形态、排除定义处、并自证扫描文件数） | 摘掉重算入口校验 / 零文件扫描变绿 |
-| E-V42-7 | 输入新鲜度 as-of | I-V42.P4 | T | `go test ./pkg/risk -run TestTradingAge -count=1`、`-run TestSessionFreshness -count=1`、`-run TestReferenceQuote -count=1` 三条 + `go test ./cmd/analysis/wiring -run TestReferenceQuote -count=1`（参考价端口必须带 as-of；交易时钟只累计交易日交易时段；三个「不可判」哨兵全拒）；破坏验证三刀见 `reports/v2/E-V42-7/mutation.log`。**本条只证新鲜度判据，不证闸门顺序**（门序归 `E-V42-4`/`E-V42-6`，互不背书） | 缺时戳当新鲜 / 陈旧判新鲜 / 非交易时段算错 |
 | E-V44-6 | 适用集与裁决三态 | I-V44.P7 | T | `go test ./pkg/risk -run TestGatePresetGolden -v`（逐门适用集与不适用原因；总体三值由 `TestOrderChainVerdict` 钉） | 未评估渲染成通过 / 空集渲染成正常 |
 
 ### 3.1 类型订正（2026-12-01）与「本该升级成真门禁」的条目
@@ -1128,15 +1127,15 @@ graph LR
 
 - `E-V05-3` → **已改 `[T]`**：差的只是 §1 绑定行没写命令；补 `go test ./internal/catalog -run TestCostLedger -count=1` 后三条齐（命令实跑 `ok`、`mutation.log` 两刀 exit 1→0、§1 已含该名）。
 - `E-V42-4` → **已改 `[T]`**：问题在**命名**不在判据——`-run 'TestBlendOOS'` 是组前缀，`go test -list '.*'` 列出的真实用例里没有 `TestBlendOOS` 这个函数（实为 `TestBlendOOSGain` 等 6 条），而门禁本身由 `TestEnablementRejectsNoGain` 钉。按实名把 §1 / §3 / 测试三方对齐后三条齐（两条命令实跑 `ok`、`mutation.log` M4 exit 1→0）。**没有为此新写测试函数。**
-- `E-V43-1` → **仍保持 `[R]`**：B4 已落地（`496b102`，contracts `v0.19.0`），① 命令实跑 PASS、③ 测试名已补进 §1 `I-V43.P5`，但 **② 破坏验证留痕缺失**——`reports/v2/E-V43-1/mutation.log` 仍是调查期「未执行」空账。三条不齐，不改类型。
+- `E-V43-1` → **已改 `[T]`**：B4 已落地（`496b102`，contracts `v0.19.0`），① 命令实跑 PASS、③ 测试名已补进 §1 `I-V43.P5`，② 破坏验证两刀已进 `reports/v2/E-V43-1/mutation.log`——M1 `unavailable` 降成 `absent`（含 503 分支返回 nil）⇒ 6 条断言红（`TestOrchestrationEvidencePackReader/503`、`TestLedgerClassOf`、`TestFactorStageSource_EvidenceClasses` 四个子用例）；M2 让缺席证据放行（`checkIdentity` / `checkV1Elements` 不记缺失）⇒ 5 条断言红（`TestStageGate/证据缺失被拒`、`TestV1Gate` 两条、`TestProductionStageSource_*` 两条、`TestChampionHandlers/四类缺席`）；两刀各自 exit 1，逐字节还原（sha256 与 `git hash-object` 与改坏前同值）后 exit 0（core `2a8d26f`）。三条齐，改标 `[T]`。
 
 **降级 ≠ 不需要门禁。** 下面这些条目的语义强度本该由真门禁兜住，现在只有测试或报告：
 
 | E- | 判据 | 为什么该有真门禁 | 现状 |
 |---|---|---|---|
-| E-V43-1 | 晋级各级门禁报告 | 跨仓晋级闸，报告面缺读面即不可判 | B4 已落地（`496b102`）：① 实跑 PASS、③ 测试名已进 §1 `I-V43.P5`；**② 仍缺**——`mutation.log` 还是「未执行」空账。故保持 `[R]` 报红，等补两刀：让 `unavailable` 降成 `absent` ⇒ 红、让缺席证据放行 ⇒ 红 |
+| E-V43-1 | 晋级各级门禁报告 | 跨仓晋级闸，报告面缺读面即不可判 | B4 已落地（`496b102`），两刀破坏验证已进 `reports/v2/E-V43-1/mutation.log`（core `2a8d26f`），故已改标 `[T]`。**但它仍然只是测试**：`identity` / `v1_elements` 两类在生产读面上还是 `absent`（登记面缺 `run_spec_hash` / `seed` / 比较窗口；`E-V44-2` / `E-V44-3` 报告不存在），生产通路到不了 `allowed` —— 语义强度要等这些报告产出才算真有门禁 |
 
-> 首轮本表还列过 `E-V42-4` / `E-V05-3` 两条「本该升级成真门禁」。第二轮按实名（`go test -list`）与命令对齐后，二者已是可跑判据并改标 `[T]`，故从本表移出；这条记录保留，避免以后误以为它们一直没问题。
+> 首轮本表还列过 `E-V42-4` / `E-V05-3` 两条「本该升级成真门禁」。第二轮按实名（`go test -list`）与命令对齐后，二者已是可跑判据并改标 `[T]`，故从本表移出；这条记录保留，避免以后误以为它们一直没问题。`E-V43-1` 第三轮（2026-12-01）补齐两刀破坏验证后同样改标 `[T]`，但它留在本表：改标只说明「判据是测试」，不说明「五要素已有验收证据」（`E-V44-2`/`E-V44-3` 仍不存在）。
 
 ## 4. 自检与完整性
 
