@@ -284,7 +284,7 @@ graph LR
 | I-V05.P1 | 数据目录（**24 项矩阵**） | 无目录；数据类散在 `ingest/declarations_*` | 新建 | data:`internal/catalog/{catalog.go,tier.go}`；首切片 = 24 项逐项登记（维度/字段/频率/时点/存储/PIT/owner/成本/SLO）；交付物 `reports/v2/E-V05-1/coverage-matrix.csv`（24 行，缺项标「未接入」） | 未登记数据拒绝进特征 | E-V05-1；`go test ./internal/catalog -run TestCoverageMatrix -v` + 矩阵产物 |
 | I-V05.P2 | 分层接入 P0~P4 | 无分层 | 新建 | data:`internal/catalog/tier.go`（P0 价量/交易状态 → P4 另类） | 分层缺失默认 P4，不参与生产 | E-V05-1；`go test ./internal/catalog -run TestTier -v` |
 | I-V05.P3 | 边际贡献评估 | analytics 无 contribution；有 `benchmark.go`/`report.go` 可复用 | 新建 | analytics:`internal/analysis/contribution.go`（IC/Sharpe/回撤/换手 + CI） | 样本不足标「不可判定」 | E-V05-2；报告 `reports/v2/E-V05-2/contribution.md` + 门禁 `go test ./internal/analysis -run TestContribution -v` |
-| I-V05.P4 | 成本账本 | 无成本台账 | 新建 | data:`internal/catalog/cost.go`（采集/维护/延迟/存储） | 超预算需显式批准 | E-V05-3；产物 `reports/v2/E-V05-3/cost-ledger.csv` |
+| I-V05.P4 | 成本账本 | 无成本台账 | 新建 | data:`internal/catalog/cost.go`（采集/维护/延迟/存储） | 超预算需显式批准 | E-V05-3；`go test ./internal/catalog -run TestCostLedger -count=1` + 产物 `reports/v2/E-V05-3/{cost-ledger.csv,report.md}` + 破坏留痕 `reports/v2/E-V05-3/mutation.log` |
 | I-V05.P5 | 关键源冗余 | `internal/ingest/dedupe.go` 有去重；无冲突裁决 | 改造 | data:`internal/normalize/reconcile.go`（新增文件）+ `internal/ingest/dedupe.go` 复用 | 源冲突按规则裁决并告警 | E-V05-1；`go test ./internal/normalize -run TestDualSource -v` |
 | I-V05.P6 | 质量门 | `internal/schema/guard.go`、`internal/ingest/gate.go` 已存在 | 改造 | data:`internal/ingest/gate.go` 扩缺失率/异常/时间戳单调/复权一致/跨源一致五项 | 质量门失败拒绝入库 | E-V05-1；`go test ./internal/ingest -run TestQualityGate -v` |
 
@@ -854,7 +854,7 @@ graph LR
 |---|---|---|---|---|---|---|
 | I-V42.P1 | 生产端 | 无生产模型，仅研究代码 | 新建 | core:`pkg/router/{model.go,runtime.go}` + `ModelRuntimeSpec`（载体/运行时/版本/硬件） | 运行时缺失→不可启用 | E-V42-5；产物 `reports/v2/E-V42-5/production-models.md` |
 | I-V42.P2 | 输出与校准 | 无 | 新建 | core:`pkg/router/distribution.go`；analytics:`internal/analysis/calibration.go`（可靠性图/分位/漂移） | 校准未过→只输出分布不参与决策 | E-V42-1；报告 `reports/v2/E-V42-1/calibration.md` + 门禁 |
-| I-V42.P3 | 融合 | `pkg/expression` 可做先验 | 新建 | core:`pkg/router/blend.go`（先验+似然+收缩） | 不可解释→拒绝启用 | E-V42-4；`go test ./pkg/router -run TestBlend -v` |
+| I-V42.P3 | 融合 | `pkg/expression` 可做先验 | 新建 | core:`pkg/router/blend.go`（先验+似然+收缩） | 不可解释→拒绝启用 | E-V42-4；`go test ./pkg/router -run TestBlendOOSGain -v`；`go test ./pkg/router -run TestEnablementRejectsNoGain -v` |
 | I-V42.P4 | 后处理顺序 | `pkg/risk/{gate_order.go,order_chain.go}` 已是单点顺序源：两类六道、`GateOrderVersion`+`RenderGateOrder`/`GateOrderHash`、`RequireGateOrder` 拒不可比；门序身份已落 core 结果面 `run.backtest_results`，重算入口覆盖写前调 `RequireComparable`；`quant.run_provenance` 14 列冻结面不承载门序列 | 改造 | core:`pkg/risk/gate_order.go`（唯一顺序源）+ `pkg/risk/order_chain.go`（整链唯一执行入口）+ `pkg/storage/backtest_results.go`（重算入口校不可比）；HTTP `risk_chain` 与日志同时暴露 | 顺序变更→测试红；改顺序必须同升 `GateOrderVersion`；旧版本/旧 hash 重算 ⇒ `ErrGateOrderIncomparable`（拒出数） | E-V42-4；`go test ./pkg/risk -run TestPostprocessOrder -v` |
 | I-V42.P5 | 延迟与降级 | 无实测 | 新建 | core:`pkg/router/fallback.go` + 延迟报告 | 延迟超预算→回退规则基线 | E-V42-2；报告 `reports/v2/E-V42-2/latency.md` + 门禁 |
 | I-V42.P6 | 启用门禁 | 四条件未成立（V2 参数包不存在） | 新建 | core:`pkg/router/gate.go` 读 V-43 报告判定四条件（质量/可解释/校准/参数包）；`strategy:internal/asset/v2_gate.go` 提供证据 | 任一为红→保持不可判 | E-V42-4/E-V43-1；`reports/v2/E-V42-4/enablement.md`（**启用标不可判**） |
@@ -976,7 +976,7 @@ graph LR
 | E-V04-4 | 身份一致性抽检 | I-V04.P4/P6 | T | `go test ./internal/serving -run TestDatasetIdentity -v` | 两态 hash 不一致 |
 | E-V05-1 | 24 项覆盖矩阵 | I-V05.P1/P2/P5/P6 | R | `go test ./internal/catalog -run TestCoverageMatrix -v` + `reports/v2/E-V05-1/coverage-matrix.csv`（24 行）+ go test ./internal/repoguard -run TestV2Evidence -v | 少于 24 行或未标注 |
 | E-V05-2 | 边际贡献报告 | I-V05.P3 | R | `analytics: go test ./internal/analysis -run 'TestContribution\|TestV2Evidence' -count=1` + 报告 `reports/v2/E-V05-2/contribution.md`（由 `TestContribution` 重算并逐字节比对）+ 破坏验证：把「正贡献」判定从 `CI.Lower > 0` 放宽到 `> -1` ⇒ `contribution_test.go:86` 红 | 无 CI 或样本不足未标 |
-| E-V05-3 | 成本账本 | I-V05.P4 | R | `data: go test ./internal/catalog -run TestCostLedger -count=1` + `reports/v2/E-V05-3/cost-ledger.csv`（24 行 × 7 列，与默认账本渲染逐字节比对）+ 破坏验证：`CostEntry.Check` 放行超预算 ⇒ `cost_test.go:52` 红 | 缺项/超预算未批准 |
+| E-V05-3 | 成本账本 | I-V05.P4 | T | `data: go test ./internal/catalog -run TestCostLedger -count=1` + `reports/v2/E-V05-3/{cost-ledger.csv,report.md}`（24 行 × 7 列，与默认账本渲染逐字节比对）+ 破坏验证：`CostEntry.Check` 放行超预算 ⇒ `cost_test.go:52` 红；`reports/v2/E-V05-3/mutation.log` 记两刀「改坏 exit 1 → 还原 exit 0」。**类型订正（2026-12-01，第二次）**：原标 `[R]` 想当门禁用，实际一直是可跑测试；§1 绑定行补齐命令后三者对齐，改 `[T]` | 缺项/超预算未批准 |
 | E-V06-1 | 参数恢复 | I-V06.P1/P2/P4 | T | `kit: go test ./statistics/process -run TestParameterRecovery -v`（包随 kit `v0.6.0` 发布，不再零匹配）。**2026-12-01 订正**：原写「kit 无 `statistics/process` 包」已过期；本条**无 mutation 留痕**，强度弱于其余条目，按「版本已发 + 判据在位」登记 | 恢复误差超阈值 |
 | E-V06-2 | 真实数据校准报告 | I-V06 | R | `reports/v2/E-V06-2/calibration.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 仅单测无报告 |
 | E-V06-3 | 消费点集成 | I-V06.P3/P5 | T | core `pkg/risk` 无 `TestProcessConsumption`（`regime.go` 只消费均线/波动，未接 OU/Hawkes）；缺「无消费点即拒绝」断言，由 I-V06.P3 补：**门禁未建**，建成前本条不得声称通过 | 无消费点/沿用旧值 |
@@ -1106,7 +1106,7 @@ graph LR
 | E-V42-1 | 校准报告 | I-V42.P2 | R | `reports/v2/E-V42-1/calibration.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 未校准参与决策 |
 | E-V42-2 | 延迟实测 | I-V42.P5 | R | `reports/v2/E-V42-2/latency.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 超预算未回退 |
 | E-V42-3 | 回退演练 | I-V42.P5 | R | `reports/v2/E-V42-3/fallback.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 无法回退规则基线 |
-| E-V42-4 | OOS 增益 | I-V42.P3/P4 | R | `core: go test ./pkg/router -run 'TestBlendOOS' -count=1` + `reports/v2/E-V42-4/{blend-oos.md,mutation.log}` + 破坏验证：`Gain` 改成 blend−blend ⇒ `oos_test.go:67` 红（`ErrNoOOSGain`） | 无增益仍启用 |
+| E-V42-4 | OOS 增益 | I-V42.P3/P4 | T | `core: go test ./pkg/router -run TestEnablementRejectsNoGain -count=1`（门禁判定：无增益必须拒绝启用）+ `go test ./pkg/router -run 'TestBlendOOS' -count=1`（组前缀，实跑命中 `TestBlendOOSGain` / `WeightsIgnoreEvalRows` / `RejectsOverlap` / `NoGainRejected` / `RejectsBadSeries` / `ExplainRendering` 六条；**`TestBlendOOS` 不是函数名**）+ `reports/v2/E-V42-4/{blend-oos.md,mutation.log}`；破坏验证 M4：`gainOK := true`（门禁不看增益）⇒ `TestEnablementRejectsNoGain` / `TestEnablementComputedIsNotActive` 红，还原后 `ok`、exit 0。**类型订正（2026-12-01，第二次）**：原写不存在的 `TestBlendOOS`，按 `go test -list` 实名列对齐 §1/§3/测试后改 `[T]` | 无增益仍启用 |
 | E-V42-5 | 生产端清单 | I-V42.P1 | A | `reports/v2/E-V42-5/production-models.md` | 载体/版本缺失 |
 | E-V43-1 | 各级门禁报告 | I-V43.P1/P2/P3/P5 | R | **未建**：`reports/v2/E-V43-1/UNCOVERED.md` 已判不可判定（`shadow_comparison` 无落库/读面、`oos_conclusion` 不落库、`v1_elements` 只有 `E-V44-1` 两腿）；core `internal/champion/TestV1Gate` 只是 P1 腿，不能顶替本条。重开条件见该文件四条（裁决证据读取面 + 两类证据落库读面 + 五要素机器可读 + `I-V43.P2` 口径随 `I-V42.P1~P3` 落地） | 越级 |
 | E-V43-2 | 回退演练 | I-V43.P4 | T | strategy `internal/asset` 无 `TestStagePromotion`（`TestMemoryPromotionLog_*`/`TestPG_RecordPromotionIsAppendOnly` 只测记录）；缺「回退演练不跳级/不绕过」断言，由 I-V43.P4 补：**门禁未建**，建成前本条不得声称通过 | 跳级/绕过 |
@@ -1122,19 +1122,19 @@ graph LR
 
 ### 3.1 类型订正（2026-12-01）与「本该升级成真门禁」的条目
 
-`E-V08-2` / `E-V24-4` / `E-V26-3` / `E-V37-3` 原标 `[R]`，本意是「拿报告当门禁用」，但实际形态一直是**可跑测试**。改标 `[T]` 前逐条核过三条：① 命令**今天实跑过**——`go test ./internal/analysis -run 'TestPlateauOOS|TestSliceReport|TestTCAImprovement'` = `ok`（analytics）、`go test ./statistics/process -run 'TestHMMStability$'` = `ok`（kit）；② 有「改坏 exit=1 → 还原 exit=0」的**已提交**留痕（`reports/v2/<E>/mutation*.log`）；③ 该测试名已出现在 §1 绑定行的验收列。**三条缺一不改**，所以下列三条保持 `[R]` 并继续让校验报红：
+`E-V08-2` / `E-V24-4` / `E-V26-3` / `E-V37-3` 原标 `[R]`，本意是「拿报告当门禁用」，但实际形态一直是**可跑测试**。改标 `[T]` 前逐条核过三条：① 命令**今天实跑过**——`go test ./internal/analysis -run 'TestPlateauOOS|TestSliceReport|TestTCAImprovement'` = `ok`（analytics）、`go test ./statistics/process -run 'TestHMMStability$'` = `ok`（kit）；② 有「改坏 exit=1 → 还原 exit=0」的**已提交**留痕（`reports/v2/<E>/mutation*.log`）；③ 该测试名已出现在 §1 绑定行的验收列。**三条缺一不改**。首轮因此有 3 条保持 `[R]` 报红，第二轮逐个收口（2026-12-01）：
 
-- `E-V05-3`：③ 不满足——§1 的 `I-V05.P4` 验收列只写产物 `cost-ledger.csv`，没写命令。（命令本身实跑过：`go test ./internal/catalog -run TestCostLedger` = `ok`。）
-- `E-V42-4`：①③ 都不干净——§3 命令是 `-run 'TestBlendOOS'`，Go 的 `-run` 是**正则**，实跑命中 6 条真实用例（`TestBlendOOSGain` / `TestBlendOOSWeightsIgnoreEvalRows` / `TestBlendOOSRejectsOverlap` / `TestBlendOOSNoGainRejected` / `TestBlendOOSRejectsBadSeries` / `TestBlendOOSExplainRendering`），而 `TestBlendOOS` 这个函数并不存在；§1 的 `I-V42.P3` 又写的是 `TestBlend`。名字对不上，不硬改。
-- `E-V43-1`：未建（`UNCOVERED.md` 已判不可判定），没有测试可挂。
+- `E-V05-3` → **已改 `[T]`**：差的只是 §1 绑定行没写命令；补 `go test ./internal/catalog -run TestCostLedger -count=1` 后三条齐（命令实跑 `ok`、`mutation.log` 两刀 exit 1→0、§1 已含该名）。
+- `E-V42-4` → **已改 `[T]`**：问题在**命名**不在判据——`-run 'TestBlendOOS'` 是组前缀，`go test -list '.*'` 列出的真实用例里没有 `TestBlendOOS` 这个函数（实为 `TestBlendOOSGain` 等 6 条），而门禁本身由 `TestEnablementRejectsNoGain` 钉。按实名把 §1 / §3 / 测试三方对齐后三条齐（两条命令实跑 `ok`、`mutation.log` M4 exit 1→0）。**没有为此新写测试函数。**
+- `E-V43-1` → **保持 `[R]`**：它在等 core 侧把结论字段接进闸门（另一路的 B4），落地前没有真判据可挂。
 
 **降级 ≠ 不需要门禁。** 下面这些条目的语义强度本该由真门禁兜住，现在只有测试或报告：
 
 | E- | 判据 | 为什么该有真门禁 | 现状 |
 |---|---|---|---|
-| E-V42-4 | Blend 的 OOS 增益 | 决定「是否启用 challenger」的核心判定，靠一条正则命中的测试太弱 | 保持 `[R]` 报红；门禁待建 |
-| E-V05-3 | 数据成本账本 | 超预算须显式批准，属治理闸门，不该只留 CSV 产物 | 保持 `[R]` 报红；§1 绑定行待补命令 |
-| E-V43-1 | 晋级各级门禁报告 | 跨仓晋级闸，报告面缺读面即不可判 | 保持 `[R]` 报红；重开条件见 `reports/v2/E-V43-1/UNCOVERED.md` |
+| E-V43-1 | 晋级各级门禁报告 | 跨仓晋级闸，报告面缺读面即不可判；结论字段未接入前挂任何测试都是假绿 | 保持 `[R]` 报红，等 core 侧 B4 把结论字段接进闸门；重开条件见 `reports/v2/E-V43-1/UNCOVERED.md` |
+
+> 首轮本表还列过 `E-V42-4` / `E-V05-3` 两条「本该升级成真门禁」。第二轮按实名（`go test -list`）与命令对齐后，二者已是可跑判据并改标 `[T]`，故从本表移出；这条记录保留，避免以后误以为它们一直没问题。
 
 ## 4. 自检与完整性
 
