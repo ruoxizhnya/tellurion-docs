@@ -203,6 +203,12 @@
 
 `[R]` 型但有实跑命令 + `reports/v2/E-V34-3/capacity.md` + 门禁；ADT 取数口在 core `30a57d2`、容量曲线在 analytics `fedba56`。它一直计在「入口在位」，不在「需人工核定」。
 
+### 统计口径的已知边界（不靠调阈值）
+
+`scan.py` 连跑两次、`scan.json` 逐条比对 **0 条分歧**——数字是确定的，不存在「随机漂 ±1~2」。唯一的不一致是**系统性**的：`E-V35-4` 的命令列带 `TEST_DATABASE_DSN=… go test …` 前缀，脚本取不到包路径，每次都把它判成「空转」；人工核为入口（`pkg/storage/turnover_ledger_test.go`，8 条 `TestTurnoverLedger*`，无 build tag）。
+
+所以本文件的「空转 0」= **脚本 0 + 人工纠 1**；直接看脚本输出会看到 1 条空转。这一处**不调阈值、不改脚本**，作为口径边界记在这里。
+
 ## 校验现状（FAIL 7 → 0）
 
 `python tools/check_design_trace.py` **PASS，零 FAIL**：263 `V-` / 263 `I-` / 160 `E-` / 160 矩阵行 / 263 施工单 / 47 边，三层追溯、波次唯一、边方向、引用路径与门禁全部闭合；`check_doc_links.py` 活跃层 355 条链接 0 断。
