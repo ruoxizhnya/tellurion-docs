@@ -225,7 +225,7 @@ graph LR
 |---|---|---|---|---|---|---|
 | I-V01.P1 | 决策记录 | 无 `pkg/decision`；无 `DecisionRecord` | 新建 | core:`pkg/decision/model.go`（`DecisionRecord`+`InfoSetHash`）；首切片 = 类型 + 序列化 | `info_set_hash` 缺失拒绝构造 | E-V01-1；`go test ./pkg/decision -run TestDecisionRecord -v` |
 | I-V01.P2 | 决策账本 + 订单引用 `decision_id` | 无账本；`pkg/trading/order_store.go:22` `OrderRecord` 无 `decision_id`；`pkg/storage` 无 `quant.decision_ledger` | 新建 | core:`pkg/decision/ledger.go` + `pkg/storage/decision_ledger.go` 内联 DDL；**`OrderRecord` 增 `DecisionID` 且下单入口强制非空** | 无 `decision_id` 的订单拒绝；写失败拒绝订单并告警 | E-V01-1/E-V01-2；`go test ./pkg/decision -run TestLedgerAppendOnly -v`、`go test ./pkg/trading -run TestOrderRequiresDecision -v` |
-| I-V01.P3 | 目标函数（OOS/扣费/DSR/PBO/WFA） | 指标函数已有（`pkg/backtest/metrics/performance.go:119/163/237`）；无 DSR/PBO 实现；WFA 有 `pkg/backtest/walkforward/walkforward.go` | 改造 | core:`pkg/backtest/metrics` 增 DSR；analytics:`internal/analysis/pbo.go`（不存在，新建） | 样本不足标「未评估」，不输出单点 Sharpe 结论 | E-V01-3；报告 `reports/v2/E-V01-3/decision-quality.md` + `go test ./internal/analysis -run TestPBO -v` |
+| I-V01.P3 | 目标函数（OOS/扣费/DSR/PBO/WFA） | 指标函数已有（`pkg/backtest/metrics/performance.go:119/163/237`）；无 DSR/PBO 实现；WFA 有 `pkg/backtest/walkforward/walkforward.go` | 改造 | core:`pkg/backtest/metrics` 增 DSR；analytics:`internal/analysis/pbo.go`（不存在，新建） | 样本不足标「未评估」，不输出单点 Sharpe 结论 | E-V01-3；`go test ./pkg/backtest/metrics -run TestDeflatedSharpe -v` + 报告 `reports/v2/E-V01-3/decision-quality.md` + `go test ./internal/analysis -run TestPBO -v` |
 | I-V01.P4 | 决策质量归因 | 无决策分类；analytics 仅有 `attribution.go:40/69` 因子/Brinson | 新建 | core:`pkg/decision/report.go`（`DecisionQualityReport`）；analytics 复用 `attribution.go` 出季度表 | 缺类型标「未分类」并计入分母 | E-V01-3；报告同上 + `go test ./pkg/decision -run TestDecisionQuality -v` |
 | I-V01.P5 | 复盘闭环（亏损→状态/执行质量） | 无链路；TCA 未建（见 V-17/V-37） | 新建 | core:`pkg/decision/review.go` 关联 `ledger` 与 `pkg/ledger` 滑点分解 | 归因缺数据标「不可判定」 | E-V01-2；`go test ./pkg/decision -run TestDecisionReview -v` |
 
@@ -581,13 +581,15 @@ graph LR
 | 点 | 高层要点 | 现状（实测） | 状态 | 落点（仓:路径；首个切片） | 失败/降级 | 验收（E-；命令/产物） |
 |---|---|---|---|---|---|---|
 | I-V25.P1 | 基线身份 | 无 `BaselineIdentity` | 新建 | strategy:`internal/asset/baseline.go`（策略版本+参数包+快照+引擎） | 基线缺失不可比较 | E-V25-1；`go test ./internal/asset -run TestBaselineIdentity -v` |
-| I-V25.P2 | 同口径 | `run_context.go` 可锁 run spec | 改造 | core:`pkg/backtest/run_context.go` 锁时间窗/标的池/成本/撮合/换手 | 口径变更任务失败 | E-V25-1；`go test ./pkg/backtest -run TestShadowSpec -v` |
+| I-V25.P2 | 同口径 | `run_context.go` 可锁 run spec | 改造 | core:`pkg/backtest/walkforward/shadow_spec.go`（未落根目录 `run_context.go`，理由见下方落点迁移） | 口径变更任务失败 | E-V25-1；`go test ./pkg/backtest/walkforward -run TestShadowSpec -v` |
 | I-V25.P3 | 预注册指标 | `internal/analysis/benchmark.go:67` 有基准负载 | 改造 | analytics:`internal/analysis/benchmark.go` 预注册主/约束指标，带 `metric_caliber_id` | 指标事后改拒绝 | E-V25-2；`go test ./internal/analysis -run TestPreRegisteredMetrics -v` |
 | I-V25.P4 | 自动影子任务 | `orch:internal/queue` 有 worker/model | 改造 | orch:`internal/queue` 生成影子任务并落证据账本 | 队列失败重试并告警 | E-V25-2；`go test ./internal/queue -run TestShadowJob -v` |
 | I-V25.P5 | 增量报告 | 无 | 新建 | analytics:`internal/analysis/shadow.go`（ΔSharpe/ΔMaxDD/ΔTurnover/容量/CI） | 缺 CI 报告不完整 | E-V25-2；报告 `reports/v2/E-V25-2/delta.md` |
 | I-V25.P6 | 晋级门禁 | `strategy:promotions.go:16` 只有记录 | 改造 | strategy:`internal/asset/promotions.go` 增门禁（未达标拒绝替换） | 样本内比较→拒绝 | E-V25-3；`go test ./internal/asset -run TestShadowGate -v` |
 
 **依赖（DAG）**：W3；`I-V24.* → I-V25.*`；`I-V27.P3 → I-V25.P2`。
+
+**落点迁移（实测）**：`I-V25.P2` 的同口径锁**未落**本文原写的 `core:pkg/backtest/run_context.go`，实际落在 `pkg/backtest/walkforward/shadow_spec.go`（`ShadowSpec` 五项口径 + `LockShadowCaliber`）。原因是落点当时根目录 `pkg/backtest` 被其他并行会话占用，落点整体上移一个包层级。重开条件：根目录释放后把该文件搬回根包——只搬文件，判据与断言不变，命令路径随包改回 `./pkg/backtest`。
 
 ### V-26 · 分行情归因
 
@@ -611,13 +613,15 @@ graph LR
 | 点 | 高层要点 | 现状（实测） | 状态 | 落点（仓:路径；首个切片） | 失败/降级 | 验收（E-；命令/产物） |
 |---|---|---|---|---|---|---|
 | I-V27.P1 | 折叠 | `walkforward.go` 已有窗口切分 | 复用 | core:`pkg/backtest/walkforward` 接 `WalkForwardSpec` | 折叠非法拒绝 | E-V27-2；`go test ./pkg/backtest/walkforward -run TestWFAFold -v` |
-| I-V27.P2 | purge/embargo | 无 | 改造 | core:`pkg/backtest/walkforward/walkforward.go` 增 purge/embargo | 泄漏→结果作废 | E-V27-1；`go test ./pkg/backtest -run TestPurgeEmbargo -v` |
-| I-V27.P3 | 锁定运行 | `run_context.go` 可锁；无测试窗锁定 | 改造 | core:`pkg/backtest/run_context.go` 锁测试窗参数 | 测试后改参拒绝 | E-V27-1；`go test ./pkg/backtest -run TestLockedOOS -v` |
+| I-V27.P2 | purge/embargo | 无 | 改造 | core:`pkg/backtest/walkforward/purge_embargo.go`（字段 `WalkForwardRequest.purge_embargo`，JSON tag 齐备） | 泄漏→结果作废 | E-V27-1；`go test ./pkg/backtest/walkforward -run TestPurgeEmbargo -v` |
+| I-V27.P3 | 锁定运行 | `run_context.go` 可锁；无测试窗锁定 | 改造 | core:`pkg/backtest/walkforward/oos_lock.go`（字段 `WalkForwardRequest.test_window_lock`，JSON tag 齐备） | 测试后改参拒绝 | E-V27-1；`go test ./pkg/backtest/walkforward -run TestLockedOOS -v` |
 | I-V27.P4 | 逐折记录 | 无 | 改造 | analytics:`internal/analysis/report.go` 逐折落参数/指标/交易/快照/hash | 缺记录不可复现 | E-V27-2；`go test ./internal/analysis -run TestWFARecord -v` |
 | I-V27.P5 | 汇总 | 无 | 改造 | analytics:`internal/analysis/report.go` + `rolling.go` 出 OOS 分布/CI/参数漂移/失效折 | 缺汇总报告失败 | E-V27-3；报告 `reports/v2/E-V27-3/wfa.md` |
 | I-V27.P6 | 差异解释 | 无 | 新建 | analytics:`internal/analysis/wfa_diff.go` | 差异过大标可疑 | E-V27-3；`go test ./internal/analysis -run TestWFADiff -v` |
 
 **依赖（DAG）**：W3；`I-V23.P3 → I-V27.P1`；`I-V27.P4 → I-V44.P5`。
+
+**落点迁移（实测）**：`I-V27.P2/P3` **未落**本文原写的根目录 `pkg/backtest`，实际落在 `pkg/backtest/walkforward`——`purge_embargo.go`、`oos_lock.go` 两个文件，字段分别挂在 `WalkForwardRequest.PurgeEmbargo`（`purge_embargo,omitempty`）与 `WalkForwardRequest.TestWindowLock`（`test_window_lock,omitempty`），JSON tag 齐备。原因同上：当时根目录 `pkg/backtest` 被其他并行会话占用，落点整体上移一个包层级。实跑判据为 `go test ./pkg/backtest/walkforward -run "TestPurgeEmbargo|TestLockedOOS" -v`。重开条件：根目录释放后把两文件搬回根包——只搬文件不改判据，命令路径随包改回 `./pkg/backtest`。
 
 ### V-28 · MarketBar 与强类型特征键
 
@@ -942,7 +946,7 @@ graph LR
 |---|---|---|---|---|---|
 | E-V01-1 | 决策覆盖率 100% | I-V01.P1/P2 | T | `go test ./pkg/decision -run TestDecisionRecord -v` | 任一下单无 `decision_id` |
 | E-V01-2 | 重放逐位一致 | I-V01.P2/P5 | T | `go test ./pkg/decision -run TestLedgerAppendOnly -v` | 账本出现非确定性 |
-| E-V01-3 | 季度决策质量报告 | I-V01.P3/P4 | R | `go test ./internal/analysis -run TestPBO -v` + `reports/v2/E-V01-3/decision-quality.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 缺报告或指标不全 |
+| E-V01-3 | 季度决策质量报告 | I-V01.P3/P4 | R | `go test ./pkg/backtest/metrics -run TestDeflatedSharpe -v` + `go test ./internal/analysis -run TestPBO -v` + `reports/v2/E-V01-3/decision-quality.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 缺报告或指标不全 |
 | E-V02-1 | 三条越权路径全拒绝 | I-V02.P1/P2/P5/P6 | T | `go test ./pkg/decision -run TestCrossPlaneAudit -v` + `reports/v2/E-V02-1/three-paths.md` | 任一放行 |
 | E-V02-2 | 控制面停机演练 | I-V02.P3 | X | `go test ./e2e/v2 -run TestExecutionAutonomy -v`（建成前未覆盖） | 停机后无法自治 |
 | E-V02-3 | 依赖方向检查 | I-V02.P4 | T | `go test ./internal/repoguard -run TestExecutionPlaneImports -v` | 违规 import |
@@ -1022,13 +1026,13 @@ graph LR
 | E-V24-2 | 邻域统计 | I-V24.P2/P3/P6 | R | `go test ./internal/analysis -run TestPlateauSelect -v` + `reports/v2/E-V24-2/plateau.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 接受孤立尖峰 |
 | E-V24-3 | PBO 报告 | I-V24.P4 | R | `reports/v2/E-V24-3/pbo.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | PBO 超阈值仍晋级 |
 | E-V24-4 | OOS 相关性 | I-V24.P5 | R | `reports/v2/E-V24-4/plateau-oos.md` + `go test ./internal/analysis -run TestV2Evidence -v`（**门禁未建**：analytics `internal/analysis` 与 `TestV2Evidence` 建成前，本条不得声称通过） | 无相关性证据 |
-| E-V25-1 | 口径锁定 | I-V25.P1/P2 | T | `go test ./internal/asset -run TestBaselineIdentity -v` | 口径被改 |
+| E-V25-1 | 口径锁定 | I-V25.P1/P2 | T | `go test ./internal/asset -run TestBaselineIdentity -v`（strategy）+ `go test ./pkg/backtest/walkforward -run TestShadowSpec -v`（core） | 口径被改 |
 | E-V25-2 | 增量报告 | I-V25.P3/P4/P5 | R | `go test ./internal/analysis -run TestPreRegisteredMetrics -v` + `reports/v2/E-V25-2/delta.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 缺 CI |
 | E-V25-3 | 晋级拒绝/通过记录 | I-V25.P6 | T | `go test ./internal/asset -run TestShadowGate -v`（strategy） | 样本内比较晋级 |
 | E-V26-1 | 标准报告 | I-V26.P1/P2/P4 | R | `go test ./internal/analysis -run TestSliceDefinition -v` + `reports/v2/E-V26-1/slices.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 缺章节 |
 | E-V26-2 | 小样本标记 | I-V26.P3 | T | `go test ./internal/analysis -run TestSmallSample -v` | 小样本给确定结论 |
 | E-V26-3 | 结论可复核 | I-V26.P5/P6 | R | `reports/v2/E-V26-3/reviewable.md` + 交易清单 + `go test ./internal/analysis -run TestV2Evidence -v`（**门禁未建**：analytics `internal/analysis` 与 `TestV2Evidence` 建成前，本条不得声称通过） | 缺清单 |
-| E-V27-1 | 泄漏测试 | I-V27.P2/P3 | T | `go test ./pkg/backtest -run TestPurgeEmbargo -v` | 泄漏 |
+| E-V27-1 | 泄漏测试 | I-V27.P2/P3 | T | `go test ./pkg/backtest/walkforward -run TestPurgeEmbargo -v` + `go test ./pkg/backtest/walkforward -run TestLockedOOS -v` | 泄漏 |
 | E-V27-2 | 逐折记录 | I-V27.P1/P4 | R | `go test ./pkg/backtest/walkforward -run TestWFAFold -v` + `reports/v2/E-V27-2/folds.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 缺参数/快照 |
 | E-V27-3 | 汇总报告 | I-V27.P5/P6 | R | `go test ./internal/analysis -run TestWFADiff -v` + `reports/v2/E-V27-3/wfa.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 缺分布/CI |
 | E-V28-1 | 核心契约 | I-V28.P1/P4/P6 | T | `go test ./domain -run TestMarketBar -v`（contracts） | 字段可变/缺单位 |
