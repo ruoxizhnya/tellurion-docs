@@ -203,9 +203,11 @@
 
 `[R]` 型但有实跑命令 + `reports/v2/E-V34-3/capacity.md` + 门禁；ADT 取数口在 core `30a57d2`、容量曲线在 analytics `fedba56`。它一直计在「入口在位」，不在「需人工核定」。
 
-## 校验现状（FAIL 7 → 1：本条负责项已清零）
+## 校验现状（FAIL 7 → 0）
 
-`python tools/check_design_trace.py` 当前 **FAIL 1 项，且没有一项属于 `E-V43-1`**：原先的「`E-V43-1` 为 `[R]` 但缺门禁」已随改标 `[T]` 消失。剩下的 1 项是 `E-V42-7` 的 §3 入口测试 `TestTradingAge` 未进 §1 绑定行（`961e389` 只登记了矩阵行，绑定行属那条自己的收口）。计数与映射（263 `V-` / 263 `I-` / 160 `E-` / 160 矩阵行 / 263 施工单 / 47 边）PASS。
+`python tools/check_design_trace.py` **PASS，零 FAIL**：263 `V-` / 263 `I-` / 160 `E-` / 160 矩阵行 / 263 施工单 / 47 边，三层追溯、波次唯一、边方向、引用路径与门禁全部闭合；`check_doc_links.py` 活跃层 355 条链接 0 断。
+
+最后一项（`E-V42-7` 的 `TestTradingAge` 未进 §1）已由我在 `I-V42.P4` 验收列补齐，且**先核名再补**：`go test ./pkg/risk -list '.*TradingAge.*'` 实际列出 `TestTradingAgeSkipsNonTradingTime` 与 `TestTradingAgeUndecidableSources` 两条——`TestTradingAge` 是**前缀不是函数名**，同批核实的 `TestSessionFreshness*`（5 条）、`TestReferenceQuote*`（2 条）也都是真实存在的用例；§1 里写明「是前缀、实命中哪几条」，不照抄 §3 的写法。
 
 起点是 7 项（`11f1dab` 把 11 条命令改成 `-run` 实测式、类型仍标 `[R]` 引入）。逐条处置：
 
