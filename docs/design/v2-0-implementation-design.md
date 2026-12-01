@@ -747,7 +747,7 @@ graph LR
 
 | 点 | 高层要点 | 现状（实测） | 状态 | 落点（仓:路径；首个切片） | 失败/降级 | 验收（E-；命令/产物） |
 |---|---|---|---|---|---|---|
-| I-V35.P1 | 冷静期 | 无 | 新建 | core:`pkg/risk/cooldown.go`（按标的/策略/全局，窗口与解除显式） | 冷却中订单拒绝 | E-V35-1；`go test ./pkg/risk -run TestCooldown -v` |
+| I-V35.P1 | 冷静期 | 状态机已有（tick 窗口 / `CheckOpen`）；本轮补触发判据、持久化与读面：`cooldown_trigger.go`（单笔大亏与连续小亏同一判据）、`cooldown_persist.go`（判据→内存→落库、Restore 剩余窗口、unknown 不放行、解除留痕）、`storage/cooldown.go` + Migration 080；`pkg/trading` 与 `pkg/backtest` 的止损调用点仍是裸 `Trigger`，接线待单独一单 | 新建 | core:`pkg/risk/cooldown.go`、`pkg/risk/cooldown_trigger.go`、`pkg/risk/cooldown_persist.go`、`pkg/storage/cooldown.go` | 冷却中订单拒绝；重启不自动解除、读不到库拒绝开仓 | E-V35-1；`go test ./pkg/risk -run TestCooldownTriggerPolicy -v`、`go test ./pkg/risk -run TestCooldownPersistence -v`、`go test ./pkg/storage -run TestCooldownDDL -v` |
 | I-V35.P2 | 冻结范围 | `pkg/risk/manager.go` 无冻结状态 | 改造 | core:`pkg/risk/manager.go` 冻结新开仓/加仓，允许保护性减仓 | 冻结后仍开仓→测试红 | E-V35-1；`go test ./pkg/risk -run TestFreezeScope -v` |
 | I-V35.P3 | 换手预算 | `pkg/risk/turnover_budget.go` 已有预算对象（`NewTurnoverBudget` 拒 `(0,1]` 之外） | 新建 | core:`pkg/risk/turnover_budget.go`（日度分配 + 裁剪器执行）；记账面 `pkg/turnover/ledger.go` + `pkg/storage/turnover_ledger.go`（Migration 079） | 超预算拒绝/降级；`nil` 未配置 ⇒ 装配失败（不得当无约束）、显式 `0` ⇒ 非法、未开账 ⇒ 拒绝（不退化成「无预算」）；重启后已用额度不得归零、跨日按交易日重置、读不到账拒绝 | E-V35-2；`go test ./pkg/risk -run TestTurnoverBudget -v`；E-V35-4 `go test ./pkg/storage -run TestTurnoverLedger -v`（真库 DSN） |
 | I-V35.P4 | 平滑与延后 | `pkg/execalgo/{dispatch,schedule}.go` 存在 | 改造 | core:`pkg/execalgo` 按预算排队，不丢单不超预算 | 静默丢单→测试红 | E-V35-2；`go test ./pkg/execalgo -run TestBudgetScheduling -v` |
@@ -1119,6 +1119,7 @@ graph LR
 | E-V44-5 | 排期门禁 | I-V44.P6 | A | `reports/v2/E-V44-5/schedule.md` | V1 未冻结即启动 V2 |
 | E-V16-4 | 存量库约束回填 | I-V16.P7 | T | `go test ./internal/schema -run TestGuardedConstraints_RegisterIndexWeightCheck -v`（无库腿：钉建表定义与回填清单两处登记；真库腿 `TestApplyGuardedConstraints_WeightCheckSkipsDirtyData` 钉脏库只 WARN、不加约束） | 约束只在建表生效 / 脏库被强行加约束 |
 | E-V42-6 | 门序身份接线自证 | I-V42.P7 | T | `go test ./pkg/backtest -run TestClipProvenanceRequireComparableIsWiredToRecomputeEntry -v`（只认调用形态、排除定义处、并自证扫描文件数） | 摘掉重算入口校验 / 零文件扫描变绿 |
+| E-V42-7 | 输入新鲜度 as-of | I-V42.P4 | T | `go test ./pkg/risk -run TestTradingAge -count=1`、`-run TestSessionFreshness -count=1`、`-run TestReferenceQuote -count=1` 三条 + `go test ./cmd/analysis/wiring -run TestReferenceQuote -count=1`（参考价端口必须带 as-of；交易时钟只累计交易日交易时段；三个「不可判」哨兵全拒）；破坏验证三刀见 `reports/v2/E-V42-7/mutation.log`。**本条只证新鲜度判据，不证闸门顺序**（门序归 `E-V42-4`/`E-V42-6`，互不背书） | 缺时戳当新鲜 / 陈旧判新鲜 / 非交易时段算错 |
 | E-V44-6 | 适用集与裁决三态 | I-V44.P7 | T | `go test ./pkg/risk -run TestGatePresetGolden -v`（逐门适用集与不适用原因；总体三值由 `TestOrderChainVerdict` 钉） | 未评估渲染成通过 / 空集渲染成正常 |
 
 ### 3.1 类型订正（2026-12-01）与「本该升级成真门禁」的条目
