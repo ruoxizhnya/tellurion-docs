@@ -1085,9 +1085,9 @@ graph LR
 | E-V37-1 | 分解报告 | I-V37.P1/P3 | R | `go test ./internal/analysis -run TestTCAPipeline -v` + `reports/v2/E-V37-1/tca.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 分解不平且无残差说明 |
 | E-V37-2 | 高滑点定位 | I-V37.P2/P6 | R | `reports/v2/E-V37-2/tca.md` + `go test ./internal/analysis -run TestV2Evidence -v`（**门禁未建**：analytics `internal/analysis` 与 `TestV2Evidence` 建成前，本条不得声称通过） | 缺聚合 |
 | E-V37-3 | 改进对照 | I-V37.P4/P5 | R | `reports/v2/E-V37-3/improvement.md` + `go test ./internal/analysis -run TestV2Evidence -v`（**门禁未建**：analytics `internal/analysis` 与 `TestV2Evidence` 建成前，本条不得声称通过） | 无前后对照 |
-| E-V38-1 | OOS 识别报告 | I-V38.P1/P2/P3 | R | `go test ./internal/repoguard -run TestV2Evidence -v` + 报告 `reports/v2/E-V38-1/failure-regime.md`（缺）+ `pkg/risk` 无 `TestFailureFeatures`：**门禁未建**（缺失败环境特征与 OOS 识别/误报漏报，由 I-V38.P1/P3 补），建成前本条不得声称通过 | 无 OOS/误报漏报 |
-| E-V38-2 | 休眠/唤醒审计 | I-V38.P2 | T | risk `internal/rule` 无 `TestFailureRegimeRule`；缺「阈值未登记拒绝、休眠/唤醒留审计」断言，由 I-V38.P2 补：**门禁未建**，建成前本条不得声称通过 | 无审计 |
-| E-V38-3 | 影子记录 | I-V38.P4/P5/P6 | T | core `pkg/risk` 无 `TestRegimeConfirmation`；缺「确认期影子记录不落真单」断言，由 I-V38.P4 补：**门禁未建**，建成前本条不得声称通过 | 缺影子 |
+| E-V38-1 | OOS 识别报告 | I-V38.P1/P2/P3 | R | `go test ./internal/analysis -run 'TestFailureRegimeStudy|TestFailureRegimeStudyEpisodes' -v`（逐期混淆矩阵 + 段级「特征→是否在 OOS 识别」）+ `go test ./internal/repoguard -run TestV2Evidence -v` + 报告 `reports/v2/E-V38-1/failure-regime.md` + core `go test ./pkg/risk -run TestFailureFeatures -v`（五种特征齐备、缺失标不可用） | 无 OOS/误报漏报 |
+| E-V38-2 | 休眠/唤醒审计 | I-V38.P2 | T | risk `go test ./internal/rule -run TestFailureRegimeRule -v`（阈值未登记 ⇒ 拒绝、不回落默认值；休眠/唤醒各一条可被 `internal/event` 校验的审计）+ `go test ./internal/event -run TestRegimeAudit -v` | 无审计 |
+| E-V38-3 | 影子记录 | I-V38.P4/P5/P6 | T | core `go test ./pkg/risk -run TestRegimeConfirmation -v`（连续 N 期确认；确认期只记录、生效值不动）+ `go test ./pkg/backtest -run TestDormancyShadow -v`（休眠期只记影子、真账为空）+ risk `go test ./internal/event -run TestRegimeAudit -v` | 缺影子 |
 | E-V39-1 | 权限矩阵 | I-V39.P1/P3 | T | agent 无 `pkg/ai/mcp` 包；缺「只读 Server 先行、写能力未启用即返回不可用、越权调用拒绝」断言，由 I-V39.P1/P3 补：**门禁未建**，建成前本条不得声称通过 | 越权放行 |
 | E-V39-2 | 越权与注入 | I-V39.P2/P6 | T | agent `pkg/ai/tools` 无 `TestSchemaValidation`（`TestClassify_FailClosed`/`TestNoExecutablePayload` 只覆盖分类与载荷）；缺「非法入参按 schema 拒绝」断言，由 I-V39.P2 补：**门禁未建**，建成前本条不得声称通过 | 任一通过 |
 | E-V39-3 | 沙箱资源限制 | I-V39.P4 | T | kit `sandbox/runner` 无 `TestCapabilityDeclared`（`TestRun_*Limit*` 只测限制生效/拒绝）；缺「`network=unsupported` 声明与运行时一致」断言，由 I-V39.P4 补：**门禁未建**，建成前本条不得声称通过 | 声明与实现不符 |
