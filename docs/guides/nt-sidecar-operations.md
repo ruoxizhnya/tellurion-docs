@@ -1,7 +1,7 @@
 ---
 status: evergreen
 type: how-to
-last-verified: 2026-10-14
+last-verified: 2026-12-01
 verified-by: K16 ③ 交付时逐条对代码核实——§1 三条纪律与 API 盯防清单来自
   core 仓 `docs/design/kernel/kernel-pluggable-nt-ready.md` §8.5（2026-10-13 裁决）；
   §2 fail-closed 语义经 dualrun 停侧车实测（exit=1 点名 kernel "nautilus" unreachable）；
@@ -12,6 +12,10 @@ verified-by: K16 ③ 交付时逐条对代码核实——§1 三条纪律与 API
   并已验证「补齐后重导 catalog ⇒ `cmd/dualrun -gate` 全绿」（2026-10-14）；
   同日按口径裁定（成交量单位 = 股）**正式修复**并复验（详见 §4.4 末「已修复」段，
   含对国内线数值影响与尚未覆盖的 fallback 缺口）。
+  2026-12-01 事实更正（core `8523ce3` 把 pin 由 rc6 提到 rc9）：只改 §1.1 当前 pin、
+  §1.2 测试条数、§6 第 5 条 Python 区间三处过期事实，并用本机 rc9 实装复跑
+  `unittest discover` 108 条全绿；§1.2 的双跑对齐门、§2–§5 未重验，正式版收口
+  （`DOC-14`）时按 §1 全流程重走。
 ---
 
 # NT 侧车运维：版本升级与故障回退
@@ -39,8 +43,10 @@ ashare.py）。Go 核心、四契约、ResultSpec 冻结字段全部绝缘。最
 ### 1.1 三条纪律（硬约束，写进升级工单验收）
 
 1. **版本 pin**：`nt-sidecar/requirements.txt` 锁**精确版本**
-   （当前 `nautilus_trader==2.0.0rc6`），无 `>=`/`~=`，不追 nightly；
-   Dockerfile 注释同步标注 pin 理由。
+   （当前 `nautilus_trader==2.0.0rc9`，2026-12-01 复核），无 `>=`/`~=`，不追 nightly；
+   Dockerfile 注释与 `docker-compose.yml` 的镜像 tag 必须同批改成同一版本。
+   rc7 起上游不再发 cp312 轮子 ⇒ 侧车解释器必须 ≥3.13；rc7–rc9 的逐条影响评估与
+   下一次升级清单见 core 仓 `nt-sidecar/docs/nt-2.0.0rc9-upgrade.md`。
 2. **升级预案即交付物**：升级完成时本文档 §1 与 §6 必须同步更新
    （API 面变化、新踩的坑），否则工单不算收口。
 3. **只盯三个真正在我们面上的 API 面**（其余 breaking change 不管——
@@ -56,7 +62,7 @@ ashare.py）。Go 核心、四契约、ResultSpec 冻结字段全部绝缘。最
 
 1. **bump 版本**：`requirements.txt` 改 pin（一次只升一个版本号）。
 2. **Python 全套测试**：`cd nt-sidecar && .venv/bin/python -m unittest discover -s tests -t .`
-   ——必须全绿（当前 63 条）。
+   ——必须全绿（当前 108 条）。
 3. **重跑双跑对齐**（升级安全网，K15 工具）：
    ```bash
    go run ./cmd/dualrun -strategy bh
@@ -284,5 +290,5 @@ eastmoney）。mootdx 的 `vol` 单位在项目内**无实测依据**（TDX 惯�
    （`synth_equity_curve` 口径）。
 4. **fills 的 symbol 带 `.SIM` venue 后缀**，与 catalog closes key 不匹配时
    会**静默算出恒 0 持仓**——`_symbol_of(value, venue)` 剥后缀。
-5. **Python 版本**：rc6 要求 `>=3.12,<3.15`（rc7 起移除 3.12）；侧车实测
-   3.13.14。venv 用错版本会在 import 期就炸。
+5. **Python 版本**：rc9 要求 `>=3.13,<3.16`（rc7 起不再有 cp312 轮子，3.12 装不上
+   这个 pin）；侧车实测 3.13.17（2026-12-01 复核）。venv 用错版本会在 import 期就炸。
