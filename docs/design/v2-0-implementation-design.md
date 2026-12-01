@@ -5,7 +5,7 @@ last-verified: 2026-12-01
 verified-by: 2026-12-01 全量重写：现状列逐条对 12 仓代码取证（go list / git ls-files / git grep），波次改为 DAG，验收绑 155 条 E-Vxx-n；未改业务代码
 ---
 
-# Tellurion V2.0 实现设计（I-V01.P1 ~ I-V44.P6）
+# Tellurion V2.0 实现设计（I-V01.P1 ~ I-V44.P7）
 
 > **上游**：[高层设计](v2-0-high-level-design.md) 的 `V-xx.Pn`；[Vision 清单](v2-0-vision-register.md) 的 `V-xx`；最高裁决是 [ADR-044~049](../adr/)（均 Accepted，2026-12-01）。
 >
@@ -84,11 +84,11 @@ verified-by: 2026-12-01 全量重写：现状列逐条对 12 仓代码取证（g
 ```mermaid
 graph LR
   W0["W0 契约与地基<br/>V-10.P1-P4·V-18.P1·V-19.P1/P2·V-23.P1/P2·V-28.P1-P6·V-30.P1/P2·V-01.P1/P2·V-02.P1/P2,P4-P6·V-03.P1-P3·V-29.P1/P4·V-33.P2"]
-  W1["W1 数据双轨与目录<br/>V-04.P1/P2,P4-P6·V-21.P1-P6·V-05.P1/P2,P4-P6·V-16.P1-P6·V-31.P1/P2·V-32.P1/P2·V-44.P1/P2"]
-  W2["W2 事件内核与制度执行<br/>V-12·V-22.P1-P3,P5·V-20·V-09·V-33.P1,P3-P6·V-34·V-35·V-36·V-30.P3-P6·V-23.P3-P6·V-29.P2/P3/P5/P6·V-31.P3-P6·V-32.P3-P6·V-03.P4/P5·V-18.P2-P6·V-19.P4/P6·V-10.P5·V-04.P3·V-02.P3·V-44.P3/P4"]
+  W1["W1 数据双轨与目录<br/>V-04.P1/P2,P4-P6·V-21.P1-P6·V-05.P1/P2,P4-P6·V-16.P1-P7·V-31.P1/P2·V-32.P1/P2·V-44.P1/P2"]
+  W2["W2 事件内核与制度执行<br/>V-12·V-22.P1-P3,P5·V-20·V-09·V-33.P1,P3-P6·V-34·V-35·V-36·V-30.P3-P6·V-23.P3-P6·V-29.P2/P3/P5/P6·V-31.P3-P6·V-32.P3-P6·V-03.P4/P5·V-18.P2-P6·V-19.P4/P6·V-10.P5·V-04.P3·V-02.P3·V-44.P3/P4/P7"]
   W3["W3 V1 验收与证据链<br/>V-01.P3-P5·V-05.P3·V-11·V-13·V-17·V-19.P3/P5·V-22.P4/P6·V-24·V-25·V-26·V-27·V-37·V-43.P1/P5/P6·V-44.P5/P6"]
   W4["W4 研究增强<br/>V-06.P1-P5·V-08.P1-P6·V-14.P1-P6·V-38.P1-P6·V-07⏸·V-15⏸"]
-  W5["W5 治理与演进<br/>V-39.P1-P6·V-40.P1-P6·V-41.P1-P6·V-42.P1-P6·V-43.P2-P4（P3⏸）"]
+  W5["W5 治理与演进<br/>V-39.P1-P6·V-40.P1-P6·V-41.P1-P6·V-42.P1-P7·V-43.P2-P4（P3⏸）"]
   W0 --> W1
   W0 --> W2
   W1 --> W2
@@ -460,8 +460,9 @@ graph LR
 | I-V16.P2 | 现有资产补项 | 已有 tushare_daily_basic/moneyflow/macro、eastmoney、xueqiu；缺两融/解禁/质押/ETF 份额 | 改造 | data:`internal/schema/market.go` + 现有 `declarations_*` 扩字段 | 字段缺失标「未接入」 | E-V16-1；产物 `reports/v2/E-V16-1/width-matrix.csv` |
 | I-V16.P3 | 新资产类别 | 无期权/可转债/期货/海外声明 | 新建 | data:`internal/ingest/declarations_{options,convertible,futures,overseas}.go` | 合约主数据缺失拒绝入库 | E-V16-2；`go test ./internal/ingest -run TestOptionsDeclaration -v` |
 | I-V16.P4 | PIT 与公司行动 | `internal/schema/visible_at.go:104`、`internal/normalize/pit.go` 已具备 | 改造 | data:`internal/normalize/pit.go` 增公告/生效/修订三时间 | 时区/日历错误阻断 | E-V16-3；`go test ./internal/normalize -run TestPITContract -v` |
-| I-V16.P5 | 质量与覆盖 SLO | `internal/ingest/gate.go` 有基础门 | 新建 | data:`internal/catalog/slo.go` + `internal/ingest/gate.go` 扩覆盖率/延迟/缺失/异常 | 不达标不进入策略 | E-V16-1；`go test ./internal/catalog -run TestSLOWidth -v` |
+| I-V16.P5 | 质量与覆盖 SLO | `internal/ingest/gate.go` 有基础门 | 新建 | data:`internal/catalog/slo.go` + `internal/ingest/gate.go` 扩覆盖率/延迟/缺失/异常 | 不达标不进入策略；零值与「未披露」不得折叠：成分权重 `0`/负值/`NaN`/`±Inf` 写面拒收（`ErrInvalidIndexWeight`）且库 `ck_index_constituents_weight` 兜底（ADR-0015，已落地） | E-V16-1；`go test ./internal/catalog -run TestSLOWidth -v` |
 | I-V16.P6 | ADR 门禁 | 无数据模型 ADR | 新建 | docs:`docs/adr/adr-050-contract-data-model.md`（编号 ADR-050，**不得占用 ADR-044**） | 未 Accepted 不施工 | E-V16-2；`python tools/check_doc_links.py` + ADR 状态检查 |
+| I-V16.P7 | 存量库不变式回填 | data:`internal/schema/guard.go` 已有 `GuardedConstraint`；`Check` 谓词字段与 `ck_index_constituents_weight` 两处登记已落 | 改造 | data:`internal/schema/{guard.go,market.go}`：既有库经 `ApplyGuardedConstraints` 补任意谓词 `CHECK`；脏库只 WARN（违规行数 + 样例）、不加约束、不击穿启动 | 只在建表生效→守卫红；脏库强行加约束→启动被击穿→测试红 | E-V16-4；`go test ./internal/schema -run TestGuardedConstraints_RegisterIndexWeightCheck -v`（真库腿另由 `TestApplyGuardedConstraints_WeightCheckSkipsDirtyData` 钉） |
 
 **依赖（DAG）**：W1；`I-V04.P2 → I-V16.P1`；`I-V31.P1 ← I-V16.P4`。
 
@@ -625,7 +626,7 @@ graph LR
 | 点 | 高层要点 | 现状（实测） | 状态 | 落点（仓:路径；首个切片） | 失败/降级 | 验收（E-；命令/产物） |
 |---|---|---|---|---|---|---|
 | I-V27.P1 | 折叠 | `walkforward.go` 已有窗口切分 | 复用 | core:`pkg/backtest/walkforward` 接 `WalkForwardSpec` | 折叠非法拒绝 | E-V27-2；`go test ./pkg/backtest/walkforward -run TestBuildWindows -v` |
-| I-V27.P2 | purge/embargo | 无 | 改造 | core:`pkg/backtest/walkforward/purge_embargo.go`（字段 `WalkForwardRequest.purge_embargo`，JSON tag 齐备） | 泄漏→结果作废 | E-V27-1；`go test ./pkg/backtest/walkforward -run TestPurgeEmbargo -v` |
+| I-V27.P2 | purge/embargo | `cmd/analysis/handlers_walkforward.go` 已把 `purge_embargo` 定为必填并拒非法合计；`walkforward` 侧 `PurgeEmbargoSpec` 已具备 | 改造 | core:`pkg/backtest/walkforward/purge_embargo.go`（字段 `WalkForwardRequest.purge_embargo`，JSON tag 齐备） | 泄漏→结果作废；缺隔离带或两项合计为 0 ⇒ 400（显式 `0` 不得当「无隔离带」放行；能跑通 ≠ 测试窗被锁） | E-V27-1；`go test ./pkg/backtest/walkforward -run TestPurgeEmbargo -v` |
 | I-V27.P3 | 锁定运行 | `run_context.go` 可锁；无测试窗锁定 | 改造 | core:`pkg/backtest/walkforward/oos_lock.go`（字段 `WalkForwardRequest.test_window_lock`，JSON tag 齐备） | 测试后改参拒绝 | E-V27-1；`go test ./pkg/backtest/walkforward -run TestLockedOOS -v` |
 | I-V27.P4 | 逐折记录 | 无 | 改造 | analytics:`internal/analysis/report.go` 逐折落参数/指标/交易/快照/hash | 缺记录不可复现 | E-V27-2；`go test ./internal/analysis -run TestWFARecord -v` |
 | I-V27.P5 | 汇总 | 无 | 改造 | analytics:`internal/analysis/report.go` + `rolling.go` 出 OOS 分布/CI/参数漂移/失效折 | 缺汇总报告失败 | E-V27-3；报告 `reports/v2/E-V27-3/wfa.md` |
@@ -659,7 +660,7 @@ graph LR
 | I-V29.P1 | 声明 | 无 manifest | 改造 | contracts:`run/run.go` 增 `StrategyManifest`（required_features/参数 schema/数据依赖/频率/universe） | 声明缺失拒绝启动 | E-V29-1；`go test ./run -run TestManifest -v` |
 | I-V29.P2 | 启动校验 | `pkg/strategy/loader.go` 只加载插件 | 改造 | core:`pkg/strategy/loader.go` 增特征目录/类型/契约/参数/依赖校验 | 缺项立即失败 | E-V29-1；`go test ./pkg/strategy -run TestStartupValidation -v` |
 | I-V29.P3 | fail-fast | 无 | 改造 | core:`pkg/strategy/errors.go` 列缺失项/owner/修复建议 | 启动后才发现→测试红 | E-V29-2；`go test ./pkg/strategy -run TestFailFast -v` |
-| I-V29.P4 | `run_spec_hash` | 已有使用点；无字段级规范 | 改造 | contracts:`engine/runspec.go` + core:`pkg/backtest/provenance.go` 纳入声明/参数/快照/引擎版本 | 不可复现拒绝晋级 | E-V29-3；`go test ./pkg/backtest -run TestRunSpecHash -v` |
+| I-V29.P4 | `run_spec_hash` | 已有使用点；无字段级规范；`pkg/backtest/provenance.go` 已收 `InitialCapital` | 改造 | contracts:`engine/runspec.go` + core:`pkg/backtest/provenance.go` 纳入声明/参数/快照/引擎版本/本金 | 不可复现拒绝晋级；本金缺键/`0`/非有限 ⇒ 拒绝（它属 run 身份，不同本金 = 两次不可比的 run，不兜默认值） | E-V29-3；`go test ./pkg/backtest -run TestRunSpecHash -v` |
 | I-V29.P5 | 无隐式读取 | 无 | 新建 | core:`pkg/feature` 访问器校验 + `pkg/strategy` 声明比对 | 未声明访问→失败 | E-V29-1；`go test ./pkg/strategy -run TestNoImplicitRead -v` |
 | I-V29.P6 | 可读错误 | `pkg/strategy/errors.go` 已有错误类型 | 改造 | core:`pkg/strategy/errors.go` 增字段级说明 | 只给堆栈→评审拒绝 | E-V29-2；`go test ./pkg/strategy -run TestReadableError -v` |
 
@@ -748,7 +749,7 @@ graph LR
 |---|---|---|---|---|---|---|
 | I-V35.P1 | 冷静期 | 无 | 新建 | core:`pkg/risk/cooldown.go`（按标的/策略/全局，窗口与解除显式） | 冷却中订单拒绝 | E-V35-1；`go test ./pkg/risk -run TestCooldown -v` |
 | I-V35.P2 | 冻结范围 | `pkg/risk/manager.go` 无冻结状态 | 改造 | core:`pkg/risk/manager.go` 冻结新开仓/加仓，允许保护性减仓 | 冻结后仍开仓→测试红 | E-V35-1；`go test ./pkg/risk -run TestFreezeScope -v` |
-| I-V35.P3 | 换手预算 | 无 | 新建 | core:`pkg/risk/turnover_budget.go`（日度分配 + 裁剪器执行） | 超预算拒绝/降级 | E-V35-2；`go test ./pkg/risk -run TestTurnoverBudget -v` |
+| I-V35.P3 | 换手预算 | `pkg/risk/turnover_budget.go` 已有预算对象（`NewTurnoverBudget` 拒 `(0,1]` 之外） | 新建 | core:`pkg/risk/turnover_budget.go`（日度分配 + 裁剪器执行） | 超预算拒绝/降级；`nil` 未配置 ⇒ 装配失败（不得当无约束）、显式 `0` ⇒ 非法、未开账 ⇒ 拒绝（不退化成「无预算」） | E-V35-2；`go test ./pkg/risk -run TestTurnoverBudget -v` |
 | I-V35.P4 | 平滑与延后 | `pkg/execalgo/{dispatch,schedule}.go` 存在 | 改造 | core:`pkg/execalgo` 按预算排队，不丢单不超预算 | 静默丢单→测试红 | E-V35-2；`go test ./pkg/execalgo -run TestBudgetScheduling -v` |
 | I-V35.P5 | 回测同规则 | 日频引擎无冷静期 | 改造 | core:`pkg/backtest/engine.go` 走同一 `pkg/risk` 接口 | 回测绕过→对拍失败 | E-V35-3；`go test ./e2e/v2 -run TestCooldownParity -v` |
 | I-V35.P6 | 审计 | risk `internal/event` 可记事件 | 改造 | risk:`internal/event` + core ledger 记冻结/解除/预算 | 无审计拒绝发布 | E-V35-3；`go test ./internal/event -run TestCooldownAudit -v` |
@@ -854,9 +855,10 @@ graph LR
 | I-V42.P1 | 生产端 | 无生产模型，仅研究代码 | 新建 | core:`pkg/router/{model.go,runtime.go}` + `ModelRuntimeSpec`（载体/运行时/版本/硬件） | 运行时缺失→不可启用 | E-V42-5；产物 `reports/v2/E-V42-5/production-models.md` |
 | I-V42.P2 | 输出与校准 | 无 | 新建 | core:`pkg/router/distribution.go`；analytics:`internal/analysis/calibration.go`（可靠性图/分位/漂移） | 校准未过→只输出分布不参与决策 | E-V42-1；报告 `reports/v2/E-V42-1/calibration.md` + 门禁 |
 | I-V42.P3 | 融合 | `pkg/expression` 可做先验 | 新建 | core:`pkg/router/blend.go`（先验+似然+收缩） | 不可解释→拒绝启用 | E-V42-4；`go test ./pkg/router -run TestBlend -v` |
-| I-V42.P4 | 后处理顺序 | `pkg/risk/manager.go` 单点 | 改造 | core:`pkg/risk/manager.go` 固定顺序：陈旧的预测→V-35 冷静期→V-33 边界→V-34 流动性→V-36 熔断 | 顺序变更导致风险上升→测试红 | E-V42-4；`go test ./pkg/risk -run TestPostprocessOrder -v` |
+| I-V42.P4 | 后处理顺序 | `pkg/risk/{gate_order.go,order_chain.go}` 已是单点顺序源：两类六道、`GateOrderVersion`+`RenderGateOrder`/`GateOrderHash`、`RequireGateOrder` 拒不可比；门序身份已落 core 结果面 `run.backtest_results`，重算入口覆盖写前调 `RequireComparable`；`quant.run_provenance` 14 列冻结面不承载门序列 | 改造 | core:`pkg/risk/gate_order.go`（唯一顺序源）+ `pkg/risk/order_chain.go`（整链唯一执行入口）+ `pkg/storage/backtest_results.go`（重算入口校不可比）；HTTP `risk_chain` 与日志同时暴露 | 顺序变更→测试红；改顺序必须同升 `GateOrderVersion`；旧版本/旧 hash 重算 ⇒ `ErrGateOrderIncomparable`（拒出数） | E-V42-4；`go test ./pkg/risk -run TestPostprocessOrder -v` |
 | I-V42.P5 | 延迟与降级 | 无实测 | 新建 | core:`pkg/router/fallback.go` + 延迟报告 | 延迟超预算→回退规则基线 | E-V42-2；报告 `reports/v2/E-V42-2/latency.md` + 门禁 |
 | I-V42.P6 | 启用门禁 | 四条件未成立（V2 参数包不存在） | 新建 | core:`pkg/router/gate.go` 读 V-43 报告判定四条件（质量/可解释/校准/参数包）；`strategy:internal/asset/v2_gate.go` 提供证据 | 任一为红→保持不可判 | E-V42-4/E-V43-1；`reports/v2/E-V42-4/enablement.md`（**启用标不可判**） |
+| I-V42.P7 | 门序身份接线自证 | `pkg/backtest/clip_provenance_wiring_test.go` 已把守卫翻成「必须已接线」：钉住生产代码里 `RequireComparable` 的真实调用点、且必须含重算入口 `pkg/storage/backtest_results.go`，并自证扫描生产 `.go` 文件数 ≥100 | 改造 | core:`pkg/backtest/clip_provenance_wiring_test.go` + `pkg/storage/backtest_results.go` | 摘掉重算入口校验、或退回「只有测试调用」→守卫红；扫到 0 个文件→同样红（靠自证，不靠零命中） | E-V42-6；`go test ./pkg/backtest -run TestClipProvenanceRequireComparableIsWiredToRecomputeEntry -v` |
 
 **依赖（DAG）**：W5；`I-V35.* → I-V42.P4`；`I-V42.P1~P3 → I-V43.P2 → I-V42.P6`。
 
@@ -870,7 +872,7 @@ graph LR
 | I-V43.P2 | V2 门禁 | 被门禁对象（V2 参数包）不存在 | 新建 | strategy:`internal/asset/v2_gate.go`（新增）+ 参数包身份；ADR-045 D8：参数包不进因子账本 | 无参数包→不可判，保持原级 | E-V43-1；`go test ./internal/asset -run TestV2GateUndecidable -v` |
 | I-V43.P3 | V3 门禁 | 无训练链路 | 挂起 | strategy:`internal/asset/v3_gate.go`（重开后） | — | E-V43-1；**未覆盖**（重开条件见 §0.4 表 0-6） |
 | I-V43.P4 | 晋级与回退 | `promotions.go:16` 只记录 | 改造 | strategy:`internal/asset/promotions.go` 增晋级/回退单调性（不跳级、不降级绕过） | 跳级/降级→拒绝 | E-V43-2；`go test ./internal/asset -run TestStagePromotion -v` |
-| I-V43.P5 | 证据账本 | `orch:internal/queue/evidence.go:43/92` 已具备 | 复用 | orch:`internal/queue/evidence.go` 存晋级证据坐标；core/strategy 只存引用 | 证据缺失不可晋级 | E-V43-1；`go test ./internal/queue -run TestStageEvidence -v` |
+| I-V43.P5 | 证据账本 | `orch:internal/queue/evidence.go:43/92` + `internal/pgstore/evidence.go` 已有 `run.run_evidence`/`run.evidence_attempts` 写面；core 无账本表、**无读取面**（`internal/champion` 的准入由调用方传证据） | 改造 | orch:`internal/queue/evidence.go` 是唯一写面；core:`internal/champion` 增只读面（**目标态/未建**），按 `present/absent/unavailable` 三态消费 | 证据缺失不可晋级；`unavailable`（读不到）不得当 `absent`（查过没有）也不得当 `present` | E-V43-1；`go test ./internal/queue -run TestStageEvidence -v` |
 | I-V43.P6 | 身份冻结 | `champion.go` 有七项；无冻结 | 改造 | core:`internal/champion/champion.go` 冻结并校验复现 | 不能复现→拒绝冻结 | E-V43-3；`go test ./internal/champion -run TestFreezeIdentity -v` |
 
 **依赖（DAG）**：W3 做 P1/P5/P6；W5 做 P2/P4，P3 挂起（列在 W5 但标 ⏸）；`I-V42.P1~P3 → I-V43.P2`；`I-V43.P2 → I-V42.P6`。
@@ -884,9 +886,10 @@ graph LR
 | I-V44.P1 | 文件湖 | 无 lake | 新建 | data:`internal/lake`（与 V-04.P1 同一实现，不重复建设） | 湖不可用→V1 阻塞 | E-V44-1；`reports/v2/E-V44-1/`（Parquet 往返 + 身份 + 24 项矩阵摘要） |
 | I-V44.P2 | 宽表 | 无 timescale | 新建 | data:`internal/timescale`（与 V-04.P2 同一实现） | 扩展缺失→启动失败（ADR-047 D3/D7） | E-V44-1；真实证据：`pg_extension`/`hypertables`/`EXPLAIN`/行数抽样/两态同 hash |
 | I-V44.P3 | 事件引擎 | 日频循环 | 新建 | core:`pkg/event` + `pkg/backtest`（与 V-12 同一交付） | parity 未过回退旧引擎 | E-V44-1；`go test ./e2e/v2 -run TestK3Authority -v` |
-| I-V44.P4 | 风控防火墙 | 四闸门散落/缺失 | 改造 | core:`pkg/risk`（V-33/34/35/36）+ risk 规则 | 任一闸门缺失→V1 阻塞 | E-V44-1；`go test ./e2e/v2 -run TestFirewallChain -v` |
+| I-V44.P4 | 风控防火墙 | `pkg/risk` 六道门已按两类落为单点顺序源（`gate_order.go`/`order_chain.go`）；手工单入口 `verdict=not_adjudicated`（零风控在判，P0 前置单） | 改造 | core:`pkg/risk`（V-33/34/35/36 同一链）+ risk 规则 | 任一闸门缺失→V1 阻塞；未评估的门被渲染成通过→测试红（三种 verdict 之外不得出现第四种） | E-V44-1；`go test ./e2e/v2 -run TestFirewallChain -v` |
 | I-V44.P5 | OOS 报告 + 门禁 | `walkforward.go` + `governance.go:114` 有校验；无报告门禁 | 改造 | analytics:`internal/analysis/report.go` + core:`internal/repoguard` 门禁；报告 `reports/v2/E-V44-2/oos.md` | 无报告/未过门禁→V1 不成立；**禁止用 `go test` 宣称 OOS 通过** | E-V44-2；`go test ./internal/repoguard -run TestV2Evidence -v` + 报告产物 |
 | I-V44.P6 | 身份冻结与排期 | `champion.go` 未冻结；无排期门禁 | 改造 | core:`internal/champion` 冻结；V2/V3 排期读取 V1 报告 | V1 未冻结→V2/V3 不可启动 | E-V44-3/E-V44-4/E-V44-5；`go test ./internal/champion -run TestV1Freeze -v` + `reports/v2/E-V44-4/rollback.md` |
+| I-V44.P7 | 适用集与裁决三态 | `pkg/risk/gate_order.go` 已有 `GatePreset`/`GateStatus`/`OrderChainDecision.Verdict()`；`StrategyRunPreset`/`ManualOrderPreset` 与 golden 用例齐备 | 复用 | core:`pkg/risk/{gate_order.go,order_chain.go}`（按来源声明适用集；逐门三态给原因；总体 verdict 三值） | 未评估渲染成 `pass`、或空集渲染成 `adjudicated` → 测试红；声明适用却没配置 → 装配 error（非跳过） | E-V44-6；`go test ./pkg/risk -run TestGatePresetGolden -v`（总体三值另由 `TestOrderChainVerdict` 钉） |
 
 **依赖（DAG）**：P1/P2 在 W1；P3/P4 在 W2；P5/P6 在 W3；五要素**不得**推迟到 W5。
 
@@ -926,11 +929,11 @@ graph LR
 | 波次 | 串行组（按顺序） | 可并行组 | 出口证据 |
 |---|---|---|---|
 | W0 | ①`I-V28.P1~P6` ②`I-V18.P1` ③`I-V19.P1/P2` ④`I-V10.P1~P4` ⑤`I-V23.P1/P2` ⑥`I-V30.P1/P2` ⑦`I-V01.P1/P2` ⑧`I-V02.P1/P2/P4/P5/P6` ⑨`I-V03.P1~P3` ⑩`I-V29.P1/P4` ⑪`I-V33.P2`（只升读者）⑫`e2e/v2` 目录与空套件 | `V-28`/`V-10`/`V-02` 三组互不依赖，可并行；`V-19` 依赖 `V-28.P2` 后并行 | `contracts` 发版 + 消费仓编译绿；`pkg/state`/`pkg/feature` 最小切片测试绿；`go test ./e2e/v2` 可跑 |
-| W1 | ①`I-V04.P1` ②`I-V04.P2` ③`I-V04.P4/P5/P6` ④`I-V21.P1/P2/P3` ⑤`I-V21.P4/P5/P6` ⑥`I-V05.P1/P2/P4/P5/P6` ⑦`I-V16.P1~P6` ⑧`I-V31.P1/P2` ⑨`I-V32.P1/P2` ⑩`I-V44.P1/P2` | `V-04`/`V-05`/`V-16` 可并行；`V-31`/`V-32` 在 `V-16.P4` 后并行 | Parquet 往返 hash 稳定；hypertable 启动校验；24 项矩阵 CSV；双源对账 |
-| W2 | ①`I-V20.P1` ②`I-V20.P2/P3/P4` ③`I-V20.P5/P6` ④`I-V22.P1/P2/P3/P5` ⑤`I-V12.P1~P5` ⑥`I-V12.P6` ⑦`I-V33.P1/P3~P6` ⑧`I-V34.P1~P4/P6` ⑨`I-V35.P1~P6` ⑩`I-V36.P1~P5` ⑪`I-V36.P6` ⑫`I-V30.P3~P6` ⑬`I-V23.P3~P6` ⑭`I-V09.P1~P6` ⑮`I-V29.P2/P3/P5/P6` ⑯`I-V03.P4/P5` ⑰`I-V31.P3~P6` ⑱`I-V32.P3~P6` ⑲`I-V18.P2~P6` ⑳`I-V19.P4/P6` ㉑`I-V10.P5` ㉒`I-V34.P5` ㉓`I-V04.P3` ㉔`I-V02.P3` ㉕`I-V44.P3/P4` | `V-33`/`V-34`/`V-35`/`V-36` 在 `V-33.P1` 后可并行；`V-30`/`V-23` 在 data 读面完成后并行 | K1 逐位一致；K2 对拍表；z-score 迁移清单 + 守卫转绿；四闸门可失败用例 |
+| W1 | ①`I-V04.P1` ②`I-V04.P2` ③`I-V04.P4/P5/P6` ④`I-V21.P1/P2/P3` ⑤`I-V21.P4/P5/P6` ⑥`I-V05.P1/P2/P4/P5/P6` ⑦`I-V16.P1~P7` ⑧`I-V31.P1/P2` ⑨`I-V32.P1/P2` ⑩`I-V44.P1/P2` | `V-04`/`V-05`/`V-16` 可并行；`V-31`/`V-32` 在 `V-16.P4` 后并行 | Parquet 往返 hash 稳定；hypertable 启动校验；24 项矩阵 CSV；双源对账 |
+| W2 | ①`I-V20.P1` ②`I-V20.P2/P3/P4` ③`I-V20.P5/P6` ④`I-V22.P1/P2/P3/P5` ⑤`I-V12.P1~P5` ⑥`I-V12.P6` ⑦`I-V33.P1/P3~P6` ⑧`I-V34.P1~P4/P6` ⑨`I-V35.P1~P6` ⑩`I-V36.P1~P5` ⑪`I-V36.P6` ⑫`I-V30.P3~P6` ⑬`I-V23.P3~P6` ⑭`I-V09.P1~P6` ⑮`I-V29.P2/P3/P5/P6` ⑯`I-V03.P4/P5` ⑰`I-V31.P3~P6` ⑱`I-V32.P3~P6` ⑲`I-V18.P2~P6` ⑳`I-V19.P4/P6` ㉑`I-V10.P5` ㉒`I-V34.P5` ㉓`I-V04.P3` ㉔`I-V02.P3` ㉕`I-V44.P3/P4/P7` | `V-33`/`V-34`/`V-35`/`V-36` 在 `V-33.P1` 后可并行；`V-30`/`V-23` 在 data 读面完成后并行 | K1 逐位一致；K2 对拍表；z-score 迁移清单 + 守卫转绿；四闸门可失败用例 |
 | W3 | ①`I-V17.*` ②`I-V37.*` ③`I-V22.P4/P6` ④`I-V27.*` ⑤`I-V24.*` ⑥`I-V25.*` ⑦`I-V26.*` ⑧`I-V01.P3/P4/P5` ⑨`I-V13.*` ⑩`I-V11.*` ⑪`I-V19.P3/P5` ⑫`I-V05.P3` ⑬`I-V44.P5/P6` ⑭`I-V43.P1/P5/P6` | `V-24`/`V-25`/`V-26` 在 `V-27` 后可并行；`V-13`/`V-11` 可并行 | TCA 报告；OOS 报告 + 门禁；V1 五要素逐项；身份冻结 |
 | W4 | ①`I-V06.P1/P2` ②`I-V08.P1/P2` ③`I-V08.P3/P4/P5/P6` ④`I-V06.P3/P4/P5` ⑤`I-V14.*` ⑥`I-V38.*` ⑦`I-V07.*`（⏸）⑧`I-V15.*`（⏸） | `V-14`/`V-38` 可并行 | 参数恢复；真实数据校准报告；风格化事实；必亏环境 OOS |
-| W5 | ①`I-V40.P1/P2` ②`I-V39.*` ③`I-V40.P3~P6` ④`I-V41.*` ⑤`I-V42.P1~P3` ⑥`I-V43.P2` ⑦`I-V42.P4/P5/P6` ⑧`I-V43.P3`（⏸）⑨`I-V43.P4` | `V-41` 与 `V-42.P1~P3` 可并行 | 只读 MCP + 能力声明；Skill 锁定；V2 门禁不可判；启用仍关 |
+| W5 | ①`I-V40.P1/P2` ②`I-V39.*` ③`I-V40.P3~P6` ④`I-V41.*` ⑤`I-V42.P1~P3` ⑥`I-V43.P2` ⑦`I-V42.P4~P7` ⑧`I-V43.P3`（⏸）⑨`I-V43.P4` | `V-41` 与 `V-42.P1~P3` 可并行 | 只读 MCP + 能力声明；Skill 锁定；V2 门禁不可判；启用仍关 |
 
 ### 2.3 V1 五要素时间线（不得后移）
 
@@ -942,7 +945,7 @@ graph LR
 | 风控防火墙 | W2 | 四闸门可失败用例 | `I-V44.P4` / E-V44-1 |
 | OOS + 身份 | W3 | 报告 + 门禁 + 冻结 | `I-V44.P5/P6` / E-V44-2/3 |
 
-## 3. 验收矩阵（155 条 E-Vxx-n）
+## 3. 验收矩阵（158 条 E-Vxx-n）
 
 > 约定：`[T]`=单包/仓测试；`[R]`=报告产物（`reports/v2/<E>/`）+ 门禁；`[Q]`=真实数据库/查询证据；`[A]`=审计/文档检查；`[X]`=跨仓 e2e（`e2e/v2` 建成后可用）。统计、覆盖率、校准、OOS、容量、TCA、延迟一律 `[R]`，不得只给 `go test`。
 >
@@ -1113,6 +1116,9 @@ graph LR
 | E-V44-3 | 身份冻结与复现 | I-V44.P6 | T | core `internal/champion` 无 `TestV1Freeze`（`TestV1ChampionDocStaysUnfrozen` 反向断言 V1 尚未冻结）：**门禁未建**（缺冻结清单与复现，由 I-V44.P6 补），建成前本条不得声称通过 | 不能复现 |
 | E-V44-4 | 回退演练 | I-V44.P6 | R | `reports/v2/E-V44-4/rollback.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 无回退步骤 |
 | E-V44-5 | 排期门禁 | I-V44.P6 | A | `reports/v2/E-V44-5/schedule.md` | V1 未冻结即启动 V2 |
+| E-V16-4 | 存量库约束回填 | I-V16.P7 | T | `go test ./internal/schema -run TestGuardedConstraints_RegisterIndexWeightCheck -v`（无库腿：钉建表定义与回填清单两处登记；真库腿 `TestApplyGuardedConstraints_WeightCheckSkipsDirtyData` 钉脏库只 WARN、不加约束） | 约束只在建表生效 / 脏库被强行加约束 |
+| E-V42-6 | 门序身份接线自证 | I-V42.P7 | T | `go test ./pkg/backtest -run TestClipProvenanceRequireComparableIsWiredToRecomputeEntry -v`（只认调用形态、排除定义处、并自证扫描文件数） | 摘掉重算入口校验 / 零文件扫描变绿 |
+| E-V44-6 | 适用集与裁决三态 | I-V44.P7 | T | `go test ./pkg/risk -run TestGatePresetGolden -v`（逐门适用集与不适用原因；总体三值由 `TestOrderChainVerdict` 钉） | 未评估渲染成通过 / 空集渲染成正常 |
 
 ## 4. 自检与完整性
 
@@ -1120,18 +1126,18 @@ graph LR
 
 | 项 | 期望 | 实测 | 结论 |
 |---|---|---|---|
-| 高层 `V-xx.Pn` 去重 | 260 | 260 | 通过 |
-| 本文 `I-Vxx.Pn` 去重 | 260 | 260 | 通过 |
+| 高层 `V-xx.Pn` 去重 | 263 | 263 | 通过 |
+| 本文 `I-Vxx.Pn` 去重 | 263 | 263 | 通过 |
 | 一一对应 | 差集为空 | 空 | 通过 |
-| 高层 `E-Vxx-n` 去重 | 155 | 155 | 通过 |
-| §3 覆盖的 E | 155 | 155 | 通过 |
+| 高层 `E-Vxx-n` 去重 | 158 | 158 | 通过 |
+| §3 覆盖的 E | 158 | 158 | 通过 |
 | 每条 `I-` 四要素 | 缺 0 | 0 | 通过 |
 
 ### 4.2 红线逐条核对
 
 1. **现状列可取证**：表 0-2 的 9 类反例全部改口；所有 `[复用]/[改造]` 均给出实测路径（关键锚点带行号）；`data/internal/{lake,timescale,catalog}`、`pkg/{decision,feature,state,router}`、`analytics/tca.go`、`contracts/domain/intent.go`、`agent/pkg/ai/{mcp,skill,debate,memory}` 全部标 `[新建]` 并给首个切片。
 2. **波次成图**：§0.3 的 DAG + §2.1 边表 + §2.2 施工单；7 个审查环逐一给破环边；V1 五要素在 W1~W3，未压到 W5。
-3. **验收绑 E**：§3 共 155 行；统计类判据（E-V01-3、E-V05-1/2/3、E-V06-2、E-V08-2/3、E-V09-4、E-V11-1、E-V14-1/2、E-V17-2、E-V22-3/5、E-V24-1~4、E-V25-2、E-V26-1/3、E-V27-2/3、E-V32-1、E-V34-3、E-V37-1~3、E-V38-1、E-V42-1/2/4、E-V44-1/2）均落「报告产物 + 门禁」；前端命令用真实脚本 `npm test`/`npm run test:coverage`，未出现 `test:unit`。
+3. **验收绑 E**：§3 共 158 行；统计类判据（E-V01-3、E-V05-1/2/3、E-V06-2、E-V08-2/3、E-V09-4、E-V11-1、E-V14-1/2、E-V17-2、E-V22-3/5、E-V24-1~4、E-V25-2、E-V26-1/3、E-V27-2/3、E-V32-1、E-V34-3、E-V37-1~3、E-V38-1、E-V42-1/2/4、E-V44-1/2）均落「报告产物 + 门禁」；前端命令用真实脚本 `npm test`/`npm run test:coverage`，未出现 `test:unit`。
 4. **ADR 不打架**：表 0-4 覆盖 ADR-044~049 全部 D 条目，并反向标注落点；表 0-5 覆盖七节重裁；V-13 生命周期改指 `pkg/mining`（ADR-045 D2）；V-17 逐笔分解归 core 账本（ADR-048 D4）；V-23/V-30 的 PIT 执行点归 data（ADR-049 D1）；V-33 裁剪器宿主为 core 进程内（ADR-046 D3）；V-36 ACK 不复用 `broker.order_acks`。
 5. **点名的缺失补齐**：V-01 订单 `decision_id`（I-V01.P2 + 校验）、V-02 三条越权路径（I-V02.P5 + 三路径报告）、V-04 mmap（I-V04.P1 的 `reader_mmap.go` 与出口判据）、V-05 24 项矩阵（I-V05.P1 + `coverage-matrix.csv`）、V-09 批量生成（E-V09-4）、V-06 真实数据校准报告（I-V06/E-V06-2）。
 
