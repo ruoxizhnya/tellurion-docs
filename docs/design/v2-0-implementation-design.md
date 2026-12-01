@@ -339,7 +339,7 @@ graph LR
 | I-V08.P2 | 离线估计 | 无 HMM | 新建 | kit:`statistics/process/hmm.go`（Baum-Welch、BIC、多起点） | 不收敛返回错误 | E-V08-1；`go test ./statistics/process -run TestHMMFit -v` |
 | I-V08.P3 | 在线推断 | 无滤波 | 改造 | core:`pkg/risk/regime_filter.go`（新增文件，包已存在） | 概率缺失回退规则基线 | E-V08-1；`go test ./pkg/risk -run TestHMMFilter -v` |
 | I-V08.P4 | 消费 | `pkg/risk/policy.go:106` 快照策略可承载参数包路由；`manager.go`/`order_chain.go` 尚无 regime 路由调用 | 改造 | core:`pkg/risk/regime_routing.go`（新增，纯映射；`policy`/`manager`/`order_chain` 接线留后续单） | 不可判**默认拒**；`on_unknown` 显式声明兜底包版本时才用兜底，且结论必须标注 `fallback:on_unknown`（**不内置**默认包） | E-V08-3；`go test ./pkg/risk -run TestRegimeRouting -v` |
-| I-V08.P5 | 验证 | 无 | 新建 | analytics:`internal/analysis/regime_study.go`（稳定性/OOS 增量） | 无增益记录并保留规则 | E-V08-3；报告 `reports/v2/E-V08-3/regime-study.md` + 门禁 |
+| I-V08.P5 | 验证 | 无 | 新建 | analytics:`internal/analysis/regime_study.go`（稳定性/OOS 增量） | 无增益记录并保留规则 | E-V08-3；`go test ./internal/analysis -run TestRegimeStudyEvidence -v` + 报告 `reports/v2/E-V08-3/regime-study.md` 逐字节比对 + 门禁 |
 | I-V08.P6 | 防过拟合 | 无 | 改造 | kit:`statistics/process/hmm.go`（随 `I-V08.P2` 新建）增滚动重估与稳定性阈值；docs 记重估频率 | 漂移超阈值标不可用 | E-V08-2；`go test ./statistics/process -run TestHMMStability -v` |
 
 **依赖（DAG）**：W4；`I-V06.P1/P2 → I-V08.P2`；`I-V08.P3/P4 → I-V06.P3`；`I-V08 → I-V38.P1`。
@@ -736,8 +736,8 @@ graph LR
 | I-V34.P2 | 参与率 | `exec_algo.go` 有截断；`risk` 无预算 | 新建 | core:`pkg/risk/clipper.go` 参与率与成交量上限（同一入口） | 超限拒绝/切分 | E-V34-2；`go test ./pkg/risk -run TestParticipationCap -v` |
 | I-V34.P3 | 同口径 | paper 与回测各算 | 改造 | core:`pkg/trading/paper_session.go` 复用同一 ADT/参与率函数 | 口径分叉→测试红 | E-V34-2；`go test ./pkg/trading -run TestLiquidityParity -v` |
 | I-V34.P4 | 超限拒绝/分批 | `pkg/execalgo` 有 TWAP/VWAP | 复用 | core:`pkg/execalgo` 接裁剪器结论 | 超限强行成交→测试红 | E-V34-2；`go test ./pkg/execalgo -run TestSlicing -v` |
-| I-V34.P5 | 容量报告 | 已落：`analytics/internal/analysis/capacity.go`（容量 = 净收益过零点）+ ADT 取数口 `core:pkg/risk/liquidity_adt.go`（端口 + 口径校验 + 缺数据不可判）与 `core:pkg/backtest/adt_provider.go`（日线适配） | 已落 | analytics:`internal/analysis/capacity.go`（容量-成本曲线/最大容量/瓶颈） | ADT 不可判定 ⇒ 容量不可判定（不给数）；网格未见顶 ⇒ 不可判定 | E-V34-3；`go test ./internal/analysis -run 'TestCapacityCurve\|TestCapacityEvidence' -v` + `reports/v2/E-V34-3/capacity.md`；取数口腿 `go test ./pkg/risk -run TestLiquidityADTPort -v` |
-| I-V34.P6 | 参数治理 | 部分：core 口径侧已落（`ADTCaliber` 版本/窗口/最少观测/陈旧天数未登记即拒）；risk 词典与 contracts 字段未发版 | 部分 | risk:`internal/rule/params.go` + contracts `parameter_bounds` 可选字段 | 未登记参数拒绝 | E-V34-3 的 risk 腿：`go test ./internal/rule -run TestLiquidityParams -v`（未建，重开条件见落地率 §未建余量） |
+| I-V34.P5 | 容量报告 | 已落：`analytics/internal/analysis/capacity.go`（容量 = 净收益过零点）+ ADT 取数口 `core:pkg/risk/liquidity_adt.go`（端口 + 口径校验 + 缺数据不可判）与 `core:pkg/backtest/adt_provider.go`（日线适配） | 新建 | analytics:`internal/analysis/capacity.go`（容量-成本曲线/最大容量/瓶颈） | ADT 不可判定 ⇒ 容量不可判定（不给数）；网格未见顶 ⇒ 不可判定 | E-V34-3；`go test ./internal/analysis -run TestCapacityCurve -v`、`go test ./internal/analysis -run TestCapacityEvidence -v`、`reports/v2/E-V34-3/capacity.md`；取数口腿 `go test ./pkg/risk -run TestLiquidityADTPort -v` |
+| I-V34.P6 | 参数治理 | 部分：core 口径侧已落（`ADTCaliber` 版本/窗口/最少观测/陈旧天数未登记即拒）；risk 词典与 contracts 字段未发版 | 改造 | risk:`internal/rule/params.go` + contracts `parameter_bounds` 可选字段 | 未登记参数拒绝 | E-V34-3 的 risk 腿：`go test ./internal/rule -run TestLiquidityParams -v`（未建，重开条件见落地率 §未建余量） |
 
 **依赖（DAG）**：W2；`I-V33.P1 → I-V34.P2`；`I-V34.P5 → I-V42.P6`（启用条件之一）。
 
