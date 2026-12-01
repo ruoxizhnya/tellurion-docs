@@ -100,6 +100,8 @@
 - **解锁的**：读面冻结不再需要为「状态」反复解冻；数据版本语义变化（新频率、新批次口径）只动 data，不动消费契约。
 - **明确接受的缺口**：历史 run 的「版本状态」今天没有**持久、可查询**的机器读面；只有 run 日志（诊断）与 data 导出（可重算、不可冒充历史）。该缺口由 T2 承接，重开条件写死。**2026-12-01 补记**：T2 已落地 —— data 的 `GET /datasets/{hash}/identity` 提供**按 hash 的持久身份查询**（登记即事实、不现算当前库）；「run ↔ 版本状态」的 join 仍由消费方派生（D2），本条 D1 的 15 键冻结不变。
 - **风险**：若未来消费者要求「一条 API 拿到状态」，必须回到本条评审（新增数据域读面），不得自行往 `ProvenanceView` 加键。
+- **2026-12-01 追加（V-40 锁定块）**：core 的 `CORE-V2-V40-LOCKED-PARAMS-RECORD` 需要回答「这条 run 的锁定参数是怎么验的」。按 D1，该结论**不进** `ProvenanceView`（不新增第 16 键），也**不动** `quant.run_provenance` 的 14 列；本轮落在 core 自己的结果面 `run.backtest_results.locked_params_verification`（三值 `verified` / `unverifiable` / `unrecorded`，写入期强制表态），锁定值原字节仍由 orchestration 的 `run.skill_jobs`（`locked_params_raw` + `locked_params_hash`）与 `run.run_evidence` 承载 —— 本条 D1 的 15 键冻结不变，§7 的「不得自行往 `ProvenanceView` 加键」未被触碰（加的是一条**已有** job 读面上的字段，不是新增数据域读面）。
+  **重开条件（可判定）**：一旦出现「必须从 run 的身份面直接读到锁定值（含指纹）」的实证需求（例如审计方要求一次查询同时拿到 15 键与锁定块），回到本条评审，**一次性**把锁定块放进 run 身份面（`quant.run_provenance` 加列，或 run_spec 携带且 `run_spec_hash` 口径不变），core / contracts / orchestration 三仓同批，不得分期，也不得先在别的仓的表上补键。
 
 ## 8. References
 
