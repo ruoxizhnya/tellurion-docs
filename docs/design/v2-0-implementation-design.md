@@ -304,6 +304,17 @@ graph LR
 
 **依赖（DAG）**：W4；`P1/P2 → V-08.P2`；`V-08.P3/P4 → P3`（破环，见 §0.3）。**真实数据校准报告**（E-V06-2）落 `analytics:internal/analysis/process_calibration.go`，产物 `reports/v2/E-V06-2/calibration.md` + 门禁；不得只给单测。
 
+**校准取数落点（E-V06-2，2026-12-01 补记）**：V-06 对 data **无新增要求**（P1/P2 落 kit `statistics/process`，P3/P4/P5 落 core），也**不新开**「校准专用行情端点」。校准消费的真实行情走 data 现有三面，身份由 ADR-043 D3/T2 的 `DATA-V2-DATASET-IDENTITY-READ`（data ✅ 2026-12-01，`aab2361`）承接：
+
+| 环节 | 落点（data） | 判据 |
+|---|---|---|
+| 取数 | `GET /datasets/resolve`（显式 `symbols`、`freq=1d`、`adjustment`、`as_of`）+ `GET /datasets/{hash}` | 同 hash 两次响应逐字节一致；`pit_eligible=false` 的指数票池不得用于校准 |
+| 快照身份 | `GET /datasets/{hash}/identity`（返回 `data_version` / `data_version_registered` / `sampling{rows,symbols,digest}` / `as_of` / `resolved_at`） | 登记即事实：订正后旧 hash 的身份仍返回旧值；未登记 ⇒ 404 `dataset_identity_not_registered`，**不现算当前库** |
+| 取段 | 窗口内每行 `visible_at <= as_of`；窗口内缺数据的 symbol 直接缺席 | 缺 symbol 不补零（停牌 ≠ 没请求）；`data_version` 的内容指纹随行变化 |
+| 落库复用 | 缓存 / 落库的 key 必须是 `dataset_snapshot_hash`；复用前先查身份面 | 404 或 `data_version_registered=false` ⇒ 不得复用、不得声称重放一致；跨重启复用走 `GET /datasets/{hash}/export`（内容寻址、逐行 PIT） |
+
+> 名称口径：analytics 侧 `internal/upstream.BenchmarkReader` 是 **benchmark 语义**（单 code + basis，basis 不一致即 409），不是校准读面；校准应另起适配器消费上面三面，**不要求 data 新增接口**，也不得用 benchmark 读面冒充收益序列。data 侧的持久身份面需设 `DATA_DATASET_IDENTITY_DIR`（未设 = 进程内登记，重启后身份面 404）。
+
 ### V-07 · Hawkes 微观订单流（⏸ 挂起）
 
 **取证**：data 无 tick 声明与表；kit 无 Hawkes；analytics 无 `hawkes_*`；`market_activity` 是聚合表。**本轮不派单**（重开条件见 §0.4 表 0-6）。

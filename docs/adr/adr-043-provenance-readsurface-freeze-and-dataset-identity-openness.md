@@ -48,7 +48,7 @@
 
 - **data** 拥有版本串的生成、登记语义与形状判据；导出面已按形状派生 `data_version_registered`（先例）。
 - **core** 只记录本次 run 的身份（`dataset_snapshot_hash`，六分量已含 `data_version`），不复制版本串、不落状态列；run 级三态日志保留为诊断事实。
-- **消费者**（报表 / agent）需要状态时按 D2 派生；需要历史 run 的机器可读版本时，走 **data 域的只读身份面**（按 `dataset_hash` 查），不在 core 读面复制。今天按 hash 的唯一读面是 `GET /datasets/{hash}/export`，它 `Snapshot(hash)` **重新物化当前库内数据**，数据被订正后旧 hash 不可复算 ⇒ 不能冒充历史身份查询；补登记面按「真实消费者出现」挂起（见 §6 任务 T2）。
+- **消费者**（报表 / agent）需要状态时按 D2 派生；需要历史 run 的机器可读版本时，走 **data 域的只读身份面**（按 `dataset_hash` 查），不在 core 读面复制。今天按 hash 的唯一读面是 `GET /datasets/{hash}/export`，它 `Snapshot(hash)` **重新物化当前库内数据**，数据被订正后旧 hash 不可复算 ⇒ 不能冒充历史身份查询；补登记面按「真实消费者出现」挂起（见 §6 任务 T2）。**2026-12-01**：T2 已按该重开条件落地（`GET /datasets/{hash}/identity`，登记即事实、未登记 404 `dataset_identity_not_registered`、不现算当前库）。
 
 **D4 · 「对新数据源开放」落在版本串，不落在读投影。**
 
@@ -89,7 +89,7 @@
 | # | 任务 ID | 仓 | 一句话范围 | 状态 |
 |---|---|---|---|---|
 | T1 | `CORE-V2-P1A-DATA-VERSION-READSTATUS`（改判，沿用 ID） | core | 不加列 / 不加键；DTO 注释写死 D2 派生口径；新增「读面键集恰为 15 且无 status 类键」负断言；日志三态保留 | 立单 ⬜，按本条施工 |
-| T2 | `DATA-V2-DATASET-IDENTITY-READ` | data | 按 `dataset_hash` 查已登记身份的只读面（返回 `data_version` + `data_version_registered`，不返回 bar、不新建 Manifest） | 立单 ⏸，重开 = 真实机器消费者出现 |
+| T2 | `DATA-V2-DATASET-IDENTITY-READ` | data | 按 `dataset_hash` 查已登记身份的只读面（返回 `data_version` + `data_version_registered`，不返回 bar、不新建 Manifest） | **✅ 2026-12-01（`aab2361`）**：重开条件达成（analytics `E-V06-2` 校准需按 hash 证明「这段行情属于某一版」）；`GET /datasets/{hash}/identity` + 追加式 JSONL 登记（`DATA_DATASET_IDENTITY_DIR`） |
 
 - 原单里「加 `dataset_version` 列 + 第 16 键」的写法**作废**，理由即 §4.3；旧 run 不回填、不重算、不改写。
 - contracts / orchestration **本轮不动**：15 键冻结继续有效。
@@ -98,7 +98,7 @@
 ## 7. 后果
 
 - **解锁的**：读面冻结不再需要为「状态」反复解冻；数据版本语义变化（新频率、新批次口径）只动 data，不动消费契约。
-- **明确接受的缺口**：历史 run 的「版本状态」今天没有**持久、可查询**的机器读面；只有 run 日志（诊断）与 data 导出（可重算、不可冒充历史）。该缺口由 T2 挂起单承接，重开条件写死。
+- **明确接受的缺口**：历史 run 的「版本状态」今天没有**持久、可查询**的机器读面；只有 run 日志（诊断）与 data 导出（可重算、不可冒充历史）。该缺口由 T2 承接，重开条件写死。**2026-12-01 补记**：T2 已落地 —— data 的 `GET /datasets/{hash}/identity` 提供**按 hash 的持久身份查询**（登记即事实、不现算当前库）；「run ↔ 版本状态」的 join 仍由消费方派生（D2），本条 D1 的 15 键冻结不变。
 - **风险**：若未来消费者要求「一条 API 拿到状态」，必须回到本条评审（新增数据域读面），不得自行往 `ProvenanceView` 加键。
 
 ## 8. References
