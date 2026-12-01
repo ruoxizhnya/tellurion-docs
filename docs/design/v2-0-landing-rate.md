@@ -203,7 +203,22 @@
 
 `[R]` 型但有实跑命令 + `reports/v2/E-V34-3/capacity.md` + 门禁；ADT 取数口在 core `30a57d2`、容量曲线在 analytics `fedba56`。它一直计在「入口在位」，不在「需人工核定」。
 
-### 统计口径的已知边界（不靠调阈值）
+### 第七轮：本小时 6 笔落地的回写（2026-12-01 13:00 前后）
+
+按三条标准逐笔判，结论是**没有任何一笔改变①②的计数**——它们都落在**已计入的行**上，是把「有落点」变成「有实现 + 有证据」，不是把「没有」变成「有」：
+
+| 落地 | 提交 | 对应行 | 判据今天实跑 | 是否改计数 |
+|---|---|---|---|---|
+| 参与率上限读侧 | contracts `v0.22.0` + `ee81cf9` + risk `80ab909` | 流动性门（`E-V35-3` 一族） | `pkg/risk -run 'TestParticipationCap\|TestManualOrderParticipationCapThreeState'` **PASS** | 否，`E-V35-3` 已在「产物型已判」 |
+| 换手门接线 | `f1abda4`（`V-35.P3`） | `I-V35.P3` / `E-V35-3` | `TestTurnoverBudgetMustBeOpened`、`TestTurnoverGateReasonDistinguishesFailures` **PASS** | 否；且**默认配置未开、生产 `evaluated` 仍 2** |
+| PIT 审计生产注入 | `eef0cd6` | 沙箱审计 / readyz 三态 | `cmd/analysis -run TestPITAudit` **ok**（含 `OnAssembledEngine`） | 否，该行原就 machine 可判 |
+| 直调 gap=0 表态 | `b578b91` | 隔离带零值（`E-V27-*`） | `-run 'TestRunWalkForwardRequiresExplicitIntent\|TestRunIntentIsNotConstructibleByZeroValue\|TestOOSevidenceRunRejectsZeroGap\|TestResearchRunStillRejectsExplicitZeroGap'` **ok** | 否 |
+| 影子口径指纹 | `04dd7c3`（`V-25.P2` 第一段） | `E-V25-2` | `internal/champion -run TestStageGate` **ok** | 否，原就 machine |
+| `E-V44-1` 真栈证据 | `56b69f2` | `E-V44-1` | `-run 'TestV1Elements\|TestProductionStageSource_RealEvidence'` **ok** | 否，原就 machine；**结论是下调不是通过** |
+
+**为什么计数不变**：① 只看 `I-` 落点路径是否存在，这 6 笔新文件（`cmd/analysis/wiring/turnover_ledger.go` 等）**不在任何 `I-` 行的落点列里**，属于既有落点内的接线与证据；② 只看「判据入口在不在」，这 6 条对应的 `E-` 行原本就计在 machine 侧。所以 ① 仍 237/263、② 仍 111/160——**这一小时的产出提高的是判据强度与生产可达性，不是条目数**。
+
+## 统计口径的已知边界（不靠调阈值）
 
 `scan.py` 连跑两次、`scan.json` 逐条比对 **0 条分歧**——数字是确定的，不存在「随机漂 ±1~2」。唯一的不一致是**系统性**的：`E-V35-4` 的命令列带 `TEST_DATABASE_DSN=… go test …` 前缀，脚本取不到包路径，每次都把它判成「空转」；人工核为入口（`pkg/storage/turnover_ledger_test.go`，8 条 `TestTurnoverLedger*`，无 build tag）。
 
