@@ -1119,7 +1119,7 @@ graph LR
 | E-V44-5 | 排期门禁 | I-V44.P6 | A | `reports/v2/E-V44-5/schedule.md` | V1 未冻结即启动 V2 |
 | E-V16-4 | 存量库约束回填 | I-V16.P7 | T | `go test ./internal/schema -run TestGuardedConstraints_RegisterIndexWeightCheck -v`（无库腿：钉建表定义与回填清单两处登记；真库腿 `TestApplyGuardedConstraints_WeightCheckSkipsDirtyData` 钉脏库只 WARN、不加约束） | 约束只在建表生效 / 脏库被强行加约束 |
 | E-V42-6 | 门序身份接线自证 | I-V42.P7 | T | `go test ./pkg/backtest -run TestClipProvenanceRequireComparableIsWiredToRecomputeEntry -v`（只认调用形态、排除定义处、并自证扫描文件数） | 摘掉重算入口校验 / 零文件扫描变绿 |
-| E-V42-7 | 输入新鲜度 as-of | I-V42.P4 | T | `go test ./pkg/risk -run TestTradingAge -count=1`、`-run TestSessionFreshness -count=1`、`-run TestReferenceQuote -count=1` 三条 + `go test ./cmd/analysis/wiring -run TestReferenceQuote -count=1`（参考价端口必须带 as-of；交易时钟只累计交易日交易时段；三个「不可判」哨兵全拒）；破坏验证三刀见 `reports/v2/E-V42-7/mutation.log`。**本条只证新鲜度判据，不证闸门顺序**（门序归 `E-V42-4`/`E-V42-6`，互不背书） | 缺时戳当新鲜 / 陈旧判新鲜 / 非交易时段算错 |
+| E-V42-7 | 输入新鲜度 as-of | I-V42.P4 | T | `go test ./pkg/risk -run TestTradingAge -count=1`、`-run TestSessionFreshness -count=1`、`-run TestReferenceQuote -count=1` 三条 + `go test ./cmd/analysis/wiring -run TestReferenceQuote -count=1`（参考价端口必须带 as-of；**交易龄 ≤ `MaxTradingAge` 且墙钟龄 ≤ `MaxWallAge` 两条上界同时满足才算新鲜** —— 节前收盘价在节后开市必须判陈旧；三个「不可判」哨兵全拒）；破坏验证三刀见 `reports/v2/E-V42-7/mutation.log`。**本条只证新鲜度判据，不证闸门顺序**（门序归 `E-V42-4`/`E-V42-6`，互不背书） | 缺时戳当新鲜 / 陈旧判新鲜 / 非交易时段算错 |
 | E-V44-6 | 适用集与裁决三态 | I-V44.P7 | T | `go test ./pkg/risk -run TestGatePresetGolden -v`（逐门适用集与不适用原因；总体三值由 `TestOrderChainVerdict` 钉） | 未评估渲染成通过 / 空集渲染成正常 |
 
 ### 3.1 类型订正（2026-12-01）与「本该升级成真门禁」的条目
