@@ -1048,7 +1048,7 @@ graph LR
 | E-V26-2 | 小样本标记 | I-V26.P3 | T | `go test ./internal/analysis -run TestSmallSample -v` | 小样本给确定结论 |
 | E-V26-3 | 结论可复核 | I-V26.P5/P6 | R | `reports/v2/E-V26-3/reviewable.md` + 交易清单 + `go test ./internal/analysis -run TestV2Evidence -v`（**门禁未建**：analytics `internal/analysis` 与 `TestV2Evidence` 建成前，本条不得声称通过） | 缺清单 |
 | E-V27-1 | 泄漏测试 | I-V27.P2/P3 | T | `go test ./pkg/backtest/walkforward -run TestPurgeEmbargo -v` + `go test ./pkg/backtest/walkforward -run TestLockedOOS -v` | 泄漏 |
-| E-V27-2 | 逐折记录 | I-V27.P1/P4 | R | `go test ./pkg/backtest/walkforward -run TestBuildWindows -v`（折叠腿：rolling/expanding/不足天数三例）+ 报告 `reports/v2/E-V27-2/folds.md`（缺）+ 逐折记录腿 analytics 无 `TestWFARecord`：**门禁未建**（缺逐折参数/指标/交易/快照/hash 记录，由 I-V27.P4 补）+ `go test ./internal/repoguard -run TestV2Evidence -v`；建成前本条不得声称通过 | 缺参数/快照 |
+| E-V27-2 | 逐折记录 | I-V27.P1/P4 | R | `go test ./pkg/backtest/walkforward -run TestBuildWindows -v`（折叠腿：rolling/expanding/不足天数三例）+ 报告 `reports/v2/E-V27-2/wfa.md`（实测产物名：与 E-V27-3 的汇总报告统一用 `wfa.md`，未单开 `folds.md`；2026-12-01 已收口）+ 逐折记录腿 analytics `TestWFARecord`（逐折参数/指标/交易/快照/hash，由 I-V27.P4 落地）+ `go test ./internal/repoguard -run TestV2Evidence -v`；建成前本条不得声称通过 | 缺参数/快照 |
 | E-V27-3 | 汇总报告 | I-V27.P5/P6 | R | `go test ./internal/repoguard -run TestV2Evidence -v` + 报告 `reports/v2/E-V27-3/wfa.md`（缺）+ analytics 无 `TestWFADiff`（`rolling.go`/`wfa_diff.go` 未建）：**门禁未建**（缺 OOS 分布/CI/参数漂移汇总，由 I-V27.P5/P6 补），建成前本条不得声称通过 | 缺分布/CI |
 | E-V28-1 | 核心契约 | I-V28.P1/P4/P6 | T | `go test ./domain/market -run TestMarketBar -v`（contracts；依据：用例在 `domain/market/marketbar_test.go`，`./domain` 根包零匹配） | 字段可变/缺单位 |
 | E-V28-2 | 动态键 | I-V28.P2/P5 | T | `go test ./domain -run TestFeatureKey -v` | 0 代缺失 |
