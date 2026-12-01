@@ -2,7 +2,7 @@
 status: draft
 type: design
 last-verified: 2026-12-01
-verified-by: 2026-12-01 全量重写：现状列逐条对 12 仓代码取证（go list / git ls-files / git grep），波次改为 DAG，验收绑 155 条 E-Vxx-n；未改业务代码
+verified-by: 2026-12-01 全量重写：现状列逐条对 12 仓代码取证（go list / git ls-files / git grep），波次改为 DAG，验收绑 159 条 E-Vxx-n；未改业务代码
 ---
 
 # Tellurion V2.0 实现设计（I-V01.P1 ~ I-V44.P7）
@@ -209,7 +209,7 @@ graph LR
 ### 0.6 覆盖与计数（自检口径）
 
 - 高层 `V-xx.Pn`：**260** 个（去重）；本文 `I-Vxx.Pn`：**260** 个，一一对应。
-- 高层 `E-Vxx-n`：**155** 个；§3 验收矩阵逐条绑定，缺失 0、多余 0。
+- 高层 `E-Vxx-n`：**159** 个；§3 验收矩阵逐条绑定，缺失 0、多余 0。
 - 每条 `I-` 四要素齐全：仓（落点列前缀）/落点/状态/验收。
 - 校验命令：`python tools/check_design_trace.py`（实现本轮新增，见 §4）。
 
@@ -338,7 +338,7 @@ graph LR
 | I-V08.P1 | 特征与因果标准化 | `regime.go` 用原始价格；标准化散在 `internal/analysisartifact/builder.go:110-134` | 改造 | core:`pkg/risk/regime.go` 特征改由 `pkg/feature` 提供（历史窗拟合） | 未来窗→测试红 | E-V08-1；`go test ./pkg/risk -run TestRegimeFeaturesCausal -v` |
 | I-V08.P2 | 离线估计 | 无 HMM | 新建 | kit:`statistics/process/hmm.go`（Baum-Welch、BIC、多起点） | 不收敛返回错误 | E-V08-1；`go test ./statistics/process -run TestHMMFit -v` |
 | I-V08.P3 | 在线推断 | 无滤波 | 改造 | core:`pkg/risk/regime_filter.go`（新增文件，包已存在） | 概率缺失回退规则基线 | E-V08-1；`go test ./pkg/risk -run TestHMMFilter -v` |
-| I-V08.P4 | 消费 | `pkg/risk/policy.go:106` 快照策略可承载参数包路由；`manager.go` 无 regime 路由 | 改造 | core:`pkg/risk/{policy,manager}.go` 接 regime→参数包 | 路由失败默认防守包 | E-V08-3；`go test ./pkg/risk -run TestRegimeRouting -v` |
+| I-V08.P4 | 消费 | `pkg/risk/policy.go:106` 快照策略可承载参数包路由；`manager.go`/`order_chain.go` 尚无 regime 路由调用 | 改造 | core:`pkg/risk/regime_routing.go`（新增，纯映射；`policy`/`manager`/`order_chain` 接线留后续单） | 不可判**默认拒**；`on_unknown` 显式声明兜底包版本时才用兜底，且结论必须标注 `fallback:on_unknown`（**不内置**默认包） | E-V08-3；`go test ./pkg/risk -run TestRegimeRouting -v` |
 | I-V08.P5 | 验证 | 无 | 新建 | analytics:`internal/analysis/regime_study.go`（稳定性/OOS 增量） | 无增益记录并保留规则 | E-V08-3；报告 `reports/v2/E-V08-3/regime-study.md` + 门禁 |
 | I-V08.P6 | 防过拟合 | 无 | 改造 | kit:`statistics/process/hmm.go`（随 `I-V08.P2` 新建）增滚动重估与稳定性阈值；docs 记重估频率 | 漂移超阈值标不可用 | E-V08-2；`go test ./statistics/process -run TestHMMStability -v` |
 
@@ -736,8 +736,8 @@ graph LR
 | I-V34.P2 | 参与率 | `exec_algo.go` 有截断；`risk` 无预算 | 新建 | core:`pkg/risk/clipper.go` 参与率与成交量上限（同一入口） | 超限拒绝/切分 | E-V34-2；`go test ./pkg/risk -run TestParticipationCap -v` |
 | I-V34.P3 | 同口径 | paper 与回测各算 | 改造 | core:`pkg/trading/paper_session.go` 复用同一 ADT/参与率函数 | 口径分叉→测试红 | E-V34-2；`go test ./pkg/trading -run TestLiquidityParity -v` |
 | I-V34.P4 | 超限拒绝/分批 | `pkg/execalgo` 有 TWAP/VWAP | 复用 | core:`pkg/execalgo` 接裁剪器结论 | 超限强行成交→测试红 | E-V34-2；`go test ./pkg/execalgo -run TestSlicing -v` |
-| I-V34.P5 | 容量报告 | 无 | 新建 | analytics:`internal/analysis/capacity.go`（容量-成本曲线/最大容量/瓶颈） | 缺报告不可晋级 | E-V34-3；报告 `reports/v2/E-V34-3/capacity.md` + 门禁 |
-| I-V34.P6 | 参数治理 | 无 | 改造 | risk:`internal/rule/params.go` + contracts `parameter_bounds` 可选字段 | 未登记参数拒绝 | E-V34-3；`go test ./internal/rule -run TestLiquidityParams -v` |
+| I-V34.P5 | 容量报告 | 已落：`analytics/internal/analysis/capacity.go`（容量 = 净收益过零点）+ ADT 取数口 `core:pkg/risk/liquidity_adt.go`（端口 + 口径校验 + 缺数据不可判）与 `core:pkg/backtest/adt_provider.go`（日线适配） | 已落 | analytics:`internal/analysis/capacity.go`（容量-成本曲线/最大容量/瓶颈） | ADT 不可判定 ⇒ 容量不可判定（不给数）；网格未见顶 ⇒ 不可判定 | E-V34-3；`go test ./internal/analysis -run 'TestCapacityCurve\|TestCapacityEvidence' -v` + `reports/v2/E-V34-3/capacity.md`；取数口腿 `go test ./pkg/risk -run TestLiquidityADTPort -v` |
+| I-V34.P6 | 参数治理 | 部分：core 口径侧已落（`ADTCaliber` 版本/窗口/最少观测/陈旧天数未登记即拒）；risk 词典与 contracts 字段未发版 | 部分 | risk:`internal/rule/params.go` + contracts `parameter_bounds` 可选字段 | 未登记参数拒绝 | E-V34-3 的 risk 腿：`go test ./internal/rule -run TestLiquidityParams -v`（未建，重开条件见落地率 §未建余量） |
 
 **依赖（DAG）**：W2；`I-V33.P1 → I-V34.P2`；`I-V34.P5 → I-V42.P6`（启用条件之一）。
 
@@ -749,7 +749,7 @@ graph LR
 |---|---|---|---|---|---|---|
 | I-V35.P1 | 冷静期 | 无 | 新建 | core:`pkg/risk/cooldown.go`（按标的/策略/全局，窗口与解除显式） | 冷却中订单拒绝 | E-V35-1；`go test ./pkg/risk -run TestCooldown -v` |
 | I-V35.P2 | 冻结范围 | `pkg/risk/manager.go` 无冻结状态 | 改造 | core:`pkg/risk/manager.go` 冻结新开仓/加仓，允许保护性减仓 | 冻结后仍开仓→测试红 | E-V35-1；`go test ./pkg/risk -run TestFreezeScope -v` |
-| I-V35.P3 | 换手预算 | `pkg/risk/turnover_budget.go` 已有预算对象（`NewTurnoverBudget` 拒 `(0,1]` 之外） | 新建 | core:`pkg/risk/turnover_budget.go`（日度分配 + 裁剪器执行） | 超预算拒绝/降级；`nil` 未配置 ⇒ 装配失败（不得当无约束）、显式 `0` ⇒ 非法、未开账 ⇒ 拒绝（不退化成「无预算」） | E-V35-2；`go test ./pkg/risk -run TestTurnoverBudget -v` |
+| I-V35.P3 | 换手预算 | `pkg/risk/turnover_budget.go` 已有预算对象（`NewTurnoverBudget` 拒 `(0,1]` 之外） | 新建 | core:`pkg/risk/turnover_budget.go`（日度分配 + 裁剪器执行）；记账面 `pkg/turnover/ledger.go` + `pkg/storage/turnover_ledger.go`（Migration 079） | 超预算拒绝/降级；`nil` 未配置 ⇒ 装配失败（不得当无约束）、显式 `0` ⇒ 非法、未开账 ⇒ 拒绝（不退化成「无预算」）；重启后已用额度不得归零、跨日按交易日重置、读不到账拒绝 | E-V35-2；`go test ./pkg/risk -run TestTurnoverBudget -v`；E-V35-4 `go test ./pkg/storage -run TestTurnoverLedger -v`（真库 DSN） |
 | I-V35.P4 | 平滑与延后 | `pkg/execalgo/{dispatch,schedule}.go` 存在 | 改造 | core:`pkg/execalgo` 按预算排队，不丢单不超预算 | 静默丢单→测试红 | E-V35-2；`go test ./pkg/execalgo -run TestBudgetScheduling -v` |
 | I-V35.P5 | 回测同规则 | 日频引擎无冷静期 | 改造 | core:`pkg/backtest/engine.go` 走同一 `pkg/risk` 接口 | 回测绕过→对拍失败 | E-V35-3；`go test ./e2e/v2 -run TestCooldownParity -v` |
 | I-V35.P6 | 审计 | risk `internal/event` 可记事件 | 改造 | risk:`internal/event` + core ledger 记冻结/解除/预算 | 无审计拒绝发布 | E-V35-3；`go test ./internal/event -run TestCooldownAudit -v` |
@@ -872,7 +872,7 @@ graph LR
 | I-V43.P2 | V2 门禁 | 被门禁对象（V2 参数包）不存在 | 新建 | strategy:`internal/asset/v2_gate.go`（新增）+ 参数包身份；ADR-045 D8：参数包不进因子账本 | 无参数包→不可判，保持原级 | E-V43-1；`go test ./internal/asset -run TestV2GateUndecidable -v` |
 | I-V43.P3 | V3 门禁 | 无训练链路 | 挂起 | strategy:`internal/asset/v3_gate.go`（重开后） | — | E-V43-1；**未覆盖**（重开条件见 §0.4 表 0-6） |
 | I-V43.P4 | 晋级与回退 | `promotions.go:16` 只记录 | 改造 | strategy:`internal/asset/promotions.go` 增晋级/回退单调性（不跳级、不降级绕过） | 跳级/降级→拒绝 | E-V43-2；`go test ./internal/asset -run TestStagePromotion -v` |
-| I-V43.P5 | 证据账本 | `orch:internal/queue/evidence.go:43/92` + `internal/pgstore/evidence.go` 已有 `run.run_evidence`/`run.evidence_attempts` 写面；core 无账本表、**无读取面**（`internal/champion` 的准入由调用方传证据） | 改造 | orch:`internal/queue/evidence.go` 是唯一写面；core:`internal/champion` 增只读面（**目标态/未建**），按 `present/absent/unavailable` 三态消费 | 证据缺失不可晋级；`unavailable`（读不到）不得当 `absent`（查过没有）也不得当 `present` | E-V43-1；`go test ./internal/queue -run TestStageEvidence -v` |
+| I-V43.P5 | 证据账本 | `orch:internal/queue/evidence.go:43/92` + `internal/pgstore/evidence.go` 已有 `run.run_evidence`/`run.evidence_attempts` 写面；core 无账本表；**读取面 2026-12-01 已建**（`cmd/analysis/champion_stage_source.go` + `champion_evidence.go` 按 `evidence.Pack` 消费三态，`496b102` / contracts `v0.19.0`） | 改造 | orch:`internal/queue/evidence.go` 是唯一写面；core:`internal/champion` 增只读面，按 `present/absent/unavailable` 三态消费 | 证据缺失不可晋级；`unavailable`（读不到）不得当 `absent`（查过没有）也不得当 `present` | E-V43-1；`go test ./internal/queue -run TestStageEvidence -v`；`go test ./cmd/analysis -run TestProductionStageSource_RealEvidenceStopsAtIdentityV1 -v` |
 | I-V43.P6 | 身份冻结 | `champion.go` 有七项；无冻结 | 改造 | core:`internal/champion/champion.go` 冻结并校验复现 | 不能复现→拒绝冻结 | E-V43-3；`go test ./internal/champion -run TestFreezeIdentity -v` |
 
 **依赖（DAG）**：W3 做 P1/P5/P6；W5 做 P2/P4，P3 挂起（列在 W5 但标 ⏸）；`I-V42.P1~P3 → I-V43.P2`；`I-V43.P2 → I-V42.P6`。
@@ -985,7 +985,7 @@ graph LR
 | E-V07-3 | 风控集成（挂起） | I-V07.P5 | — | 未覆盖 | — |
 | E-V08-1 | 滤波复现 | I-V08.P1/P2/P3 | T | core `pkg/risk` 无 `TestRegimeFeaturesCausal`（`TestRegimeIsInvariantToUniformPriceScaling` 只测尺度不变），kit 无 HMM 拟合/滤波实现；缺「特征只用历史窗、两次滤波逐位一致」断言，由 I-V08.P1/P3 补：**门禁未建**，建成前本条不得声称通过 | 两次滤波不一致 |
 | E-V08-2 | 稳定性 | I-V08.P6 | T | `kit: go test ./statistics/process -run 'TestHMMStability$' -count=1` + 报告 `reports/v2/E-V08-2/stability.md` + 破坏验证：均值漂移阈值放大 1000 倍 ⇒ `hmm_test.go:468`「均值整体平移后应判不可用」红（证据 `reports/v2/E-V08-2/mutation-kit.log`，基线 EXIT=0 / 改坏 EXIT=1 / 逐字节还原） | 漂移超阈未标不可用 |
-| E-V08-3 | OOS 增益或回退记录 | I-V08.P4/P5 | R | **未建（实现缺，不是门禁缺）**：analytics 腿已建（`analytics: go test ./internal/analysis -run TestRegimeStudyEvidence -count=1`，报告 `reports/v2/E-V08-3/regime-study.md` 逐字节比对，adopted/keep_rules 两态）；但本条绑定的 core 腿 `I-V08.P4`（regime→参数包路由）在 `pkg/risk` **没有实现**——没有路由代码，也就没有 `TestRegimeRouting`，「路由失败默认防守包」无处验证。重开条件：`I-V08.P4` 落码并补 `core: go test ./pkg/risk -run TestRegimeRouting` 后，本条改绑双腿 | 无增益记录/未回退 |
+| E-V08-3 | OOS 增益或回退记录 | I-V08.P4/P5 | T | 双腿已建：analytics `go test ./internal/analysis -run TestRegimeStudyEvidence -count=1`（报告 `reports/v2/E-V08-3/regime-study.md` 逐字节比对，adopted/keep_rules 两态）；core `go test ./pkg/risk -run TestRegimeRouting -count=1`（8 组子用例：命中/不可判默认拒/映射缺项/版本·状态错配/兜底必须标注/装配期歧义/`on_unknown` 解析/只读快照）。破坏验证在独立 worktree（@ `16f7cbf`，基线 EXIT=0）逐条做并还原：① 未声明兜底却回落默认包 ⇒ 红；② 映射缺项静默 ⇒ 红；③ 版本/状态错配放行 ⇒ 红；④ 兜底不标注（冒充判定）⇒ 红；⑤ 装配期不核「兜底包是否在表里」⇒ 红。**接线未做**：`Route` 今天没有生产调用方（`policy`/`manager`/`order_chain` 接 regime→参数包留后续单），本条证的是路由本体，不证订单链已用上 | 无增益记录/未回退 |
 | E-V09-1 | 非法语法拒绝 | I-V09.P1/P2/P6 | T | `go test ./pkg/expression -run TestRejectNonTuring -v` | 非法语法通过 |
 | E-V09-2 | 差分测试 | I-V09.P3/P5 | T | `go test ./pkg/expression -run TestDualEngineEquivalence -v` | 超容差 |
 | E-V09-3 | 配额测试 | I-V09.P4 | T | `go test ./pkg/expression -run TestLimits -v` | 超限未拒绝 |
@@ -1077,10 +1077,11 @@ graph LR
 | E-V33-5 | 部署顺序 | I-V33.P6 | R | `reports/v2/E-V33-5/rollout.md` + `go test ./internal/repoguard -run TestV2Evidence -v`（risk） | 先写后读 |
 | E-V34-1 | ADT 口径 | I-V34.P1 | T | `go test ./pkg/backtest -run TestADT -v` | 口径不一致 |
 | E-V34-2 | 事前/回测一致 | I-V34.P2/P3/P4 | T | `go test ./pkg/risk -run TestParticipationCap -v` | 两处不同 |
-| E-V34-3 | 容量报告 | I-V34.P5/P6 | R | **未建（实现缺）**：analytics 无 `internal/analysis/capacity.go`（容量-成本曲线/最大容量/瓶颈全未写），`reports/v2/E-V34-3/capacity.md` 不存在；risk `internal/rule` 无 `TestLiquidityParams`，`pkg/risk/TestParticipationCap` 只测单次截断，不是容量曲线。重开条件：`I-V34.P5` 落码（含容量曲线用例）+ `I-V34.P6` 参数治理用例，再按「报告 + 门禁」重绑 | 缺容量曲线 |
+| E-V34-3 | 容量报告 | I-V34.P5/P6 | R | analytics `internal/analysis/capacity.go`（容量 = 净收益由正转负的过零点，区间内二分；网格未见顶 / ADT 不可判定两种出口均报不可判定）+ `reports/v2/E-V34-3/capacity.md` + metrics + 门禁；ADT 取数口在 core（`pkg/risk/liquidity_adt.go` 端口与口径校验、`pkg/backtest/adt_provider.go` 日线适配）。**边界**：`TestParticipationCap`（E-V34-2）只钉单笔截断，不顶替容量结论；`I-V34.P6` 的 risk 词典 / contracts 字段腿未发版 | 缺容量曲线（已补） |
 | E-V35-1 | 冷静期状态机 | I-V35.P1/P2 | T | `go test ./pkg/risk -run TestCooldown -v` | 冷却中开仓 |
 | E-V35-2 | 预算计量 | I-V35.P3/P4 | T | `go test ./pkg/risk -run TestTurnoverBudget -v` | 超预算 |
 | E-V35-3 | 回测/实盘一致 | I-V35.P5/P6 | X | `go test ./e2e/v2 -run TestCooldownParity -count=1`（回测与实盘同一冷静期对拍）；证据 `reports/v2/E-V35-3/{parity.md,mutation.log}`。**2026-12-01 订正**：原写「门禁未建」已过期 | 回测绕过 |
+| E-V35-4 | 换手日账面 | I-V35.P3 | T | core: `TEST_DATABASE_DSN=… go test ./pkg/storage -run TestTurnoverLedger -count=1` + `go test ./pkg/turnover -count=1` + `go test ./internal/repoguard -run TestV2Evidence -v`；破坏验证见 `reports/v2/E-V35-4/mutation.log` | 重启归零/跨日不重置/读不到当 0 |
 | E-V36-1 | 注入测试 | I-V36.P2/P3 | T | `go test ./pkg/risk -run TestBreakerTakeover -v`（依据：`pkg/risk/breaker_takeover_test.go` 断言接管后禁开仓/加仓、允许减仓/平仓；contracts `risk` 无 `TestCircuitParams`，阈值承载见 `TestParameterBounds`） | 接管后加仓 |
 | E-V36-2 | ACK 链路 | I-V36.P5 | T | core `pkg/ledger` 无 `TestAckChain`（broker `ackstore` 的 `TestMemoryAckStore*` 只测存储原子性）；缺「无 ACK 不得视为成交」断言，由 I-V36.P5 补：**门禁未建**，建成前本条不得声称通过 | 无 ACK 视为成交 |
 | E-V36-3 | 恢复审计 | I-V36.P4/P6 | X | `go test ./e2e/v2 -run TestCircuitBreakerRecovery -v`（真实存在，已实跑 PASS）；动作级 `pkg/trading` 减仓/撤单/禁开仓**无用例**：**门禁未建**（由 I-V36.P4 补），建成前本条不得声称通过 | 无恢复证据解除 |
@@ -1108,7 +1109,7 @@ graph LR
 | E-V42-3 | 回退演练 | I-V42.P5 | R | `reports/v2/E-V42-3/fallback.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 无法回退规则基线 |
 | E-V42-4 | OOS 增益 | I-V42.P3/P4 | T | `core: go test ./pkg/router -run TestEnablementRejectsNoGain -count=1`（门禁判定：无增益必须拒绝启用）+ `go test ./pkg/router -run 'TestBlendOOS' -count=1`（组前缀，实跑命中 `TestBlendOOSGain` / `WeightsIgnoreEvalRows` / `RejectsOverlap` / `NoGainRejected` / `RejectsBadSeries` / `ExplainRendering` 六条；**`TestBlendOOS` 不是函数名**）+ `reports/v2/E-V42-4/{blend-oos.md,mutation.log}`；破坏验证 M4：`gainOK := true`（门禁不看增益）⇒ `TestEnablementRejectsNoGain` / `TestEnablementComputedIsNotActive` 红，还原后 `ok`、exit 0。**类型订正（2026-12-01，第二次）**：原写不存在的 `TestBlendOOS`，按 `go test -list` 实名列对齐 §1/§3/测试后改 `[T]` | 无增益仍启用 |
 | E-V42-5 | 生产端清单 | I-V42.P1 | A | `reports/v2/E-V42-5/production-models.md` | 载体/版本缺失 |
-| E-V43-1 | 各级门禁报告 | I-V43.P1/P2/P3/P5 | R | **未建**：`reports/v2/E-V43-1/UNCOVERED.md` 已判不可判定（`shadow_comparison` 无落库/读面、`oos_conclusion` 不落库、`v1_elements` 只有 `E-V44-1` 两腿）；core `internal/champion/TestV1Gate` 只是 P1 腿，不能顶替本条。重开条件见该文件四条（裁决证据读取面 + 两类证据落库读面 + 五要素机器可读 + `I-V43.P2` 口径随 `I-V42.P1~P3` 落地） | 越级 |
+| E-V43-1 | 各级门禁报告 | I-V43.P1/P2/P3/P5 | R | **部分可判（2026-12-01，B4 落地）**：core 侧证据读面已建成（`496b102`，contracts `v0.19.0`），真判据 `go test ./cmd/analysis -run TestProductionStageSource_RealEvidenceStopsAtIdentityV1 -v` 今天 PASS——真实包形状下 `missing` 里**不再出现 shadow / oos**，只剩 `strategy_identity` + 4 条 `reproducibility.*` + 5 条 `v1_elements.*`，且 `allowed=false` 如实。**这只钉「证据面不再挡路」，不等于「已经能晋级」**：放行仍被 identity / v1 挡住（用例里有专门断言，不许为了本条放松它们）。**仍缺破坏验证留痕**：`reports/v2/E-V43-1/mutation.log` 还是调查期的「未执行」空账，没有「改坏 exit=1 → 还原 exit=0」记录，故保持 `[R]` 报红 | 越级 |
 | E-V43-2 | 回退演练 | I-V43.P4 | T | strategy `internal/asset` 无 `TestStagePromotion`（`TestMemoryPromotionLog_*`/`TestPG_RecordPromotionIsAppendOnly` 只测记录）；缺「回退演练不跳级/不绕过」断言，由 I-V43.P4 补：**门禁未建**，建成前本条不得声称通过 | 跳级/绕过 |
 | E-V43-3 | 身份复现 | I-V43.P6 | T | core `internal/champion` 无 `TestFreezeIdentity`（`TestV1ChampionIdentityStable` 只是占位身份的可复算机制，用例自述「不宣告 V1 已冻结」）：**门禁未建**（缺真实 champion 身份复现，由 I-V43.P6 补），建成前本条不得声称通过 | 不可复现 |
 | E-V44-1 | 五要素逐项 | I-V44.P1~P4 | R | `reports/v2/E-V44-1/`（湖/宽表/引擎/防火墙四项证据）+ `go test ./internal/repoguard -run TestV2Evidence -v` | 任一要素缺证据 |
@@ -1126,13 +1127,13 @@ graph LR
 
 - `E-V05-3` → **已改 `[T]`**：差的只是 §1 绑定行没写命令；补 `go test ./internal/catalog -run TestCostLedger -count=1` 后三条齐（命令实跑 `ok`、`mutation.log` 两刀 exit 1→0、§1 已含该名）。
 - `E-V42-4` → **已改 `[T]`**：问题在**命名**不在判据——`-run 'TestBlendOOS'` 是组前缀，`go test -list '.*'` 列出的真实用例里没有 `TestBlendOOS` 这个函数（实为 `TestBlendOOSGain` 等 6 条），而门禁本身由 `TestEnablementRejectsNoGain` 钉。按实名把 §1 / §3 / 测试三方对齐后三条齐（两条命令实跑 `ok`、`mutation.log` M4 exit 1→0）。**没有为此新写测试函数。**
-- `E-V43-1` → **保持 `[R]`**：它在等 core 侧把结论字段接进闸门（另一路的 B4），落地前没有真判据可挂。
+- `E-V43-1` → **仍保持 `[R]`**：B4 已落地（`496b102`，contracts `v0.19.0`），① 命令实跑 PASS、③ 测试名已补进 §1 `I-V43.P5`，但 **② 破坏验证留痕缺失**——`reports/v2/E-V43-1/mutation.log` 仍是调查期「未执行」空账。三条不齐，不改类型。
 
 **降级 ≠ 不需要门禁。** 下面这些条目的语义强度本该由真门禁兜住，现在只有测试或报告：
 
 | E- | 判据 | 为什么该有真门禁 | 现状 |
 |---|---|---|---|
-| E-V43-1 | 晋级各级门禁报告 | 跨仓晋级闸，报告面缺读面即不可判；结论字段未接入前挂任何测试都是假绿 | 保持 `[R]` 报红，等 core 侧 B4 把结论字段接进闸门；重开条件见 `reports/v2/E-V43-1/UNCOVERED.md` |
+| E-V43-1 | 晋级各级门禁报告 | 跨仓晋级闸，报告面缺读面即不可判 | B4 已落地（`496b102`）：① 实跑 PASS、③ 测试名已进 §1 `I-V43.P5`；**② 仍缺**——`mutation.log` 还是「未执行」空账。故保持 `[R]` 报红，等补两刀：让 `unavailable` 降成 `absent` ⇒ 红、让缺席证据放行 ⇒ 红 |
 
 > 首轮本表还列过 `E-V42-4` / `E-V05-3` 两条「本该升级成真门禁」。第二轮按实名（`go test -list`）与命令对齐后，二者已是可跑判据并改标 `[T]`，故从本表移出；这条记录保留，避免以后误以为它们一直没问题。
 

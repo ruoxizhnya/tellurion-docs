@@ -20,13 +20,13 @@
 |---|---|---|
 | `I-` 点位 | 263 | — |
 | ① 落点代码存在 | 237 | **90.1%** |
-| ② 判据入口在位 | 106 / 158 | **67.1%** |
-| ② 判据空转 / 未建 | 3 | 1.9% |
+| ② 判据入口在位 | 108 / 158 | **68.4%** |
+| ② 判据空转 / 未建 | 1 | 0.6% |
 | ② 产物型判据已核（第四轮，原记「需人工核定」） | 19 | 12.0% |
 | ② 需人工核定（第四轮后余量） | 30 | 19.0% |
 | ③ 端到端 | 无法统计 | 需人工核定 |
 
-一句话：**零件面约九成；判据面可机器复核 106/158（67.1%），另有 19 条产物型判据经仓内留痕判掉（12.0%）；端到端今天仍没有可用的统计口径**——「做到百分之多少」只能按第一档回答；第二档要打折，第三档不能算。
+一句话：**零件面约九成；判据面可机器复核 108/158（68.4%），另有 19 条产物型判据经仓内留痕判掉（12.0%）；端到端今天仍没有可用的统计口径**——「做到百分之多少」只能按第一档回答；第二档要打折，第三档不能算。
 
 ## 分组表
 
@@ -39,7 +39,7 @@
 | V-05 | 6 | 6 | 3/3 | 0 | 0 | 需人工核定 | 入口齐；端到端无记录 |
 | V-06 | 5 | 5 | 1/3 | 0 | 1 | 需人工核定 | 1 条仍人工核（E-V06-3 门禁未建） |
 | V-07 | 5 | 2 | 0/3 | 0 | 3 | 需人工核定 | 5 点全挂起（Hawkes 未立项），3 点无落点 |
-| V-08 | 6 | 6 | 1/3 | 1 | 1 | 需人工核定 | 1 条实现缺：`I-V08.P4` 的 regime→参数包路由 `pkg/risk` 未写（E-V08-3） |
+| V-08 | 6 | 6 | 2/3 | 0 | 1 | 需人工核定 | core 腿已补齐（`pkg/risk/regime_routing.go` + `TestRegimeRouting`）；1 条判据只能人工核 |
 | V-09 | 6 | 6 | 4/4 | 0 | 0 | 需人工核定 | 入口齐；端到端无记录 |
 | V-10 | 5 | 4 | 1/3 | 0 | 2 | 需人工核定 | 1 点无落点；2 条判据只能人工核 |
 | V-11 | 6 | 6 | 3/4 | 0 | 1 | 需人工核定 | 1 条判据只能人工核 |
@@ -65,7 +65,7 @@
 | V-31 | 6 | 6 | 1/4 | 0 | 0 | 需人工核定 | 入口齐（E-V31-2/3/4 第四轮已判）；端到端无记录 |
 | V-32 | 6 | 6 | 3/4 | 0 | 0 | 需人工核定 | 入口齐（E-V32-3 第四轮已判）；端到端无记录 |
 | V-33 | 6 | 4 | 5/5 | 0 | 0 | 需人工核定 | 2 点无落点（`Clip` 唯一入口待接线） |
-| V-34 | 6 | 5 | 2/3 | 1 | 0 | 需人工核定 | 1 点无落点；E-V34-3 实现缺（analytics 无 `capacity.go`） |
+| V-34 | 6 | 5 | 3/3 | 0 | 0 | 需人工核定 | 1 点无落点（`I-V34.P6` 的 risk 词典 / contracts 字段腿未发版）；E-V34-3 已改绑真判据（取数口 + 容量曲线） |
 | V-35 | 6 | 6 | 2/3 | 0 | 0 | 需人工核定 | 入口齐（E-V35-3 第四轮已判）；端到端无记录 |
 | V-36 | 6 | 5 | 2/4 | 0 | 2 | 需人工核定 | 1 点无落点 |
 | V-37 | 6 | 6 | 3/3 | 0 | 0 | 需人工核定 | 入口齐；端到端无记录 |
@@ -79,7 +79,7 @@
 
 ## 14 条「空转」的逐条判定（2026-12-01 复核，实测）
 
-第一轮把 14 条一律记作「门禁未建」，是照抄矩阵行的过期标注。本轮按「`-list` 确认用例存在 → 实跑确认在断言 → 把被测实现改坏确认会红 → 逐字节还原复绿」重判，结论是 **11 条真判据 + 3 条未建**。
+第一轮把 14 条一律记作「门禁未建」，是照抄矩阵行的过期标注。本轮按「`-list` 确认用例存在 → 实跑确认在断言 → 把被测实现改坏确认会红 → 逐字节还原复绿」重判，结论是 **12 条真判据 + 2 条未建**（E-V34-3 于 2026-12-01 第二轮补实现后转真判据）。
 
 复现方式：改坏一律在 `git worktree add <tmp> HEAD` 的独立副本里做（共享工作树只留终态）；每次「改坏 exit=1 → 还原 exit=0」两段都留了输出。
 
@@ -88,23 +88,25 @@
 | E-V05-2 | 真判据 | `analytics: go test ./internal/analysis -run 'TestContribution\|TestV2Evidence' -count=1` | 「正贡献」判定放宽容差 ⇒ `contribution_test.go:86`（噪声增强 verdict=contributes） |
 | E-V05-3 | 真判据 | `data: go test ./internal/catalog -run TestCostLedger -count=1` | `Check` 放行超预算 ⇒ `cost_test.go:52` |
 | E-V08-2 | 真判据 | `kit: go test ./statistics/process -run 'TestHMMStability$' -count=1` | 漂移阈值放大 1000 倍 ⇒ `hmm_test.go:468`（均值平移仍判可用） |
-| E-V08-3 | **未建（实现缺）** | analytics 腿真跑：`-run TestRegimeStudyEvidence`；core 腿**不存在** | 缺 `pkg/risk` 的 regime→参数包路由代码本身，`TestRegimeRouting` 无处存在；「路由失败默认防守包」无法验证 |
+| E-V08-3 | 真判据（双腿） | analytics `-run TestRegimeStudyEvidence`；core `go test ./pkg/risk -run TestRegimeRouting -count=1` | 未声明兜底却回落默认包 / 映射缺项静默 / 版本·状态错配放行 / 兜底不标注为兜底 / 装配期不核兜底包存在 ⇒ 五条各自红（独立 worktree @ `16f7cbf`） |
 | E-V14-1 | 真判据 | `analytics: go test ./internal/analysis/stress -run 'TestStylizedFacts\|TestBootstrap\|TestGARCH\|TestRegimeConditional\|TestScenarios'` | `Adopted` 恒真 ⇒ `facts_test.go:128`（iid 正态被采用） |
 | E-V14-2 | 真判据 | `analytics: go test ./internal/analysis/stress -run 'TestSurvivalEvidence\|TestBootstrap'` | 放宽生存判定式 ⇒ `bootstrap_test.go:190`（手算 3684 / 评估器 5000） |
 | E-V24-1 | 真判据 | `analytics: go test ./internal/analysis -run 'TestPlateauNeighborhood\|TestPlateauGrid'` | `StdDev` 放大 2 倍 ⇒ `plateau_neighborhood_test.go:53`（0.5981 vs 0.2991） |
 | E-V24-4 | 真判据 | `analytics: go test ./internal/analysis -run TestPlateauOOS` | `Pass` 恒真 ⇒ `plateau_oos_test.go:48`（corr=−1 却通过） |
 | E-V26-3 | 真判据 | `analytics: go test ./internal/analysis -run TestSliceReport` | 去掉「缺交易清单必须拒绝」⇒ `slices_report_test.go:60` |
-| E-V34-3 | **未建（实现缺）** | 无 `capacity.go`、无 `reports/v2/E-V34-3/`、无 `TestLiquidityParams` | 容量曲线、最大容量、瓶颈、参数治理都还没写；`TestParticipationCap` 只测单次截断，不能顶替 |
+| E-V34-3 | **真判据**（2026-12-01 第二轮补实现） | `analytics: go test ./internal/analysis -run 'TestCapacityCurve\|TestCapacityEvidence'` + `reports/v2/E-V34-3/capacity.md` + 门禁；取数口腿 `core: go test ./pkg/risk -run TestLiquidityADTPort` 与 `core: go test ./pkg/backtest -run TestADTProvider` | ① 网格未见顶却给容量 ⇒ `capacity_test.go:161`（AUM=5e8）；② 把参与率截断当容量 ⇒ `capacity_test.go:77`（1e8 vs 闭式解 1.469e8）与 `:110`（价差 15bps 容量不降）；③ 取数口把缺读数当 0 ⇒ `liquidity_adt_test.go:64`（Known=true 且 ADT=0） |
 | E-V37-2 | 真判据 | `analytics: go test ./internal/analysis -run 'TestTCAAggregation\|TestTCAMonthly'` | 分组 `Known` 恒真 ⇒ `tca_aggregate_test.go:69`（lunch 1 笔却下结论） |
 | E-V37-3 | 真判据 | `analytics: go test ./internal/analysis -run TestTCAImprovement` | improved 阈值改到 −1e9 ⇒ `tca_improvement_test.go:58` |
 | E-V42-4 | 真判据 | `core: go test ./pkg/router -run 'TestBlendOOS'` | `Gain` 改成 blend−blend ⇒ `oos_test.go:67`（`ErrNoOOSGain`） |
 | E-V43-1 | **未建** | `reports/v2/E-V43-1/UNCOVERED.md` 已判不可判定 | `shadow_comparison` 无落库/读面、`oos_conclusion` 不落库；`TestV1Gate` 只是 P1 腿 |
 
-三条未建的缺口与重开条件：
+两条未建的缺口与重开条件：
 
 - `E-V08-3`：**实现缺**，不是判据缺。重开条件 = `I-V08.P4` 在 `pkg/risk` 落码并补 `TestRegimeRouting`，本条改绑双腿。
-- `E-V34-3`：**实现缺**。重开条件 = `I-V34.P5` 落码（容量曲线用例）+ `I-V34.P6` 参数治理用例，再按「报告 + 门禁」重绑。
 - `E-V43-1`：已有判定，重开条件按 `UNCOVERED.md` 四条执行，不在此重复。
+
+`E-V34-3` 的余量（已转真判据，但有一点仍未落）：`I-V34.P6` 的 **risk `internal/rule` 流动性参数字典 + contracts `parameter_bounds` 可选字段** 未发版；
+本轮落的是 core 侧口径治理（`ADTCaliber` 的版本/窗口/最少观测/陈旧天数未登记即拒）与容量曲线判据。重开条件 = contracts 发版加字段 + risk 补 `TestLiquidityParams`，再把本条绑成双腿。
 
 ## 第四轮：下推 11 仓时判掉的 19 条（原「需人工核定」）
 
@@ -144,7 +146,8 @@
 
 | 形态 | E- | 为什么判不了 |
 |---|---|---|
-| 产物型但产物不在仓 | E-V42-5、E-V43-1、E-V44-3、E-V44-5 | `E-V42-5` 目录只有 gate-order 的 `mutation.log`，设计要的 `production-models.md` 不在；`E-V44-5` 的 `schedule.md` 缺；`E-V43-1` 只有调查件，`UNCOVERED.md` 自述「不代表任一腿已验收」 |
+| 产物型但产物不在仓 | E-V42-5、E-V44-3、E-V44-5 | `E-V42-5` 目录只有 gate-order 的 `mutation.log`，设计要的 `production-models.md` 不在；`E-V44-5` 的 `schedule.md` 缺；`E-V44-3` 的冻结清单未落 |
+| 有真判据但缺破坏验证留痕 | E-V43-1 | B4 落地后 ①③ 已齐（`TestProductionStageSource_RealEvidenceStopsAtIdentityV1` 实跑 PASS、名字已进 §1 `I-V43.P5`），但 `mutation.log` 仍是调查期「未执行」空账，② 不满足 |
 | 主体在他仓、那条腿未建 | E-V03-1、E-V36-2、E-V36-4、E-V40-2、E-V40-3 | `E-V03-1` 正式判据在 strategy（本仓只交 core 切片）；`E-V36-2` 的账本腿 `TestAckChain` 未建，broker 自述「整体仍未通过」；`E-V36-4` 的 `TestSingleEquitySource` 未建；`E-V40-2` 缺 analytics `SkillReport` 腿；`E-V40-3` 缺 orch 宿主腿 |
 | 明写「未覆盖」的挂起点 | E-V07-1、E-V07-2、E-V07-3、E-V15-1、E-V15-2、E-V15-3 | Hawkes / TSFM 未立项，判据无处可挂；这是「未覆盖」，不是「待判」 |
 | 门禁未建 | E-V06-3、E-V08-1、E-V10-3、E-V11-2、E-V13-2、E-V13-3、E-V13-4、E-V18-1、E-V18-3、E-V19-4、E-V30-1、E-V30-2、E-V39-3、E-V43-2、E-V43-3 | 矩阵行自述缺断言 / 缺包；建成前不得声称通过。`E-V39-3` 的 `AGENT-V2-W5-MCP-SANDBOX-NETWORK-DECLARATION` 仍 ⏸；`E-V43-2` / `E-V43-3` 连产物目录都没有 |
@@ -196,6 +199,6 @@
 | E-V37-3 | `[R]`→`[T]` | 实跑 `ok`；`mutation.log` exit 0/1；§1 `I-V37.P5` |
 | E-V42-4 | 首轮留红 → 第二轮 `[R]`→`[T]` | 是**命名对不上**而非判据缺失：`-run 'TestBlendOOS'` 是组前缀，`go test -list '.*'` 的实名 6 条里没有该函数；门禁本身由 `TestEnablementRejectsNoGain` 钉。按实名把 §1 / §3 / 测试三方对齐后三条齐（两条命令实跑 `ok`、`mutation.log` M4 exit 1→0）。**没有新写测试函数** |
 | E-V05-3 | 首轮留红 → 第二轮 `[R]`→`[T]` | 差的只是 §1 绑定行没写命令；补 `go test ./internal/catalog -run TestCostLedger -count=1` 后三条齐（实跑 `ok`、`mutation.log` 两刀 exit 1→0） |
-| E-V43-1 | **保持 `[R]` 报红** | 等 core 侧 B4 把结论字段接进闸门；落地前挂任何测试都是假绿。重开条件见 `reports/v2/E-V43-1/UNCOVERED.md` |
+| E-V43-1 | **仍 `[R]` 报红**（B4 落地后重判一次） | ① 实跑 `go test ./cmd/analysis -run TestProductionStageSource_RealEvidenceStopsAtIdentityV1` = PASS；③ 测试名已补进 §1 `I-V43.P5`；**② 缺**——`reports/v2/E-V43-1/mutation.log` 仍是调查期「未执行」空账，没有「改坏 exit=1 → 还原 exit=0」。缺一条不改 |
 
-`E-V43-1` 要转绿只有一条路：core B4 落地后给它挂真判据。**不许为了让最后一项变绿去放宽脚本。**
+`E-V43-1` 要转绿只剩一件事：补两刀破坏验证（让 `unavailable` 降成 `absent` ⇒ 红；让缺席证据放行 ⇒ 红）并写进 `mutation.log`。**不许为了让最后一项变绿去放宽脚本。**
