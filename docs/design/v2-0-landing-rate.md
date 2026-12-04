@@ -150,7 +150,10 @@
 | 有真判据但缺破坏验证留痕 | E-V43-1 | B4 落地后 ①③ 已齐（`TestProductionStageSource_RealEvidenceStopsAtIdentityV1` 实跑 PASS、名字已进 §1 `I-V43.P5`），但 `mutation.log` 仍是调查期「未执行」空账，② 不满足 |
 | 主体在他仓、那条腿未建 | E-V03-1、E-V36-2、E-V36-4、E-V40-2、E-V40-3 | `E-V03-1` 正式判据在 strategy（本仓只交 core 切片）；`E-V36-2` 的账本腿 `TestAckChain` 未建，broker 自述「整体仍未通过」；`E-V36-4` 的 `TestSingleEquitySource` 未建；`E-V40-2` 缺 analytics `SkillReport` 腿；`E-V40-3` 缺 orch 宿主腿 |
 | 明写「未覆盖」的挂起点 | E-V07-1、E-V07-2、E-V07-3、E-V15-1、E-V15-2、E-V15-3 | Hawkes / TSFM 未立项，判据无处可挂；这是「未覆盖」，不是「待判」 |
-| 门禁未建 | E-V06-3、E-V08-1、E-V10-3、E-V11-2、E-V13-2、E-V13-3、E-V13-4、E-V18-1、E-V18-3、E-V19-4、E-V30-1、E-V30-2、E-V39-3、E-V43-2、E-V43-3 | 矩阵行自述缺断言 / 缺包；建成前不得声称通过。`E-V39-3` 的 `AGENT-V2-W5-MCP-SANDBOX-NETWORK-DECLARATION` 仍 ⏸；`E-V43-2` / `E-V43-3` 连产物目录都没有 |
+| 门禁未建 | E-V06-3、E-V08-1、E-V10-3、E-V11-2、E-V13-2、E-V13-3、E-V13-4、E-V18-1、E-V18-3、E-V19-4、E-V30-1、E-V30-2、E-V43-2、E-V43-3 | 矩阵行自述缺断言 / 缺包；建成前不得声称通过。`E-V43-2` / `E-V43-3` 连产物目录都没有 |
+
+> **本类条目 15 → 14（2026-12-04）**：`E-V39-3` 已由「门禁未建」转为真判据（kit `bfeb944`：`SandboxCapabilities` 机器可读声明 + `TestCapabilityDeclared` 逐平台字面值 + `TestCapabilityDeclarationMatchesRuntime` 声明↔运行时一致；`reports/v2/E-V39-3/{report.md,mutation.log}` 两刀 exit 0→1→0，应发 `v0.8.0`）。实现设计 §3 该行已同步改写，标注期内「不得声称通过」的限制随之解除；本条其余 14 条不变。
+> **计数待重扫**：`E-V39-3` 入位会让「②判据入口在位」「②需人工核定（余量）」两档分子/分母变化，但本表头（110/159、30 条等）**不手改**，一律**待重扫刷新**（脚本重跑后按口径回填）。
 
 ## 下推 11 仓时发现的漂移（2026-12-01，只登记，未改代码）
 
@@ -159,15 +162,19 @@
 | D-1 | **目标有、实现设计无落点** | ui 仓在 263 条 `I-` / 158 条 `E-` 里**一条落点都没有**，而目标正文 §4 要求它展示证据 / 未评估 / 环境失败 / 对照回退 | 对实现设计 §1/§3 全表按 `ui:` 前缀 grep 零命中；已写进 `tellurion-ui:docs/ARCHITECTURE.md` §9，补点归 docs 仓 |
 | D-2 | 设计 §3「现状」列过期 19 条 | 上节 19 条 `E-` 的命令列原写「门禁未建，建成前本条不得声称通过」，而 owner 仓早已建成并留改坏即红记录 | **已订正**：19 条 §3 行改为真实命令 + 证据路径，逐条标「2026-12-01 订正」；类型 `[R]`→`[T]` 共 6 条（`E-V08-2` / `E-V24-4` / `E-V26-3` / `E-V37-3`，以及第二轮按实名对齐后收口的 `E-V05-3` / `E-V42-4`；三条核实见实现设计 §3.1） |
 | D-3 | 仓内文档自述现状过期 | core `docs/ARCHITECTURE.md` §10 原文写「`pkg/risk/interfaces.go:95` 仍是 panic stub 且零调用者；`DataVersion` 仍为空串」，实际 `CheckOrder` 已落 `pkg/risk/checkorder.go` 且已接线 | **本轮已订正该句**（core `8429207`）；仍为 stub 的是 `CalculatePosition` / `DetectRegime` / `CheckStopLoss` |
-| D-4 | 仓内文档自相矛盾（**跨仓待核项 TC-01**，见下节） | broker `docs/ARCHITECTURE.md` §10 两条都写「2026-12-01 施工完成 … pin 升 `tellurion-contracts`」，版本分别是 `v0.17.0` 与 `v0.12.0`，方向相反 | **docs 仓不裁决**，已转 TC-01 交 broker 自核 |
+| D-4 | 仓内文档自相矛盾（**跨仓待核项 TC-01**，见下节） | broker `docs/ARCHITECTURE.md` §10 两条都写「2026-12-01 施工完成 … pin 升 `tellurion-contracts`」，版本分别是 `v0.17.0` 与 `v0.12.0`，方向相反 | **已关闭**（broker `0ad7371`，见下节 TC-01 关闭记录）：两条现按先后排序（`v0.11.0 → v0.12.0` 引入 ArrivalPrice，随后升至 `v0.17.0`），与 `go.mod` 实测 pin `v0.17.0` 一致 |
 | D-5 | 目标 §4 与实现设计的边界不一致 | 目标 §4 写「`kit` 无 v2.0 目标增量」，实现设计把 GBM/OU 与 HMM 估计器腿落在 kit | kit 文档已按「以实现设计为准」注明订正；两处正文仍不一致，待 docs 仓统一口径 |
 | D-6 | 追踪质量（第二轮已记，仍在） | `E-V06-2` / `E-V09-4` 的「绑定 I-」列写整版 `I-V06` / `I-V09`，不是具体点位 | `v2-0-implementation-design.md` §3 |
 
 ## 跨仓待核项（docs 仓只登记，不裁决）
 
-| 编号 | 待核什么 | owner | 关闭条件 |
+当前**无开放项**。
+
+### 已关闭
+
+| 编号 | 待核什么 | owner | 关闭证据 |
 |---|---|---|---|
-| TC-01 | broker `docs/ARCHITECTURE.md` §10 两条「pin 升 `tellurion-contracts`」方向相反（同日，一条 `v0.17.0`、一条 `v0.12.0`） | `tellurion-broker` | 核 `go.mod` 的实际 pin 与两条提交的先后，订正较旧那条的日期或版本号；关闭时两条陈述的版本单调不减且与 `go.mod` 一致 |
+| TC-01 | broker `docs/ARCHITECTURE.md` §10 两条「pin 升 `tellurion-contracts`」方向相反（同日，一条 `v0.17.0`、一条 `v0.12.0`）。原关闭条件：核 `go.mod` 实际 pin 与两条提交先后，订正较旧那条；关闭时两条陈述版本单调不减且与 `go.mod` 一致 | `tellurion-broker` | **已关闭（2026-12-04，broker `0ad7371`，分支 `ruoxizhnya-contracts-pin-doc-fix`）**：`go.mod` 实测 pin = `tellurion-contracts v0.17.0`；§10 两条改为按先后叙述（`BROKER-V17-ARRIVAL-PRICE-PASSTHROUGH` 早于 `BROKER-V17-LIMIT-PRICE-AVGFILL-TRISTATE`，注明「该能力引入于 `v0.12.0`（当日 pin 由 `v0.11.0` 升至 `v0.12.0`，随后 pin 已升至 `v0.17.0`，见上一条）」），旧「pin 升 `v0.12.0`」作现状陈述**零命中**；版本序列单调不减（`v0.11.0`→`v0.12.0`→`v0.17.0`）且与 `go.mod` 一致——原关闭条件全部满足。docs 仓不裁决内容，只登记 broker 的关闭结论 |
 
 ## 反向漂移：已补进设计（第二轮）
 
@@ -187,7 +194,7 @@
 
 ## 校验现状（FAIL 7 → 1：本条负责项已清零）
 
-`python tools/check_design_trace.py` 当前 **FAIL 1 项，且没有一项属于 `E-V43-1`**：原先的「`E-V43-1` 为 `[R]` 但缺门禁」已随改标 `[T]` 消失。剩下的 1 项是 `E-V42-7` 的 §3 入口测试 `TestTradingAge` 未进 §1 绑定行（`961e389` 只登记了矩阵行，绑定行属那条自己的收口）。计数与映射（263 `V-` / 263 `I-` / 160 `E-` / 160 矩阵行 / 263 施工单 / 47 边）PASS。
+`python tools/check_design_trace.py` 当前 **PASS**（2026-12-04 复核）：原先的「`E-V43-1` 为 `[R]` 但缺门禁」已随改标 `[T]` 消失；`E-V42-7` 的 §3 入口测试 `TestTradingAge` 未进 §1 绑定行已在 `b756469` 补齐（同时新增 §3 `-run` 包路径 vs §1 落点/同名用例包校验，并修掉 core `walkforward/shadow_spec.go` 删除后 `E-V25-1` 的零匹配）。计数与映射（263 `V-` / 263 `I-` / 160 `E-` / 160 矩阵行 / 263 施工单 / 47 边）PASS；`§3 -run` 已校验 **150** 条、标注未执行 **28** 条（不计入通过；`E-V39-3` 转真判据 + 历史订正注不再被误计为「未执行」，故较上一轮 148/37 变化）。
 
 起点是 7 项（`11f1dab` 把 11 条命令改成 `-run` 实测式、类型仍标 `[R]` 引入）。逐条处置：
 

@@ -284,6 +284,8 @@ RUN_CMD = re.compile(r"go test\s+(\S+)\s+-run\s+(\S+)")
 RUN_UNEXECUTED = ("门禁未建", "挂起", "未覆盖")
 # 标注「未执行」的命令不得同时写「已实跑/exit 0」——那是把不可判写成通过。
 RUN_EXECUTED_CLAIM = ("已实跑", "实跑 PASS", "exit 0", "EXIT=0")
+# 历史订正注（「原写「门禁未建」已过期」）说的是过去，不是当前标注，必须先摘掉再判。
+RUN_CORRECTION_NOTE = re.compile(r"原(?:写|为)「[^」]*」已过期")
 # `internal/repoguard` 是仓级门禁、`e2e/v2` 是跨仓装配层：两者都不是被测单元包，
 # 但 `-run` 命令指它们时仍属合法取证点。
 CROSS_CUTTING_PKGS = {"internal/repoguard", "e2e/v2"}
@@ -383,11 +385,12 @@ def check_run_packages(doc: str, failures: list[str]) -> dict[str, int]:
             dirs |= landing_dirs.get(point, set())
 
         for clause in re.split(r"[；+]", command):
-            if any(word in clause for word in RUN_UNEXECUTED):
+            live = RUN_CORRECTION_NOTE.sub("", clause)
+            if any(word in live for word in RUN_UNEXECUTED):
                 stats["skipped"] += 1
-                if any(claim in clause for claim in RUN_EXECUTED_CLAIM):
+                if any(claim in live for claim in RUN_EXECUTED_CLAIM):
                     failures.append(
-                        f"L{lineno}: {code} 标注「未执行」却同时声称已通过：{clause[:60]}"
+                        f"L{lineno}: {code} 标注「未执行」却同时声称已通过：{live[:60]}"
                     )
                 continue
             for match in RUN_CMD.finditer(clause):

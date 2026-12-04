@@ -109,6 +109,19 @@ class RunPackageBindingTest(unittest.TestCase):
         self.assertIn("标注「未执行」却同时声称已通过", failures[0])
         self.assertEqual(stats, {"checked": 0, "skipped": 1})
 
+    def test_correction_note_is_not_a_live_unexecuted_marker(self):
+        """历史订正注「原写「门禁未建」已过期」不是当前标注：命令照查、claims 放行。"""
+        doc = make_doc(
+            s1_row("I-V01.P1", "新建", "core:`pkg/decision/model.go`",
+                   "E-V01-1；`go test ./pkg/decision -run TestDecisionRecord -v`"),
+            s3_row("E-V01-1", "I-V01.P1", "T",
+                   "`go test ./pkg/decision -run TestDecisionRecord -v`；证据 `reports/v2/E-V01-1/mutation.log` exit 0。"
+                   "**2026-12-01 订正**：原写「门禁未建」已过期"),
+        )
+        failures, stats = run(doc)
+        self.assertEqual(failures, [])
+        self.assertEqual(stats, {"checked": 1, "skipped": 0})
+
     def test_unmarked_leg_still_checked_when_row_has_marked_leg(self):
         """同一行里「真命令 + 动作级门禁未建」：真命令照查，标注腿只计未执行。"""
         doc = make_doc(
