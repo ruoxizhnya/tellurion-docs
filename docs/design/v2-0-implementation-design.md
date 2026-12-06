@@ -1,8 +1,8 @@
 ---
 status: draft
 type: design
-last-verified: 2026-12-01
-verified-by: 2026-12-01 全量重写：现状列逐条对 12 仓代码取证（go list / git ls-files / git grep），波次改为 DAG，验收绑 159 条 E-Vxx-n；未改业务代码
+last-verified: 2026-12-06
+verified-by: 2026-12-06 订正 I-V25.P2 / E-V25-1 的 shadow 落点（旧 walkforward `shadow_spec` 文件已删除，实现下沉 contracts 并接回 `pkg/backtest/shadow_caliber.go`）；此前 2026-12-01 全量重写：现状列逐条对 12 仓代码取证（go list / git ls-files / git grep），波次改为 DAG，验收绑 159 条 E-Vxx-n；未改业务代码
 ---
 
 # Tellurion V2.0 实现设计（I-V01.P1 ~ I-V44.P7）
@@ -594,7 +594,7 @@ graph LR
 | 点 | 高层要点 | 现状（实测） | 状态 | 落点（仓:路径；首个切片） | 失败/降级 | 验收（E-；命令/产物） |
 |---|---|---|---|---|---|---|
 | I-V25.P1 | 基线身份 | 无 `BaselineIdentity` | 新建 | strategy:`internal/asset/baseline.go`（策略版本+参数包+快照+引擎） | 基线缺失不可比较 | E-V25-1；`go test ./internal/asset -run TestBaselineIdentity -v` |
-| I-V25.P2 | 同口径 | `run_context.go` 可锁 run spec | 改造 | core:`pkg/backtest/walkforward/shadow_spec.go`（未落根目录 `run_context.go`，理由见下方落点迁移） | 口径变更任务失败 | E-V25-1；`go test ./pkg/backtest/walkforward -run TestShadowSpec -v` |
+| I-V25.P2 | 同口径 | `run_context.go` 可锁 run spec | 改造 | core:`pkg/backtest/shadow_caliber.go` + contracts:`shadow`（2026-12-06 订正：旧 walkforward `shadow_spec` 文件已删除，实现下沉 contracts 并接回根包） | 口径变更任务失败 | E-V25-1；`go test ./pkg/backtest -run TestLockShadowCaliber -v` + `go test ./pkg/backtest -run TestShadowSpecSinkContext -v` |
 | I-V25.P3 | 预注册指标 | `internal/analysis/benchmark.go:67` 有基准负载 | 改造 | analytics:`internal/analysis/benchmark.go` 预注册主/约束指标，带 `metric_caliber_id` | 指标事后改拒绝 | E-V25-2；`go test ./internal/analysis -run TestPreRegisteredMetrics -v` |
 | I-V25.P4 | 自动影子任务 | `orch:internal/queue` 有 worker/model | 改造 | orch:`internal/queue` 生成影子任务并落证据账本 | 队列失败重试并告警 | E-V25-2；`go test ./internal/queue -run TestShadowJob -v` |
 | I-V25.P5 | 增量报告 | 无 | 新建 | analytics:`internal/analysis/shadow.go`（ΔSharpe/ΔMaxDD/ΔTurnover/容量/CI） | 缺 CI 报告不完整 | E-V25-2；报告 `reports/v2/E-V25-2/delta.md` |
@@ -602,7 +602,7 @@ graph LR
 
 **依赖（DAG）**：W3；`I-V24.* → I-V25.*`；`I-V27.P3 → I-V25.P2`。
 
-**落点迁移（实测）**：`I-V25.P2` 的同口径锁**未落**本文原写的 `core:pkg/backtest/run_context.go`，实际落在 `pkg/backtest/walkforward/shadow_spec.go`（`ShadowSpec` 五项口径 + `LockShadowCaliber`）。原因是落点当时根目录 `pkg/backtest` 被其他并行会话占用，落点整体上移一个包层级。重开条件：根目录释放后把该文件搬回根包——只搬文件，判据与断言不变，命令路径随包改回 `./pkg/backtest`。
+**落点迁移（2026-12-06 订正）**：`I-V25.P2` 的同口径锁最初落在 walkforward 包的 `shadow_spec` 文件；该文件随后被删除，实现按 core `docs/TASKS.md` 的收口记录（**该记录在 core 工作区未提交；代码落地本身在 `6b053dd` / contracts `v0.23.0`**）下沉到 `contracts:shadow`（`Caliber` / `Spec` / `Lock` / `Verify`），core 生产位改为 `pkg/backtest/shadow_caliber.go`（未导出 `lockShadowCaliber` + `WithShadowSpecSink`）。判据与断言不变；命令路径随包改为 `./pkg/backtest`。**旧路径不再存在，不能再作为落点。**
 
 ### V-26 · 分行情归因
 
@@ -1044,7 +1044,7 @@ graph LR
 | E-V24-2 | 邻域统计 | I-V24.P2/P3/P6 | R | `go test ./internal/analysis -run TestPlateauSelect -v` + `reports/v2/E-V24-2/plateau.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 接受孤立尖峰 |
 | E-V24-3 | PBO 报告 | I-V24.P4 | R | `reports/v2/E-V24-3/pbo.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | PBO 超阈值仍晋级 |
 | E-V24-4 | OOS 相关性 | I-V24.P5 | T | `analytics: go test ./internal/analysis -run TestPlateauOOS -count=1` + `reports/v2/E-V24-4/plateau-oos.md`（逐字节比对）+ 破坏验证：`Pass` 恒真 ⇒ `plateau_oos_test.go:48`「反向序列必须不通过」红（证据 `reports/v2/E-V24-4/mutation.log`，基线 exit 0 / 改坏 exit 1） | 无相关性证据 |
-| E-V25-1 | 口径锁定 | I-V25.P1/P2 | T | `go test ./internal/asset -run TestBaselineIdentity -v`（strategy）+ `go test ./pkg/backtest/walkforward -run TestShadowSpec -v`（core） | 口径被改 |
+| E-V25-1 | 口径锁定 | I-V25.P1/P2 | T | `go test ./internal/asset -run TestBaselineIdentity -v`（strategy）+ `go test ./pkg/backtest -run TestLockShadowCaliber -v` + `go test ./pkg/backtest -run TestShadowSpecSinkContext -v`（core；2026-12-06 订正，旧 walkforward 路径已删除） | 口径被改 |
 | E-V25-2 | 增量报告 | I-V25.P3/P4/P5 | R | `go test ./internal/analysis -run TestPreRegisteredMetrics -v` + `reports/v2/E-V25-2/delta.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 缺 CI |
 | E-V25-3 | 晋级拒绝/通过记录 | I-V25.P6 | T | `go test ./internal/asset -run TestShadowGate -v`（strategy） | 样本内比较晋级 |
 | E-V26-1 | 标准报告 | I-V26.P1/P2/P4 | R | `go test ./internal/analysis -run TestSliceDefinition -v` + `reports/v2/E-V26-1/slices.md` + `go test ./internal/repoguard -run TestV2Evidence -v` | 缺章节 |

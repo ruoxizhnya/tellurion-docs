@@ -1,10 +1,12 @@
 ---
 status: active
-last-verified: 2026-12-01
-verified-by: 2026-12-01 §8 补真钱重开的两层条件（ODR-077 + broker ADR-0005：裁决条件 = 系统全面验证通过 + 主任明确启动；开工前提 = P1~P5）；目标与门禁其余文字未改
+last-verified: 2026-12-06
+verified-by: 2026-12-06 补 V3 关系注记（V3 目标提案不取代本文；ADR-052 只对 V3 生效；V2 台账不回溯改写）；此前 2026-12-01 §8 补真钱重开的两层条件（ODR-077 + broker ADR-0005：裁决条件 = 系统全面验证通过 + 主任明确启动；开工前提 = P1~P5）；目标与门禁其余文字未改
 ---
 
 # Tellurion v2.0 目标架构与演进门禁
+
+> **V3.0 关系注记（2026-12-06）**：V3 白皮书与三份承接设计是**目标提案**，不自动取代本文；本文的 P0a~P3 门禁对 V2 工作继续有效。平台/策略两层验收只在 [ADR-052](../adr/adr-052-platform-acceptance-vs-strategy-promotion.md) 的 V3 语境生效，V2 的 V-43/V-44 台账不回溯改写。V3 承接见 [Vision 承接](v3-0-vision-register.md)、[目标架构](v3-0-target-architecture.md)、[迁移计划](v3-0-migration-plan.md)与 [V2 进度审查](../reviews/2026-12-06/v2-progress-v3-alignment.md)。
 
 > **本文是唯一 v2.0 目标真相。** 除明确引用的现行边界外，全文描述的都是**目标**，不是已经完成的能力，也不授权施工。
 >

@@ -1,7 +1,7 @@
 ---
 status: active
-last-verified: 2026-11-30
-verified-by: 2026-11-30 `DOC-V2-ADR-BACKLOG` ✅ 收口（验收=三条各有明确状态且与目标 §9/`ADR.md`/各仓台账一致；② 判定「不起草」：触发链 `CORE-V2-P2A-MONITOR-WIRING` ⏸→`CORE-V2-P1D-FREEZE-V1` ⏸→P1b→`CORE-S1-EXIT-EVIDENCE` ⏸ 全部未达成且无可复核校准证据，原文、理由与证据链移入归档）；同日 DOC-14 重查上游（仍为 `v2.0.0rc9`，2026-11-10 发布，无正式版，维持 ⏸）；此前：ODR-075 D4 落账后按主任授权代裁六条（新增 `adr-042` 并推进 **Accepted**，注明「经主任授权本轮代裁、非亲签」；`ADR.md` 与 `docs/README.md` 计数同步 42 条 / ODR 001–075）
+last-verified: 2026-12-06
+verified-by: 2026-12-06 新增 `DOC-V3-DECISION-REVIEW`（V3 设计承接已落，ADR-053 仍 Proposed，待主任确认）；此前 2026-11-30 `DOC-V2-ADR-BACKLOG` ✅ 收口（验收=三条各有明确状态且与目标 §9/`ADR.md`/各仓台账一致；② 判定「不起草」：触发链 `CORE-V2-P2A-MONITOR-WIRING` ⏸→`CORE-V2-P1D-FREEZE-V1` ⏸→P1b→`CORE-S1-EXIT-EVIDENCE` ⏸ 全部未达成且无可复核校准证据，原文、理由与证据链移入归档）；同日 DOC-14 重查上游（仍为 `v2.0.0rc9`，2026-11-10 发布，无正式版，维持 ⏸）；此前：ODR-075 D4 落账后按主任授权代裁六条（新增 `adr-042` 并推进 **Accepted**，注明「经主任授权本轮代裁、非亲签」；`ADR.md` 与 `docs/README.md` 计数同步 42 条 / ODR 001–075）
 ---
 
 # TASKS — 知识库维护
@@ -9,6 +9,15 @@ verified-by: 2026-11-30 `DOC-V2-ADR-BACKLOG` ✅ 收口（验收=三条各有明
 > 本页只放未完成的知识库维护事项：导航、坏链、过时声明和索引。跨仓施工任务只在 core 台账，不在此双写。
 
 ## 开放事项
+
+### DOC-V3-DECISION-REVIEW · V3.0 承接设计的决策收口（等待确认）
+
+- **目标**：确认 V3.0 承接设计的三项边界：① ADR-052 平台验收/策略晋级分离；② ADR-053 领域 owner 与身份边界；③ V3 迁移计划 P0/M0–M4 是否进入单独评审。
+- **当前事实（2026-12-06）**：审查、Vision 承接、目标架构、迁移计划已落；ADR-052 为 `Accepted`（非亲签）；ADR-053 为 `Proposed`；V3 白皮书与承接设计均为 `draft`，**不授权施工**。
+- **验收**：① ADR-053 状态明确（转 `Accepted` 或退回修改）；② 若确认 V3 方向，入口页/ADR 索引状态同步；③ 若否决，相关 V3 文档标 `archived` 或退回，不留下「已批准」的误读。
+- **边界**：只做决策与文档状态同步；不派生 M0 代码工单、不合并六分支、不打 kit tag、不改业务仓。
+- **关闭条件**：主任明确确认/否决 ADR-053 与迁移阶段授权；关闭时把结论写回本行并移入归档。
+- **重开条件**：若 V2 主阻断链（S1 / P1b / strategy 两单 / V1 冻结）状态变化，先复核本行再决定是否更新 V3 文档。
 
 ### DOC-14 · NautilusTrader v2.0.0 正式版文档升级（挂起）
 

@@ -1,8 +1,8 @@
 ---
 status: draft
 type: vision
-last-verified: 2026-12-01
-verified-by: "基于 v2.0 归档白皮书、修正版高层设计、2026-12-01 量化工作流审查与 v2.0 第一版目标架构整合撰写；全文为目标提案，不代表已实现能力"
+last-verified: 2026-12-06
+verified-by: "2026-12-06 补承接设计指针（Vision 承接 / 目标架构 / 迁移计划 / ADR-052/053）；此前基于 v2.0 归档白皮书、修正版高层设计、2026-12-01 量化工作流审查与 v2.0 第一版目标架构整合撰写；全文为目标提案，不代表已实现能力"
 ---
 
 # Tellurion V3.0 白皮书：以完整策略为对象的可信量化实验室
@@ -10,6 +10,8 @@ verified-by: "基于 v2.0 归档白皮书、修正版高层设计、2026-12-01 �
 > **定位**：V3.0 是目标愿景与设计提案，不是现行能力清单，不是施工台账，也不自动取代现行 V2.0 修正版高层设计或任何 Accepted ADR。
 >
 > **核心命题**：Tellurion 研究的最小完整对象不是因子，而是**可复现、可证伪、可审批、可回退的完整策略**。因子、模型、组合、执行与运营共同构成策略证据；AI 加速研究，但不降低任何门禁。
+>
+> **承接设计（2026-12-06）**：本白皮书的目标提案已由 [Vision 承接](v3-0-vision-register.md)、[V3 目标架构](v3-0-target-architecture.md)、[V3 迁移计划](v3-0-migration-plan.md)与 [V2 进度审查](../reviews/2026-12-06/v2-progress-v3-alignment.md)展开；平台/策略分离见 [ADR-052](../adr/adr-052-platform-acceptance-vs-strategy-promotion.md)，owner/身份边界见 [ADR-053](../adr/adr-053-v3-domain-ownership-and-identity.md)。承接设计仍是提案，不构成施工授权。
 
 ---
 

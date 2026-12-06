@@ -1,7 +1,7 @@
 ---
 status: evergreen
-last-verified: 2026-12-01
-verified-by: 2026-12-01 新增 ADR-044~049（事件内核 / 因子账本 / 风控契约 / 存储拓扑 / 指标与 TCA / PIT），ADR-002 改标 Superseded by ADR-047；计数同步 49 / 077；同日再增 ADR-051（文件湖列式依赖 `parquet-go/parquet-go` v0.33.0）与 ADR-050（合约与数据模型四类型，经主任授权代裁 Accepted、非亲签），计数 51 / 077
+last-verified: 2026-12-06
+verified-by: 2026-12-06 新增 ADR-052（平台验收与策略晋级分离，Accepted 非亲签）与 ADR-053（V3 领域对象 owner/身份边界，Proposed），计数 53 / 077；此前 2026-12-01 新增 ADR-044~049（事件内核 / 因子账本 / 风控契约 / 存储拓扑 / 指标与 TCA / PIT），ADR-002 改标 Superseded by ADR-047；计数同步 49 / 077；同日再增 ADR-051（文件湖列式依赖 `parquet-go/parquet-go` v0.33.0）与 ADR-050（合约与数据模型四类型，经主任授权代裁 Accepted、非亲签），计数 51 / 077
 ---
 
 # Architecture Decision Records (ADR) & Operational Decision Records (ODR)
@@ -63,6 +63,8 @@ verified-by: 2026-12-01 新增 ADR-044~049（事件内核 / 因子账本 / 风�
 | [ADR-049](adr/adr-049-pit-single-implementation-and-infoset-guard.md) | **PIT 单一实现：data 读面执行 + core `InfoSet` fail-closed 断言** | **Accepted**（2026-12-01） | 2026-12-01 |
 | [ADR-050](adr/adr-050-contract-data-model.md) | **合约与数据模型：`Instrument` / `Contract` / `TermStructure` / `ClauseState` 四类型、冲突判定与 `market.*` 映射**（`I-V16.P6` ADR 门禁） | **Accepted**（2026-12-01；经主任授权本轮代裁、非亲签，五项裁决见该 ADR §5） | 2026-12-01 |
 | [ADR-051](adr/adr-051-parquet-lake-vendor.md) | **文件湖列式依赖 = `parquet-go/parquet-go` v0.33.0；mmap 零拷贝按 `B/op < 堆读 50%` 可证伪** | **Accepted**（2026-12-01） | 2026-12-01 |
+| [ADR-052](adr/adr-052-platform-acceptance-vs-strategy-promotion.md) | **平台验收与策略晋级分离**：平台可用负结论验收成功，冠军仍需预注册 OOS；V2 工程门禁不回溯改写 | **Accepted**（2026-12-06；本轮用户确认口径，非亲签） | 2026-12-06 |
+| [ADR-053](adr/adr-053-v3-domain-ownership-and-identity.md) | **V3 领域对象 owner 与身份边界**：聚合对象引用既有权威，不建第二账本；`StrategyDefinition` 是新聚合，不改义 `asset.Definition` / `pkg/mining` | **Proposed**（2026-12-06；待主任确认，不授权施工） | 2026-12-06 |
 
 > **ADR-050 为授权代裁 Accepted**：主任 2026-12-01 授权本轮定案，按 ADR-042 同口径注明「非亲签」；五项开放口径的裁决（`contract_id` 全局唯一、`tenor` 词表、`ClauseState` 五态、跨仓枚举暂不并入等）见该 ADR §5。`I-V16.P6` 对 D-14/D-15/D-16/D-20 的阻塞状态随之改为「已裁决、可施工」。
 
