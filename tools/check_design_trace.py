@@ -10,7 +10,11 @@
 6. §1 行内引用的文件路径真实存在：现状列一律检查，落点列仅 `复用/改造` 检查
    （`新建/挂起` 与 `reports/` 产物不校验；正文标注“新增/新建”的路径视为计划，不校验）；
 7. §0.3 Mermaid 波次节点与 §2.2 施工单逐点一致（漏标/多标/整节写法与拆分冲突均报错）；
-8. `[T]/[X]` 的 §3 入口测试必须出现在绑定行，`[R]` 必须有门禁；`e2e/v2` 命令必须标 `[X]`。
+8. `[T]/[X]` 的 §3 入口测试必须出现在绑定行，`[R]` 必须有门禁；`e2e/v2` 命令必须标 `[X]`；
+9. §3 含 `go test … -run` 的命令，其包路径必须与 §1 绑定行的落点/同名用例包一致
+   （`cmd/` 装配层、`internal/repoguard` 门禁与 `e2e/v2` 例外）；
+   标注「门禁未建 / 挂起 / 未覆盖」的命令只计入未执行数，不当作已通过；
+   同一命令若同时声称「已实跑 / exit 0」，按伪报执行报错。
 
 用法：python tools/check_design_trace.py [--docs 根目录]
 退出码：0 全通过；1 有失败项。
@@ -276,6 +280,144 @@ def check_paths(doc: str, workspace: Path, failures: list[str]) -> None:
                     failures.append(f"L{lineno}: 引用路径不存在 {token}（{prefix or '未标仓'}）")
 
 
+RUN_CMD = re.compile(r"go test\s+(\S+)\s+-run\s+(\S+)")
+RUN_UNEXECUTED = ("门禁未建", "挂起", "未覆盖")
+# 标注「未执行」的命令不得同时写「已实跑/exit 0」——那是把不可判写成通过。
+RUN_EXECUTED_CLAIM = ("已实跑", "实跑 PASS", "exit 0", "EXIT=0")
+# 历史订正注（「原写「门禁未建」已过期」）说的是过去，不是当前标注，必须先摘掉再判。
+RUN_CORRECTION_NOTE = re.compile(r"原(?:写|为)「[^」]*」已过期")
+# `internal/repoguard` 是仓级门禁、`e2e/v2` 是跨仓装配层：两者都不是被测单元包，
+# 但 `-run` 命令指它们时仍属合法取证点。
+CROSS_CUTTING_PKGS = {"internal/repoguard", "e2e/v2"}
+ASSEMBLY_PREFIX = "cmd/"
+PATH_LIKE = re.compile(r"[a-z0-9_]+(?:/[a-z0-9_.-]+)+")
+
+
+def landing_pkg_dirs(cell: str) -> set[str]:
+    """从 §1 落点单元格抽包目录（去反引号；支持 `{a,b}.go` 与裸包名）。"""
+    text = cell.replace("`", "")
+    dirs: set[str] = set()
+    for raw in re.findall(r"[A-Za-z0-9_./-]+", text):
+        token = raw.rstrip("/.")
+        if "/" not in token:
+            continue
+        if FILE_TOKEN.fullmatch(token):
+            dirs.add(token.rsplit("/", 1)[0])
+        elif PATH_LIKE.fullmatch(token):
+            dirs.add(token)
+    return dirs
+
+
+def _test_names(raw: str) -> set[str]:
+    """`-run` 取值可能是 `'A\\|B'`、`TestX$`；拆成正则分支并去锚点。"""
+    text = raw.strip("`'\"")
+    names: set[str] = set()
+    for part in re.split(r"\\?\|", text):
+        part = part.strip("`'\"^$")
+        if part:
+            names.add(part)
+    return names
+
+
+def _bound_points(bound: str, universe: dict[str, set[int]]) -> list[str]:
+    points: list[str] = []
+    for token in re.findall(r"I-V\d{2}(?:\.(?:\*|P\d+(?:[/~][P0-9~/]+)*))?", bound):
+        if re.fullmatch(r"I-V\d{2}", token):
+            token += ".*"
+        points.extend("I-" + point.replace("V-", "V", 1) for point in expand(token, universe))
+    return sorted(set(points))
+
+
+def check_run_packages(doc: str, failures: list[str]) -> dict[str, int]:
+    """DD-02④：§3 `-run` 的包路径必须与 §1 绑定行的落点/命令一致。
+
+    `go test -run` 零匹配仍 exit 0，所以「包写对了」是判据可执行的前提。
+    明确标注「门禁未建/挂起/未覆盖」的命令不计入已执行，也不做包一致性校验。
+    """
+    s1_pairs: dict[str, set[tuple[str, frozenset[str]]]] = {}
+    landing_dirs: dict[str, set[str]] = {}
+    in_s1 = False
+    for line in doc.splitlines():
+        if line.startswith("## 1."):
+            in_s1 = True
+            continue
+        if line.startswith("## 2."):
+            in_s1 = False
+        if not (in_s1 and line.startswith("| I-V")):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) != 7:
+            continue
+        landing_dirs[cells[0]] = landing_pkg_dirs(cells[4])
+        command = cells[6]
+        codes = set(E_CODE.findall(command))
+        for match in RUN_CMD.finditer(command):
+            pkg = match.group(1).lstrip("./")
+            names = frozenset(_test_names(match.group(2)))
+            for code in codes:
+                s1_pairs.setdefault(code, set()).add((pkg, names))
+
+    universe: dict[str, set[int]] = {}
+    for point in landing_dirs:
+        match = re.fullmatch(r"I-V(\d{2})\.P(\d+)", point)
+        if match:
+            universe.setdefault(match.group(1), set()).add(int(match.group(2)))
+
+    stats = {"checked": 0, "skipped": 0}
+    in_s3 = False
+    for lineno, line in enumerate(doc.splitlines(), 1):
+        if line.startswith("## 3."):
+            in_s3 = True
+            continue
+        if line.startswith("## 4."):
+            in_s3 = False
+        if not (in_s3 and line.startswith("| E-V")):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) != 6:
+            continue
+        codes = E_CODE.findall(cells[0])
+        if not codes:
+            continue
+        code, bound, command = codes[0], cells[2], cells[4]
+        dirs: set[str] = set()
+        for point in _bound_points(bound, universe):
+            dirs |= landing_dirs.get(point, set())
+
+        for clause in re.split(r"[；+]", command):
+            live = RUN_CORRECTION_NOTE.sub("", clause)
+            if any(word in live for word in RUN_UNEXECUTED):
+                stats["skipped"] += 1
+                if any(claim in live for claim in RUN_EXECUTED_CLAIM):
+                    failures.append(
+                        f"L{lineno}: {code} 标注「未执行」却同时声称已通过：{live[:60]}"
+                    )
+                continue
+            for match in RUN_CMD.finditer(clause):
+                pkg = match.group(1).lstrip("./")
+                names = _test_names(match.group(2))
+                stats["checked"] += 1
+                if not pkg or pkg in CROSS_CUTTING_PKGS:
+                    continue
+                same_name = [(p, n) for p, n in s1_pairs.get(code, set()) if n & names]
+                if same_name:
+                    if any(p == pkg for p, _ in same_name):
+                        continue
+                    failures.append(
+                        f"L{lineno}: {code} 的 §3 命令包 ./{pkg} 与 §1 同名用例所在包 "
+                        f"{sorted({p for p, _ in same_name})} 不一致"
+                    )
+                    continue
+                if pkg in dirs:
+                    continue
+                if pkg.startswith(ASSEMBLY_PREFIX) and dirs:
+                    continue
+                failures.append(
+                    f"L{lineno}: {code} 的 §3 命令包 ./{pkg} 不在绑定行落点包 {sorted(dirs)} 内"
+                )
+    return stats
+
+
 def check(high_level: Path, impl: Path) -> int:
     hl = read(high_level)
     doc = read(impl)
@@ -391,8 +533,14 @@ def check(high_level: Path, impl: Path) -> int:
         if "e2e/v2" in command and kind != "X":
             failures.append(f"{code} 使用 e2e/v2 但类型为 {kind}，应为 X")
 
+    run_stats = check_run_packages(doc, failures)
+
     print(f"高层 V 点：{len(hl_points)}；实现 I 点：{len(i_points)}；E 判据：{len(hl_e)}；矩阵行：{len(matrix_e)}")
     print(f"施工单点位：{len(waves)}；§2.1 边：{len(table_edges)}")
+    print(
+        f"§3 -run：已校验 {run_stats['checked']} 条；"
+        f"标注未执行 {run_stats['skipped']} 条（不计入通过）"
+    )
     if failures:
         print(f"FAIL：{len(failures)} 项")
         for item in failures:

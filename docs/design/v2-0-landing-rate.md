@@ -226,9 +226,9 @@
 
 ## 校验现状（FAIL 7 → 0）
 
-`python tools/check_design_trace.py` **PASS，零 FAIL**：263 `V-` / 263 `I-` / 160 `E-` / 160 矩阵行 / 263 施工单 / 47 边，三层追溯、波次唯一、边方向、引用路径与门禁全部闭合；`check_doc_links.py` 活跃层 355 条链接 0 断。
+`python tools/check_design_trace.py` 当前 **PASS**（2026-12-04 复核，2026-12-06 合并后重跑）：原先的「`E-V43-1` 为 `[R]` 但缺门禁」已随改标 `[T]` 消失；`E-V42-7` 的 §3 入口测试 `TestTradingAge` 未进 §1 绑定行已在 `b756469` 补齐（同时新增 §3 `-run` 包路径 vs §1 落点/同名用例包校验，并修掉 core `walkforward/shadow_spec.go` 删除后 `E-V25-1` 的零匹配）。计数与映射（263 `V-` / 263 `I-` / 160 `E-` / 160 矩阵行 / 263 施工单 / 47 边）PASS；`§3 -run` 已校验 **150** 条、标注未执行 **28** 条（不计入通过；`E-V39-3` 转真判据 + 历史订正注不再被误计为「未执行」，故较上一轮 148/37 变化）；`check_doc_links.py` 活跃层 0 断（2026-12-06 实测，条目数随 V3 文档增加而增长，不冻结旧值）。
 
-最后一项（`E-V42-7` 的 `TestTradingAge` 未进 §1）已由我在 `I-V42.P4` 验收列补齐，且**先核名再补**：`go test ./pkg/risk -list '.*TradingAge.*'` 实际列出 `TestTradingAgeSkipsNonTradingTime` 与 `TestTradingAgeUndecidableSources` 两条——`TestTradingAge` 是**前缀不是函数名**，同批核实的 `TestSessionFreshness*`（5 条）、`TestReferenceQuote*`（2 条）也都是真实存在的用例；§1 里写明「是前缀、实命中哪几条」，不照抄 §3 的写法。
+最后一项（`E-V42-7` 的 `TestTradingAge` 未进 §1）已在 `I-V42.P4` 验收列补齐，且**先核名再补**：`go test ./pkg/risk -list '.*TradingAge.*'` 实际列出 `TestTradingAgeSkipsNonTradingTime` 与 `TestTradingAgeUndecidableSources` 两条——`TestTradingAge` 是**前缀不是函数名**，同批核实的 `TestSessionFreshness*`（5 条）、`TestReferenceQuote*`（2 条）也都是真实存在的用例；§1 里写明「是前缀、实命中哪几条」，不照抄 §3 的写法。
 
 起点是 7 项（`11f1dab` 把 11 条命令改成 `-run` 实测式、类型仍标 `[R]` 引入）。逐条处置：
 
