@@ -109,7 +109,7 @@ verified-by: "逐条对照 V2 Vision V-01~V-44 与 V3 白皮书 §1~§12；不�
 - **V2 编号真相**：[V2 Vision 清单](v2-0-vision-register.md)与 [V2 高层设计](v2-0-high-level-design.md)继续有效；本文不复制其正文。
 - **V2 施工台账**：仍在 core `docs/TASKS.md`；本文不派单。
 - **V2 落地率**：[v2-0-landing-rate.md](v2-0-landing-rate.md) 的 237/263、111/160 仍只是落点/入口口径；本文不刷新、不美化。
-- **V3 设计承接**：领域 owner/身份见 [v3-0-target-architecture.md](v3-0-target-architecture.md)；阶段见 [v3-0-migration-plan.md](v3-0-migration-plan.md)；审查证据见 [V2 进度与 V3 对齐](../reviews/2026-12-06/v2-progress-v3-alignment.md)。
+- **V3 设计承接**：领域 owner/身份见 [v3-0-target-architecture.md](v3-0-target-architecture.md)；阶段见 [v3-0-migration-plan.md](v3-0-migration-plan.md)；M0 字段/存储/API/验收见 [v3-0-m0-implementation-design.md](v3-0-m0-implementation-design.md)；审查证据见 [V2 进度与 V3 对齐](../reviews/2026-12-06/v2-progress-v3-alignment.md)。
 
 ## 5. 完整性自检
 

@@ -2,7 +2,7 @@
 status: draft
 type: design
 last-verified: 2026-12-06
-verified-by: "以 2026-12-06 代码只读核对与 V3 白皮书 §4~§6 为依据；owner 边界按 ADR-053 提案登记，未获施工授权"
+verified-by: "以 2026-12-06 代码只读核对与 V3 白皮书 §4~§6 为依据；owner 边界按 ADR-053（Accepted，非亲签）登记；M0 施工范围见 M0 实现设计"
 ---
 
 # Tellurion V3.0 目标架构：完整策略、组合与证据的领域边界
@@ -189,7 +189,7 @@ flowchart LR
 | [ADR-048](../adr/adr-048-metric-authority-and-tca-writeback-boundary.md) | core 运行时指标权威；TCA 回写边界 | analytics 只读；EvidenceBundle 不重算指标 |
 | [ADR-049](../adr/adr-049-pit-single-implementation-and-infoset-guard.md) | data 唯一 PIT 执行；core `InfoSet` 断言 | `UniverseSpec` 引用 data PIT；不在 core 建第二套过滤器 |
 | [ADR-052](../adr/adr-052-platform-acceptance-vs-strategy-promotion.md) | 平台验收与策略晋级分离；champion 仍需预注册 OOS | 平台可用负结论验收；晋级看 N-08~N-10 |
-| [ADR-053](../adr/adr-053-v3-domain-ownership-and-identity.md) | V3 对象 owner 与身份边界（**Proposed**） | 本文的 owner 矩阵以它为准；未 Accepted 前不得据此派单 |
+| [ADR-053](../adr/adr-053-v3-domain-ownership-and-identity.md) | V3 对象 owner 与身份边界（**Accepted**，非亲签） | 本文的 owner 矩阵以它为准；M0 按 [M0 实现设计](v3-0-m0-implementation-design.md)执行，M1–M4 另需授权 |
 
 ### 6.1 需要另立 ADR 的变化
 
@@ -204,16 +204,23 @@ flowchart LR
 
 ## 7. 本文不授权什么
 
-- **不授权**任何 M0–M4 施工；阶段进入/出口见 [v3-0-migration-plan.md](v3-0-migration-plan.md)，且需单独授权。
+- **不授权**M1–M4 施工；M0 的字段级契约、存储/API 与验收见 [v3-0-m0-implementation-design.md](v3-0-m0-implementation-design.md)，阶段进入/出口见 [v3-0-migration-plan.md](v3-0-migration-plan.md)。
 - **不授权**新建仓、新建数据库、新建通用框架。
 - **不授权**合并六个 V2 分支、发布 kit v0.8.0、升级下游 pin。
 - **不授权**把 V3 草案写成 `I-`/`E-` 台账或 core 工单。
 - **不授权**把 `asset.Definition` 改名成 `StrategyDefinition`，或把 `pkg/mining` 升级成策略账本。
 
-## 8. 待确认项
+## 8. 已裁与仍开放
 
-1. **ADR-053 状态**：建议先 `Proposed`，由主任确认后转 `Accepted`；未确认前 owner 矩阵只作设计基线。
-2. **`ResearchSpec` 是否归 orchestration**：若未来研究授权需要独立审批面，可能改归 strategy 或 docs；当前按 orchestration（工作流与证据坐标）处理。
-3. **`UniverseSpec` 形状是否进 contracts**：仅当 ≥2 仓需要共享时；否则留 data，避免过度契约化。
-4. **`EvidenceBundle` 是否物化**：优先实时聚合；若性能需要可物化，但必须可重建，不能成为第二写账。
-5. **`definition_hash` 的编码**：由 strategy 定义 canonical 编码；contracts 只放跨仓共享的纯形状，不复制算法。
+**已裁（ADR-053 Accepted，非亲签）**：
+
+1. **ADR-053 状态**：`Accepted`（2026-12-06）；owner 矩阵生效，M0 按 [M0 实现设计](v3-0-m0-implementation-design.md)执行。
+2. **`ResearchSpec` 归 orchestration**：研究授权、协议与证据坐标由 orchestration 持有；若未来出现独立审批面，另立 ADR 调整。
+3. **M0 四类研究契约进 `contracts/research`**：`ResearchSpec`/`ResearchProtocol`（orchestration 生产、agent/后续 UI 读取）、`UniverseSpec`/`LabelSpec`（data/analytics 生产、orchestration/agent 读取）；每个对象 ≥2 使用方，canonical/hash 单实现，算法与状态仍归 owner。
+4. **`definition_hash` 编码归 strategy**：contracts 只放跨仓共享纯形状，不复制算法。
+
+**仍开放（不阻塞 M0）**：
+
+1. **`EvidenceBundle` 是否物化**：优先实时聚合；若性能需要可物化，但必须可重建，不能成为第二写账。
+2. **M1 `StrategyDefinition` 字段级契约**：随 M1 设计另立，不在本轮。
+3. **M2 双重复核/ForwardPaper 的审批面**：随 M2 设计另立。

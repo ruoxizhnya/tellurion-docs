@@ -1,9 +1,9 @@
 # ADR-053 · V3 领域对象 owner 与身份边界：聚合对象引用既有权威，不建第二账本
 
-- **Status**: **Proposed**（2026-12-06；待主任确认后转 Accepted，当前不授权施工）
+- **Status**: **Accepted**（2026-12-06；主任批准 V3 M0 前置，确认 owner/身份边界。按 ADR-042/050 同口径注明「授权代裁、非亲签」）
 - **Date**: 2026-12-06
-- **Deciders**: 执行侧研究（提案）；待主任确认
-- **Related**: V3 白皮书 §4~§6；[V3 目标架构](../design/v3-0-target-architecture.md)、[V3 迁移计划](../design/v3-0-migration-plan.md)、[V3 Vision 承接](../design/v3-0-vision-register.md)、[V2 进度审查](../reviews/2026-12-06/v2-progress-v3-alignment.md)；ADR-044~049、ADR-052
+- **Deciders**: 主任（批准 M0 前置与 owner/身份边界）；执行侧研究（提案与证据）
+- **Related**: V3 白皮书 §4~§6；[V3 目标架构](../design/v3-0-target-architecture.md)、[V3 迁移计划](../design/v3-0-migration-plan.md)、[V3 M0 实现设计](../design/v3-0-m0-implementation-design.md)、[V3 Vision 承接](../design/v3-0-vision-register.md)、[V2 进度审查](../reviews/2026-12-06/v2-progress-v3-alignment.md)；ADR-044~049、ADR-052
 - **Supersedes**: n/a。不改变任何 Accepted ADR 的权威；新增对象只引用既有身份。
 
 ---
@@ -107,9 +107,9 @@ V3 对象挂现有 12 仓；不因新增对象建第 13 个仓，不建第二套
 
 ADR-044（事件权威 K1~K4）、ADR-045（因子账本）、ADR-046（风控边界）、ADR-047（存储门禁）、ADR-048（指标权威）、ADR-049（PIT 唯一执行）全部保留。触及变化另立 ADR。
 
-### D14 · 本条不是施工授权
+### D14 · 本条只定边界，施工范围另看阶段设计
 
-本 ADR 只定 owner/身份边界；M0–M4 的进入/出口见 [V3 迁移计划](../design/v3-0-migration-plan.md)，每阶段必须单独授权。
+本 ADR 只定 owner/身份边界；M0–M4 的进入/出口见 [V3 迁移计划](../design/v3-0-migration-plan.md)。M0 的字段级契约、存储/API 与验收见 [V3 M0 实现设计](../design/v3-0-m0-implementation-design.md)。**本条不自动派生 M1–M4 工单**；超出 M0 实现设计授权的改动仍需单独授权。
 
 ## 4. 被否决的方案
 
@@ -145,18 +145,25 @@ ADR-044（事件权威 K1~K4）、ADR-045（因子账本）、ADR-046（风控�
 
 ## 5. 后果
 
-1. V3 目标架构按此 owner 矩阵写；未 Accepted 前只作设计基线。
+1. V3 目标架构按此 owner 矩阵写；M0 实现设计按本 ADR 的 owner/身份边界展开。
 2. 实施时必须先建契约/对象，再接现有账本；不得先改 `asset.Definition`/`pkg/mining` 语义。
 3. 任何跨 owner 的写入都必须走 owner API/契约；不得直写他仓表。
 4. 现有 12 仓的构建、测试、文档边界不变；本条不产生代码工单。
 
-## 6. 待确认
+## 6. 已裁与仍开放的口径
 
-1. ADR-053 是否转 `Accepted`（建议在 P0 评审时确认）。
-2. `ResearchSpec` 最终 owner（orchestration vs strategy）是否需要在 M0 前再裁。
-3. `UniverseSpec` 是否进 contracts（仅当 ≥2 仓共享）。
-4. `EvidenceBundle` 是否物化，以及物化的失效/重建规则。
-5. `definition_hash` canonical 编码由 strategy 定义后，是否需要 contracts 提供跨仓校验常量。
+**已裁（随本条 Accepted）**：
+
+1. `ResearchSpec` / `ResearchProtocol` 归 orchestration；`UniverseSpec` 归 data；`LabelSpec` 归 analytics；`StrategyDefinition` 归 strategy；`PortfolioPolicy` 归 core；风控最终裁决归 risk 规则 + core 执行点。
+2. **M0 四类研究契约进 contracts 的纯形状**：`ResearchSpec` / `ResearchProtocol`（orchestration 生产，agent 与后续 UI 读取授权/预算/协议）、`UniverseSpec`（data 生产，orchestration/agent 读取）、`LabelSpec`（analytics 生产，orchestration/agent 读取）。每个对象均有 ≥2 个使用方；canonical/hash 必须单实现，不能各仓手抄。算法与状态仍归 owner 仓。
+3. `EvidenceBundle` 先做实时聚合读模型；不物化为第二写账。
+4. `definition_hash` canonical 编码归 strategy；contracts 只放共享纯形状，不复制算法。
+
+**仍开放（不阻塞 M0）**：
+
+1. `EvidenceBundle` 若性能需要物化，其失效/重建规则另立设计。
+2. M1 `StrategyDefinition` 的字段级契约（本轮不做）。
+3. 真钱/XTP/路由/蒸馏的解冻条件仍按各自 ADR 与挂起条件。
 
 ## 7. 参考
 

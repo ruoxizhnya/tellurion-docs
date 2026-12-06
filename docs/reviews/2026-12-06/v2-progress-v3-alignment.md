@@ -2,14 +2,14 @@
 status: active
 type: review
 last-verified: 2026-12-06
-verified-by: "以 2026-12-01 V2 落地率/实现设计、core 真栈报告、六仓本地分支与代码只读取证复核；本轮未复跑各仓测试，未合并任何分支"
+verified-by: "以 2026-12-01 V2 落地率/实现设计、core 真栈报告、六仓本地分支与代码只读取证复核；本轮未复跑各仓测试。2026-12-06 更新：docs 设计追踪分支已按授权合入 main；其余五支仍本地"
 ---
 
 # V2.0 进度审查与 V3.0 对齐（2026-12-06）
 
 > **结论先行**：V2.0 不是「90% 完成」。`237/263 = 90.1%` 只是**代码落点存在率**，`111/160 = 69.4%` 只是**判据入口率**，截至 2026-12-01，且端到端档无法统计。真实状态是**组件多、证据强弱不均、真栈 V1 未闭环**。
 >
-> V3.0 白皮书是**目标提案**，不是施工授权；本轮只做承接设计与迁移计划，不修改业务代码、不合并 V2 后续分支、不把草案倒推成现状。
+> V3.0 白皮书是**目标提案**，不是施工授权。原始审查轮只做承接设计与迁移计划，不修改业务代码、不合并 V2 后续分支；**2026-12-06 后续授权**仅把 docs 设计追踪分支合入 main（见 §6），其余五支仍本地，M0 业务仓实现不在本审查轮内。
 
 ## 0. 一页结论
 
@@ -17,7 +17,7 @@ verified-by: "以 2026-12-01 V2 落地率/实现设计、core 真栈报告、六
 2. **真栈五要素没有一项同时满足「可跑 + 有产出物」**：`file_lake`、`wide_table`、`event_engine` 在分析栈不可达；`risk_firewall` 只到「链路装配并拒绝」，四道门未被评估；`oos_and_identity` 机制可跑但身份不全。
 3. **OOS 已经有真报告，结论是「策略未通过」**：50 只票池（含 20 只退市）、3 折、样本外 221 笔成交，`pass_rate=0`、`avg_test_sharpe=-1.3683`。**这是有价值的负结论，必须保留，不能洗成平台失败，也不能洗成通过。**
 4. **V2 主阻断链未断**：S1 出口（隔离全栈 + LLM 配额 + 消耗授权）→ `hypothesis_source` → P1b → strategy 精验凭证写入面与冻结身份 → core V1 冻结。V1 冻结节仍是 `status: unfrozen`。
-5. **六个 V2 后续分支全部只在本地**：docs、kit、agent、analytics、orchestration、broker 均未合 main、无 upstream；kit `v0.8.0` 未打 tag。core 另有未提交评审报告与 `docs/TASKS.md` 改动，不能当已合入事实。
+5. **六个 V2 后续分支中五支仍只在本地**：kit、agent、analytics、orchestration、broker 均未合 main、无 upstream；kit `v0.8.0` 未打 tag。**docs 设计追踪分支已按 2026-12-06 授权合入 main**（`b756469` + `8a012a5`，经 `5b1036a` 推送）。core 另有未提交评审报告与 `docs/TASKS.md` 改动，不能当已合入事实。
 6. **V3 的承重对象尚未形成**：`ResearchSpec / UniverseSpec / LabelSpec / ResearchProtocol / StrategyDefinition / PortfolioPolicy / EvidenceBundle / ForwardPaper` 中，只有部分种子能力；没有一项达到 V3 要求的完整形态。
 7. **V3 可以复用五类资产**：PIT 与快照、core `pkg/mining` 因子账本、strategy 制品与版本、core 确定性风控与执行账本、orchestration 证据三态与 Shadow、analytics 归因/TCA、agent 试验计数与记忆 provenance。
 8. **第一项本轮已裁决的不是代码，而是口径**：平台验收与策略晋级分离。平台可以用负结论验收成功；champion 仍必须有预注册的样本外证据。见 [ADR-052](../../adr/adr-052-platform-acceptance-vs-strategy-promotion.md)（Accepted，非亲签）。
@@ -33,7 +33,7 @@ verified-by: "以 2026-12-01 V2 落地率/实现设计、core 真栈报告、六
 | 已合入 | 目标提交在 `main` 历史里 | 已部署、已通过验收 |
 | 已发布 | 有 tag / 镜像 / 部署记录 | 下游已升级、生产在用 |
 
-本轮只读核对，**没有重跑**六分支测试、没有启动或触碰 `tellurion-next` 共享栈、没有修改其他 11 仓。凡引用既有证据，文中都写明「沿用既有证据，未复跑」。
+本轮只读核对，**没有重跑**各分支测试（docs 设计追踪分支已合入，其专项也未复跑）、没有启动或触碰 `tellurion-next` 共享栈、没有修改其他 11 仓。凡引用既有证据，文中都写明「沿用既有证据，未复跑」。
 
 ### 1.2 证据来源
 
@@ -82,7 +82,7 @@ verified-by: "以 2026-12-01 V2 落地率/实现设计、core 真栈报告、六
 | **W2** | 事件内核与制度执行 | `go` 内核可跑且同输入两次逐位一致；event kernel 代码存在；风控链路会拒绝 | **部分实现，真栈主门未过** | `kernel:"event_kernel"` → 400 `kernel not registered`；四道风控门未评估 |
 | **W3** | V1 验收与证据链 | OOS 报告已产出；champion 身份机制已落但 `status: unfrozen`；TCA/对账/监控有局部证据 | **未通过** | OOS 负结论；`version_hash`/`artifact_hash` 全库为空；P1b 未过；strategy 两单 ⏸ |
 | **W4** | 研究增强 | GBM/OU/HMM 估计器与校准/压力报告存在；合成数据有风格化检验 | **部分完成；两项正式挂起** | Hawkes / TSFM 未立项；真数据校准覆盖有限 |
-| **W5** | 治理与演进 | MCP 只读、Skill 锁定、Agent 委员会/记忆有实现与证据；但六分支未合入 | **部分完成，分支部分** | `V-42` 路由未起步；`V-43.P2/P3` 被前置阻塞；UI 零 V2 落点 |
+| **W5** | 治理与演进 | MCP 只读、Skill 锁定、Agent 委员会/记忆有实现与证据；docs 追踪分支已合入，其余五支未合入 | **部分完成，分支部分** | `V-42` 路由未起步；`V-43.P2/P3` 被前置阻塞；UI 零 V2 落点 |
 
 > W0–W5 的「完成」只按本表证据判断；不以 `I-` 行存在或单仓测试绿代替波次出口。
 
@@ -153,11 +153,11 @@ flowchart TD
 
 ## 6. 六个 V2 后续分支
 
-> 六个分支均**未合 main、无 upstream**；以下提交只证明「本地实现」，不证明「已合入/已发布」。
+> **2026-12-06 更新**：docs 设计追踪分支已按授权合入 main；其余五支仍**未合 main、无 upstream**，只证明「本地实现」，不证明「已合入/已发布」。
 
-| 仓 | 本地分支 | 未合提交 | 内容 | 合入/发布前置 |
+| 仓 | 本地分支 | 提交 | 内容 | 合入/发布状态 |
 |---|---|---|---|---|
-| docs | `ruoxizhnya-v2-design-trace-guard` | `b756469`、`8a012a5` | DD-02④ 静态校验、DD-03/04/05 收口、TC-01 回写 | 与本轮 V3 文档不冲突；需单独评审 |
+| docs | `ruoxizhnya-v2-design-trace-guard` | `b756469`、`8a012a5` | DD-02④ 静态校验、DD-03/04/05 收口、TC-01 回写 | **已合入 main**（`5b1036a` 合并提交，2026-12-06 推送） |
 | kit | `ruoxizhnya-sandbox-capability-declaration` | `bfeb944`、`1f04850` | `SandboxCapabilities` 能力声明、v0.8.0 发版前置 | 需先合 main、再打 `v0.8.0` tag；下游 pin 另行升级 |
 | agent | `ruoxizhnya-wire-json-tag-guard` | `f607bda` | walk-forward wire 消费侧守卫 | 需单独评审；与 V3 协议无冲突 |
 | analytics | `ruoxizhnya-skill-report-schema` | `a9587ea` | `SkillReport` schema v1 | 需单独评审；V3 的 Label/评估可复用 |
@@ -236,8 +236,8 @@ flowchart TD
 
 | V3 承诺 | 状态 | 现有落点/证据 | 缺口 | 建议 owner |
 |---|---|---|---|---|
-| 在现有骨架补策略/组合承重域 | **设计方向，未实现** | 12 仓拓扑不变；无新仓 | 需 ADR-053 确认 owner；不新建仓 | docs + 各 owner |
-| 领域职责分离 | **设计方向** | 各仓现有边界清楚 | 无 V3 对象归属；需 ADR-053 | docs |
+| 在现有骨架补策略/组合承重域 | **设计方向，未实现** | 12 仓拓扑不变；无新仓 | ADR-053 已确认 owner（Accepted，非亲签）；实现看 M0 设计 | docs + 各 owner |
+| 领域职责分离 | **设计方向** | 各仓现有边界清楚 | ADR-053 已确认 owner（Accepted，非亲签）；实现看 M0 设计 | docs |
 | Batch/Event 共享完整策略 | **未实现** | 两内核存在，但无共享 `StrategyDefinition` | 同版本、同语义、差异归因均未做 | core + strategy |
 | 三条真相链 | **部分** | data 快照、core 决策/执行账、strategy 资产 | 策略版本身份缺失；不能声称三链闭合 | core + data + strategy |
 
@@ -280,7 +280,7 @@ flowchart TD
 
 | V3 承诺 | 状态 | 现有落点/证据 | 缺口 | 建议 owner |
 |---|---|---|---|---|
-| M0–M4 路线 | **提案，未授权** | 本仓 [v3-0-migration-plan.md](../../design/v3-0-migration-plan.md) | 每阶段进入/出口/回退需评审；不自动派单 | docs + core |
+| M0–M4 路线 | **M0 已授权；M1–M4 未授权** | [M0 实现设计](../../design/v3-0-m0-implementation-design.md)、[v3-0-migration-plan.md](../../design/v3-0-migration-plan.md) | M0 按设计执行；M1–M4 每阶段进入/出口/回退需单独评审 | docs + core |
 | 统一结论口径 | **部分** | 证据三态、台账状态词存在 | 策略晋级未统一使用 pass/fail/inconclusive/environment/uncovered | orchestration + strategy |
 | 范围膨胀处理 | **设计原则** | V3 §10.3 | 需落成评审清单 | docs |
 
@@ -298,7 +298,7 @@ flowchart TD
 | V3 承诺 | 状态 | 现有落点/证据 | 缺口 | 建议 owner |
 |---|---|---|---|---|
 | Review 12 环节对应 | **已映射** | 本表 §1–§12；V3 白皮书 §12.1 | 需后续实现设计绑定 `I-`/`E-` | docs |
-| 后续设计顺序 | **本轮执行** | 本审查 + 三份 V3 设计 + ADR-052/053 | 施工授权仍未给 | docs |
+| 后续设计顺序 | **本轮执行** | 本审查 + 三份 V3 设计 + M0 实现设计 + ADR-052/053 | M0 最小切片已授权；M1–M4 未授权 | docs |
 
 ## 9. V3 可复用资产与真实缺口
 
@@ -334,10 +334,10 @@ flowchart TD
 
 1. **V2 真实状态**：组件面广、判据面不齐、真栈未闭环、V1 未冻结；不能用 90.1% 回答进度。
 2. **V2 负结论**：`E-V44-2` 是平台侧有效证据、策略侧未通过；保留负结论是 V3 平台成功定义的前提。
-3. **V3 当前定位**：目标提案 + 承接设计；**不是施工授权**。M0–M4 需要单独评审/授权。
+3. **V3 当前定位**：目标提案 + 承接设计；白皮书本身不是施工授权。M0 设计与最小切片已按 2026-12-06 批准计划授权；M1–M4 仍需单独评审/授权。
 4. **第一项决策**：ADR-052 平台验收与策略晋级分离（已 Accepted，非亲签；本轮用户确认口径）。
-5. **第二项决策**：ADR-053 领域 owner 与身份边界（建议 Proposed，待主任确认后转 Accepted）。
-6. **不建议现在做**：合并六分支、发布 kit v0.8.0、启动 M0 代码单、把 V3 草案写成 `I-`/`E-` 台账。
+5. **第二项决策**：ADR-053 领域 owner 与身份边界（已 Accepted，非亲签；M0 设计见 [M0 实现设计](../../design/v3-0-m0-implementation-design.md)）。
+6. **不建议在 docs 会话做**：合并其余五支、发布 kit v0.8.0、把 V3 草案写成 `I-`/`E-` 台账；M0 业务仓实现由各自会话按设计执行。
 
 ## 11. 本轮附带订正与复现边界
 
@@ -349,5 +349,5 @@ flowchart TD
 
 - 本轮只读证据：`v2-0-landing-rate.md`、`v2-0-implementation-design.md`、`v2-0-high-level-design.md`、`v2-0-target-architecture.md`、`v3-0-target-design-whitepaper.md`、`tellurion-v2-quant-workflow-review-2026-12-01.md`。
 - 跨仓只读：`tellurion:reports/v2/E-V44-1/real-stack.md`、`tellurion:reports/v2/E-V44-2/oos.md`、`tellurion:docs/TASKS.md`、`tellurion-orchestration:internal/queue/evidence*.go`、`tellurion-strategy:internal/asset/model.go`、`tellurion-agent`/`tellurion-analytics` 相关台账。
-- 未复跑：六分支测试、core 全量测试、真栈。引用这些证据时按「沿用既有证据」处理。
+- 未复跑：其余分支测试、core 全量测试、真栈。引用这些证据时按「沿用既有证据」处理；docs 追踪分支虽已合入，其专项也未在本会话复跑。
 - 本文不是施工台账；任何 V3 工作必须另立工单并遵循 core 的施工纪律。
