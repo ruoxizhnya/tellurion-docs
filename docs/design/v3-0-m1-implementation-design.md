@@ -118,7 +118,7 @@ verified-by: "M1 施工设计；字段契约以 contracts v0.26.0 实现为准�
 
 | 字段（JSON 名） | Go 类型 | 必填 | 语义 |
 |---|---|---|---|
-| `decision_id` | `string` | 是 | 32 位小写 hex，**内容派生**：`canonical.Hash("tellurion.portfolio.decision_id/v1", {run_id, definition_hash, policy_hash, as_of, from_portfolio_hash, target_portfolio_hash})` 的前 32 字符。**不用随机数**（`pkg/decision.NewDecisionID` 的随机口径不适用于本对象）：M1 出口 #1 要求「可重放」，随机 ID 会让同一次决策在重放时换身份，幂等也随之失效 |
+| `decision_id` | `string` | 是 | 32 位小写 hex，**内容派生**：`canonical.Hash("tellurion.portfolio.decision_id/v1", {run_id, definition_hash, policy_hash, dataset_snapshot_hash, info_set_hash, as_of, from_portfolio_hash, target_portfolio_hash})` 的前 32 字符（共 8 项，含两项输入身份）。**不用随机数**（`pkg/decision.NewDecisionID` 的随机口径不适用于本对象）：M1 出口 #1 要求「可重放」，随机 ID 会让同一次决策在重放时换身份，幂等也随之失效。**为什么把两项输入身份也纳入**：同 run / 同 definition / 同 policy / 同 as_of / 同组合身份但**数据快照不同**，是两条不同的决策；不纳入会让幂等键吞掉后一条（T4 实测修正） |
 | `run_id` | `string` | 是 | 归属 run |
 | `definition_hash` | `string` | 是 | 64 位 hex；缺失即失败（fail-closed），不得回退到「最新定义」；`failure_reason == missing_definition` 时允许为空（见下方「条件耦合」） |
 | `policy_hash` | `string` | 是 | 64 位 hex（= `PortfolioPolicy.content_hash`）；`failure_reason == missing_policy` 时允许为空 |
