@@ -183,15 +183,19 @@ hash      = lower_hex(sha256("tellurion.portfolio.snapshot/v1" + "\n" + canonica
 ```
 
 - 用 `cash_ratio`（= 现金/总资产）而不是现金绝对值：绝对值随 NAV 变，跨 run 不可比；且换手约束本来就按占比定义。
-- 该口径**只有一个实现**（与 §3.4 同一编码器包），core 不得手写。golden 必须钉死一条固定输入输出的 hash。
+- 该口径**只有一个实现**：字节原语来自 contracts 共享包，**字段序与域标签只在 core 一处**（见 §3.4）。消费仓不得重写字节规则，也不得在别处复制字段序。golden 必须钉死一条固定输入输出的 hash。
 - 若实现方另选口径（例如把 NAV 也纳入），必须同时改本文与 golden，且**不得两种口径并存**。
 
-### 3.4 唯一实现：编码器下沉与「golden 不变」证据
+### 3.4 唯一实现：字节原语下沉 + 算法归 owner（ADR-053 D4 裁定）
 
-- 现状：canonical 编码器住在 [contracts `research/canonical.go`](https://github.com/ruoxizhnya/tellurion-contracts/blob/main/research/canonical.go)（研究专用）。三个新对象需要同一套字节规则。
-- M1 动作：把编码器（`canonObject` / `canonString` / `canonFloat` / `hashCanonical` / 排序助手 / `canonicalNumber`）**下沉为 `contracts` 内的共享包**，`research` 改为**委托调用**（薄封装，不改语义）。
-- **不改既有 hash 的证据**：`research` 的 golden 用例跑在改动前后，输出必须**逐字节相同**：4 个对象域标签（`research_spec` / `universe_spec` / `label_spec` / `research_protocol`）+ `protocol_ref` 引用标签，共 **5 条 golden**。改前记录、改后复跑，同一输入同一 hash 即为主张成立的证据；任一条变化 ⇒ 下沉做法作废，重做。
-- 消费仓（strategy / core / orchestration / analytics）**一律不手写 canonical**：只调用 contracts 的导出函数。手写一份即第二权威（`05` §8 第 5 条判据直接判红）。
+- 现状：canonical 编码器住在 [contracts `research/canonical.go`](https://github.com/ruoxizhnya/tellurion-contracts/blob/main/research/canonical.go)，函数全部未导出，只有研究包能用。
+- **裁定（2026-12-07，M1 施工会话）：ADR-053 D4「`definition_hash` 编码归 strategy」按字面执行，并统一推广到三个新对象。**
+  - **contracts 只持字节原语与形状**：新增导出包 `canonical/`（`Object` / `String` / `Float` / `Number` / `Hash` / `SortStrings` / `SortInt64`），`research` 改为**委托调用**（薄封装、不改语义）；`strategy/` 与 `portfolio/` 只放**纯形状**，**不含** `ContentHash()` / `DefinitionHash()` 之类的派生方法。
+  - **算法归 owner**：`strategy` 持 `definition_hash`（字段集合 + 域标签 + 派生时机）；`core` 持 `policy_hash` / `rebalance_hash` / `portfolio_snapshot_hash`。
+  - **理由**：D4 的意图是「contracts 不放业务算法」。把派生方法放进形状包，等于让 contracts 替 owner 决定「哪些字段入 hash」——既越了 owner 边界，也让「改字段必换 hash」这条判据失去唯一归属。
+  - **代价（已知）**：三处 owner 各写一段「组装字段序 + 调原语」的代码，字节规则仍是唯一一份（原语），但字段序分散在三个仓。为此每条字段序都必须有 owner 侧 golden，且 `definition_hash` / `policy_hash` 的字段集合在本文 §2 冻结，改字段 = 改本文 = 换 hash。
+- **不改既有 hash 的证据**：`research` 的 5 条 golden（`research_spec` / `universe_spec` / `label_spec` / `research_protocol` / `protocol_ref`）改前改后必须**逐字节相同**；`canonical` 原语包自带 golden（对象 / 数字 / 字符串 / 排序四组），并自证「超过 6 位小数报错」「`-0` 归一为 `0`」。
+- 消费仓**不得重写字节规则**（手写一份即第二权威，`05` §8 第 5 条判红）；字段序与域标签**不得在 owner 之外复制**。
 
 ### 3.5 legacy 编码边界（C-2 裁决，登记不改）
 
@@ -325,10 +329,10 @@ OrderIntent.decision_id
 
 | # | 仓 | 产出 | 可执行验收（命令或测试名） | 破坏验证条数 |
 |---|---|---|---|---|
-| T1 | contracts | 编码器下沉共享包；`strategy`/`portfolio` 三形状 + `PolicyRef`；`research` 委托化 | `go build ./... && go vet ./... && gofmt -l .`（须空）；`go test ./... -count=1 -p 1`；`TestCanonicalGoldenResearchUnchanged`（5 条 golden）、`TestStrategyDefinitionGolden`、`TestPortfolioPolicyGolden`、`TestRebalanceDecisionGolden`、`TestFloatSixDecimalReject`、`TestNegativeZeroNormalized`、`TestPolicyRefTripleRequired`、`TestSignalRefsSortedDedup` | 4 |
-| T2 | strategy | `StrategyDefinition` 装配：从既有 artifact/version 派生 `version_hash`，`code_artifact_hash` 空串=builtin；**不改 `asset.Definition`** | `go test ./... -count=1 -p 1`；`TestDefinitionAssemblyFromAsset`、`TestDefinitionHashDeterministic`（同输入两次同 hash）、`TestDefinitionRejectsEmptyVersionHash`、`TestAssetDefinitionUnchanged` | 2 |
-| T3 | core | `PortfolioPolicy` 执行：权重规则/变换/集中度/现金/波动缩放/缓冲带/成本感知/兜底 | `go test ./pkg/portfolio/... -count=1`；`TestWeightRuleEqual`、`TestWeightRuleScoreProportional`、`TestWeightRuleRiskBudget`、`TestScoreTransformMismatchRejected`、`TestMaxPositionsAndTopN`、`TestMinCashAndMaxSingleWeight`、`TestBufferBandNoTrade`、`TestCostAwareOrderingDeterministic`、`TestFallbackHoldCashOnInfeasible`、`TestPolicyDeterministicRepeat` | 4 |
-| T4 | core | 三跳链：`RebalanceDecision` 身份与 `failure_reason`、`orders` 派生、写既有决策账本 | `go test ./pkg/decision/... ./pkg/portfolio/... -count=1`；`TestRebalanceIdentity`（32 hex + 幂等）、`TestRebalanceMissingDefinition`、`TestRebalanceWeightSumExceedsOne`、`TestRebalanceNoPrice`、`TestRebalanceTurnoverExceededNoPartial`、`TestRebalanceOrdersSorted`、`TestDecisionLedgerAppendOnly`、`TestOrderIntentCarriesDecisionID` | 3 |
+| T1 | contracts | **只放字节原语与形状**：新增导出包 `canonical/`（`Object/String/Float/Number/Hash/SortStrings/SortInt64`）；`research` 委托化；`strategy`/`portfolio` 三形状 + `PolicyRef` + `SignalRef`，**无派生方法** | `go build ./... && go vet ./... && gofmt -l .`（须空）；`go test ./... -count=1 -p 1`；`TestCanonicalGoldenResearchUnchanged`（5 条 golden）、`TestCanonicalPrimitiveGolden`（对象/数字/字符串/排序）、`TestFloatSixDecimalReject`、`TestNegativeZeroNormalized`、`TestPolicyRefTripleRequired`、`TestSignalRefsShapeSorted`、`TestShapeHasNoHashMethod`（反射断言三形状无 `*Hash()` 方法） | 4 |
+| T2 | strategy | `StrategyDefinition` 装配 + **`definition_hash` 算法归本仓**：从既有 artifact/version 派生 `version_hash`，`code_artifact_hash` 空串=builtin；**不改 `asset.Definition`** | `go test ./... -count=1 -p 1`；`TestDefinitionAssemblyFromAsset`、`TestDefinitionHashDeterministic`（同输入两次同 hash）、`TestDefinitionGolden`（固定输入 → 固定 hash 字面量）、`TestDefinitionRejectsEmptyVersionHash`、`TestAssetDefinitionUnchanged` | 2 |
+| T3 | core | `PortfolioPolicy` 执行：权重规则/变换/集中度/现金/波动缩放/缓冲带/成本感知/兜底；**`policy_hash` 算法归本仓** | `go test ./pkg/portfolio/... -count=1`；`TestWeightRuleEqual`、`TestWeightRuleScoreProportional`、`TestWeightRuleRiskBudget`、`TestScoreTransformMismatchRejected`、`TestMaxPositionsAndTopN`、`TestMinCashAndMaxSingleWeight`、`TestBufferBandNoTrade`、`TestCostAwareOrderingDeterministic`、`TestFallbackHoldCashOnInfeasible`、`TestPolicyDeterministicRepeat`、`TestPolicyGolden`（固定输入 → 固定 hash 字面量） | 4 |
+| T4 | core | 三跳链：`RebalanceDecision` 身份与 `failure_reason`、`orders` 派生、写既有决策账本；**`rebalance_hash` / `portfolio_snapshot_hash` 算法归本仓** | `go test ./pkg/decision/... ./pkg/portfolio/... -count=1`；`TestRebalanceIdentity`（32 hex + 幂等）、`TestRebalanceMissingDefinition`、`TestRebalanceWeightSumExceedsOne`、`TestRebalanceNoPrice`、`TestRebalanceTurnoverExceededNoPartial`、`TestRebalanceOrdersSorted`、`TestRebalanceGolden`、`TestPortfolioSnapshotGolden`、`TestDecisionLedgerAppendOnly`、`TestOrderIntentCarriesDecisionID` | 3 |
 | T5 | core（`pkg/risk`） | `OrderIntent.DecisionID` 必填；`Verdict{DecisionID,Gate,Reason}`；`quant.risk_events` 增列；**`GateOrderSteps()` 不动** | `go test ./pkg/risk/... -count=1`；`TestOrderIntentRequiresDecisionID`、`TestVerdictCarriesDecisionIDGateReason`、`TestGateOrderIdentityUnchanged`（`gate-order-v1` + 既有 hash 逐字节） | 2 |
 | T6 | orchestration | 同版本校验：装配层绑定 + 进程内双入口 + `event_kernel` 缺失如实报 `absent` | `go test ./... -count=1 -p 1`；`TestBindingSameDefinitionHash`、`TestBindingMismatchRejected`、`TestDualEntrySameVersionInProcess`、`TestEventKernelAbsentNotPass` | 2 |
 | T7 | analytics | 四类差异归因（只读） | `go test ./... -count=1 -p 1`；`TestAttributionFourClasses`、`TestDeltaWithoutAttributionInconclusive` | 2 |
@@ -405,7 +409,7 @@ OrderIntent.decision_id
 
 **两处需要明说的边界（不改 Accepted ADR，只作解释/收窄）**：
 
-1. **ADR-053「`definition_hash` 编码归 strategy」**：本文的落法是**编码器**（字节规则，与 `research` 同源）在 contracts 共享包，**入 hash 的字段集合、域标签与派生时机**归 strategy。这与 D4「contracts 不复制算法、不持业务」的意图一致，但字面上把「编码器」放在 contracts。若评审要求严格按字面（编码器亦归 strategy），则改为 strategy 持 encoder、contracts 只持形状，其余不变——本文不自行裁定，列为待评审项。
+1. **ADR-053「`definition_hash` 编码归 strategy」——已裁定，按字面执行**：contracts 只出**字节原语**（`canonical/` 包）与**纯形状**；`definition_hash` 的字段集合、域标签、派生方法与派生时机**全部归 strategy**；相应地 `policy_hash` / `rebalance_hash` / `portfolio_snapshot_hash` 归 core。本文 §3.4 为裁定正文，§2 冻结字段集合，改字段即改本文、即换 hash。**不留待评审。**
 2. **`01` §5.5 预期 contracts 含 `TargetPortfolio`**：本文按[目标架构 §2.5](v3-0-target-architecture.md) 裁定**不新增**该形状（复用 `domain.TargetHolding`），理由见 §2.4。此为对预期清单的收窄，不涉及任何 Accepted ADR。
 
 ## 附录 A 关联文档与跨仓入口
