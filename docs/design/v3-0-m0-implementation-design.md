@@ -1,8 +1,8 @@
 ---
 status: active
 type: design
-last-verified: 2026-12-06
-verified-by: "依据 ADR-053（Accepted，非亲签）与 V3 迁移计划 M0 出口；只定义 M0-01 字段/身份/存储/API/验收，未在业务仓施工，未复跑真栈"
+last-verified: 2026-12-07
+verified-by: "2026-12-07 C4 回写：只读核对 C1–C3 真实验收 commit / origin/main / GitHub Actions 与 tellurion-c3 真栈实跑记录，补记 §14 三类实施偏差；本轮未复跑代码测试、未改业务仓"
 ---
 
 # Tellurion V3.0 M0 实现设计：协议化研究的最小纵向切片
@@ -451,3 +451,32 @@ content_hash = lower_hex(sha256(domain_tag + "\n" + canonical_bytes))
 - 阶段进入/出口：[v3-0-migration-plan.md](v3-0-migration-plan.md)
 - V3 目标架构：[v3-0-target-architecture.md](v3-0-target-architecture.md)
 - V2 基线审查：[V2 进度与 V3 对齐](../reviews/2026-12-06/v2-progress-v3-alignment.md)
+
+## 14. 实施回写（C4，2026-12-07）
+
+> 本节只记录 C1–C3 真实验收暴露的**实施口径差异**，不改变 §2–§9 的契约字段与验收定义。完整结果报告见 [V3 M0 实施结果](../reviews/2026-12-07/v3-m0-result.md)。
+
+### 14.1 真实 replay 的票池口径（与 E-V44-2 夹具不同）
+
+- §1.2 / §9.2 规定首个切片使用 E-V44-2 夹具（50 票：20 退市 / 30 存续）。
+- C3 真栈使用 `c3-replay-50-real`（v1，hash `d679161f…`），按真实 `market.stocks` 上市/退市窗口重生成：**50 成员**（按 `delisted_on` 统计：19 退市 / 31 存续；与 E-V44-2 夹具 20 / 30 不一致，未硬凑）。
+- 本会话只读核对：`resolve(as_of=2025-01-02)` 返回 50 成员，其中 **33 `included` / 17 已退市**，`status=ok`、`unavailable_count=0`、四个 research 旗标正确；实际 replay 父作业的 6 个子请求 `stock_pool` 均为 **33** 只。即 **50 票 spec / 33 票当日可用成员**，不是 50 票全部有 bar。
+- 因此 C3 的 `avg_test_sharpe=-1.7000` 与 E-V44-2 的 `-1.3683` **不可直接比较**；E-V44-2 仍只作基线，不冒充本次输出。
+
+### 14.2 成本与 seed 未被协议强制
+
+- §2.4 把 `commission_rate` / `slippage_rate` / `seed` 放在 `base_run_spec`，§9.2 要求按冻结值重放。
+- C3 真跑发现：orchestration 下发后，core worker 的 `specEnvelope`（`tellurion:internal/orchestrationworker/spec.go`）不接这三个字段，`json.Unmarshal` 静默丢弃；引擎实际取值来自部署配置（`config/analysis-service.yaml` 的 `backtest.commission_rate=0.0003` + contracts `fees.DefaultSlippageRate=0.001`）。
+- C3 本次数值恰好等于冻结值，但属**部署配置巧合，协议未强制**。重开条件：core 接住三字段（或编排下发 `kind=shadow_spec` 复核实际生效值）。归属 core / C4 交接，不在本设计内改契约。
+
+### 14.3 `environment_failed` 的读面边界
+
+- §6.1 把「DB 故障 / 账本连接失败」列为 `environment_failed`，优先级高于 `inconclusive`。
+- C3 真栈实测：停 core 或把 `run.run_evidence` 改名（trial 行可读、账本不可读）时，`GET /api/research/trials/{id}` 返回 HTTP 200 + `environment_failed`，且优先于已成立的 `failed`；但**整库不可达**（停 PG）时该端点先崩在 trial 行读取，返回 HTTP 500 `internal`（`/readyz` 503），不返回结论对象。
+- 结论：「账本故障优先」成立的前提是 trial 行可读、账本不可读；整库不可用应按 500 如实暴露，不是 `environment_failed`。已登记在 orchestration `api-schema.md` §9 / `dataflow.md` §9.1。
+
+### 14.4 验收状态（不得写成已全面完成）
+
+- 三态中 `failed` / `inconclusive` / `environment_failed` 均有真栈真实触发；`passed` **未取得真实触发**（C3 + 3 条探针共 4 次真跑全 `overall_pass=false`，未继续搜策略；`TestConclusionMapping` 覆盖代码映射）。
+- M0 出口 #4（旧 run / artifact / evidence 读面）仍为 **partial**：legacy 新请求路径已真实联调，旧对象读面未在本轮逐项复验。
+- agent 侧 `ResearchContext` 消费仍在他仓待办；本设计不据此宣称 M0 全面完成。
