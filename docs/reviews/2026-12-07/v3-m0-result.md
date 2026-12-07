@@ -2,32 +2,32 @@
 status: active
 type: review
 last-verified: 2026-12-07
-verified-by: "只读核对 contracts / data / analytics / orchestration / agent 的 origin/main、GitHub Actions 运行与 tellurion-c3 隔离栈现状；实跑 tellurion-docs 文档工具链；未复跑代码测试、未启动或修改真栈"
+verified-by: "2026-12-07 C4 第二版：只读核对 orchestration 7cd5a0b / bd758de、agent 603c10e 的 origin/main、证据日志与 GitHub Actions job/step；实跑 tellurion-docs 文档工具链；除本地一次 agent 无 DSN 用例确认 skip 外，未复跑代码测试、未改业务仓、未启动或修改真栈"
 ---
 
-# V3.0 M0 实施结果回写（C1–C4，2026-12-07）
+# V3.0 M0 实施结果回写（C1–C4 与补做证据，2026-12-07）
 
-> **结论先行**：C1–C3 已在真实服务 / 真实 core WFA 上完成验收并推送 `origin/main`，C4 回写完成。M0-01 最小切片可复核地跑通「协议登记 → 真实 owner 解析 → 真实 replay → `failed` 负结论」；但 `passed` 无真实触发、协议冻结的成本 / seed 未被 core 强制、M0 出口 #4 仍为 partial，**不能对外宣称 M0 全面完成**。
+> **结论先行**：C1–C3 已在真实服务 / 真实 core WFA 上完成验收，C4 第二版补做已把 C1/C3 破坏验证 SHA256、`-race`、覆盖率、旧读面复验和 agent→core 回测腿真实跑通补齐。M0-01 最小切片可复核地跑通「协议登记 → 真实 owner 解析 → 真实 replay → `failed` 负结论」，agent 侧 `ResearchContext` 读回三态实现可查（真栈覆盖 present / legacy，invalid 由单测覆盖）；但 **M0 出口 #4 仍为 partial**（orchestration 旧读面没有 `legacy` / `unfrozen` 字段），阶段门第 4 条同样 partial，且 legacy 回测锁来源、冻结策略消费、成本 / seed、core 路由能力表等边界未闭合，**不能对外宣称 M0 完成**。
 
 ### 结论（一句话）
 
-C1–C3 真实验收落地且可复核，C4 回写完成；M0-01 最小切片跑通，但仍有 `passed` 未真实触发、成本口径未强制、agent→core 回测腿受阻等边界，按「部分完成 / 带边界」交接。
+C1–C3 真实验收与补做证据均已落 `origin/main`、可复核；M0-01 最小切片和 agent 回测腿真跑通过，但旧读面缺显式 `legacy`/`unfrozen` 标记、legacy 回测仍被 `locked_params` 拦住、实际策略不是冻结 `momentum`，按「部分完成 / 带边界」交接，不得写成 M0 全面完成或 CI 通过。
 
 ## 1. 提交
 
-> 远端核对方式：逐仓 `git fetch` + `git merge-base --is-ancestor <sha> origin/main`；下表 commit 均已确认在 `origin/main`。GitHub Actions 状态另见 §6。
+> 远端核对方式：逐仓 `git fetch` + `git merge-base --is-ancestor <sha> origin/main`；下表 commit 均已确认在 `origin/main`。GitHub Actions 状态见 §6。
 
 | 腿 | 仓 | commit | tag | 已推 `origin/main` | 依赖 / 备注 |
 |---|---|---|---|---|---|
-| C1 真实 owner 联调 | orchestration | [`2d5b017`](https://github.com/ruoxizhnya/tellurion-orchestration/commit/2d5b017e2c67849b64f199150895b8f5720a883e) | 无 | 是 | contracts `v0.25.1`；无 replace / go.work |
-| C2 agent↔orchestration | agent | [`a203944`](https://github.com/ruoxizhnya/tellurion-agent/commit/a203944a93febe720292d3346721864f3a28cef4) | 无 | 是 | pin contracts `v0.25.1`；无 replace / go.work |
-| C3 真实 core WFA replay | orchestration | [`c78c55f`](https://github.com/ruoxizhnya/tellurion-orchestration/commit/c78c55f3230f76862b491a9658d96583451e25e8) + [`571872a`](https://github.com/ruoxizhnya/tellurion-orchestration/commit/571872a3757df37c1c359b5d1512fb8f65eb779c) + [`0246b25`](https://github.com/ruoxizhnya/tellurion-orchestration/commit/0246b254573e634ae46553cb9b9e0d183418f357) | 无 | 是 | 同一次推送；GitHub 只对 head `c78c55f` 产生 check-run，`0246b25` / `571872a` 无独立 check-run |
-| M0 结构（主账） | orchestration | [`2a67e95`](https://github.com/ruoxizhnya/tellurion-orchestration/commit/2a67e95f11ae4c7e065351f9cd0b4ef94263459b) | 无 | 是 | 三表 + 7 路由 + replay + attempt 计数 |
+| C1 真实 owner 联调 | orchestration | [`2d5b017`](https://github.com/ruoxizhnya/tellurion-orchestration/commit/2d5b017e2c67849b64f199150895b8f5720a883e) + 证据 [`7cd5a0b`](https://github.com/ruoxizhnya/tellurion-orchestration/commit/7cd5a0b30f2d0e1992125d84dd4381ae2c0f4856) | 无 | 是 | contracts `v0.25.1`；`7cd5a0b` 含 C1 六条 mutation SHA256 + 旧读面复验；无 replace / go.work |
+| C2 agent↔orchestration | agent | [`a203944`](https://github.com/ruoxizhnya/tellurion-agent/commit/a203944a93febe720292d3346721864f3a28cef4) + 补做 [`603c10e`](https://github.com/ruoxizhnya/tellurion-agent/commit/603c10e91f2ee77bfab4c9b3ed65bc4e0b96e5f1) | 无 | 是 | pin contracts `v0.25.1`；`603c10e` 含回测腿真跑 + `ResearchContext` 读回 + N1–N5 破坏验证 |
+| C3 真实 core WFA replay | orchestration | [`c78c55f`](https://github.com/ruoxizhnya/tellurion-orchestration/commit/c78c55f3230f76862b491a9658d96583451e25e8) + [`571872a`](https://github.com/ruoxizhnya/tellurion-orchestration/commit/571872a3757df37c1c359b5d1512fb8f65eb779c) + [`0246b25`](https://github.com/ruoxizhnya/tellurion-orchestration/commit/0246b254573e634ae46553cb9b9e0d183418f357) + 证据 [`bd758de`](https://github.com/ruoxizhnya/tellurion-orchestration/commit/bd758de76e2dc3e762041ca61dde3fa977a22eef) | 无 | 是 | 同一次推送；GitHub 只对 head 生成 check-run；`bd758de` 含 C3 四条 mutation + `-race`/覆盖率 + gofmt 修复 |
+| M0 结构（主账） | orchestration | [`2a67e95`](https://github.com/ruoxizhnya/tellurion-orchestration/commit/2a67e95f11ae4c7e065351f9cd0b4ef94263459b) | 无 | 是 | 三表 + 7 路由 + replay + attempt 计数；CI Staticcheck 未用符号来自此提交 |
 | M0 结构（消费面） | agent | [`ec9aeab`](https://github.com/ruoxizhnya/tellurion-agent/commit/ec9aeab5d26942379beb33f26d2b8b4179f9e5f6) | 无 | 是 | 删本地 wire 类型，只留适配层 |
 | 研究契约 | contracts | [`4208b17`](https://github.com/ruoxizhnya/tellurion-contracts/commit/4208b177d493df114b3de88501d6c181c55a3e30) | `v0.25.1` | 是（tag 远端存在） | 下游统一 pin |
 | UniverseSpec owner | data | [`3f1c445`](https://github.com/ruoxizhnya/tellurion-data/commit/3f1c4450d48d221384ea03fa45457c5c7150d0fe) | 无 | 是 | — |
 | LabelSpec owner | analytics | [`724597a`](https://github.com/ruoxizhnya/tellurion-analytics/commit/724597a0fbe5e7194149ae3839ca9ba212d3bc5f) | 无 | 是 | — |
-| C4 回写 | docs | `f435309` + 本报告提交 | 无 | 本报告提交推送后为「是」 | 本文件所在提交；hash 见 `git log -1 -- docs/reviews/2026-12-07/v3-m0-result.md` |
+| C4 回写 | docs | [`a391fdc`](https://github.com/ruoxizhnya/tellurion-docs/commit/a391fdc109459c9bd269b3a84aae0199d68af6ef) + 本报告提交 | 无 | 本报告提交推送后为「是」 | 本文件所在提交；hash 见 `git log -1 -- docs/reviews/2026-12-07/v3-m0-result.md` |
 | 平台内核 | core | [`e0f968e`](https://github.com/ruoxizhnya/tellurion/commit/e0f968edb1009b4c62fa2b9fbca7a4acb3b04a13) | 无 | 是 | M0 未改 core 代码 |
 
 - 本阶段**没有新 tag**；唯一相关 tag 是 contracts `v0.25.1`（`4208b17`）。
@@ -35,19 +35,29 @@ C1–C3 真实验收落地且可复核，C4 回写完成；M0-01 最小切片跑
 
 ## 2. 验收（实测）
 
-### 2.1 C1 · 真实 owner 联调（orchestration `2d5b017`）
+### 2.1 C1 · 真实 owner 联调（orchestration `2d5b017`，证据 `7cd5a0b`）
 
 - **生产装配**：`cmd/orchestrationservice` 补 `researchStore` / owner resolver / 日历 / 票池解析门（`DATA_URL` / `DATA_SERVICE_TOKEN` / `ANALYTICS_URL` / `ANALYTICS_SERVICE_TOKEN`）；此前生产二进制 `/api/research/*` 恒裸 404 的缺口已补。
 - **登记对拍**：协议登记时对拍 data `universe_id` 与 analytics `label_id` 的真实 wire；身份漂移 / 读不到 → `404 ref_not_found`，hash 漂移 → `409 ref_hash_mismatch`。
 - **replay 前解析**：按冻结 `base_run_spec.start_date` 作 `as_of` 调 data 研究解析端点；四个 research 旗标（`pit_eligible=false` ∧ `pit_assertion=not_asserted` ∧ `retrospective_replay` ∧ `research_only`）与完整性三闸（`status=ok` ∧ `unavailable_count=0` ∧ 成员非空）不过即 fail-closed；成员以 `stock_pool` 注入提交体；**未走** `ResolveUniverse` 的显式 symbols 路径。
 - **仓内可核对判据**：`go test ./internal/research`、`go test ./internal/httpapi -run TestResearch`、`go test ./internal/researche2e -run TestC1`、`go test ./cmd/orchestrationservice -run 'TestAPIOptions_Research|TestResearchAssemblyGates'`；验收腿 `TestC1UniverseMembershipMatchesFixture`（三个 `as_of` 窗口与 data 夹具 `universe_50.json` 一致），失败腿 `TestC1UniverseFailurePaths`（ref 缺失 / hash 漂移 / 缺上市数据 / `as_of` 越界）。
-- **破坏验证**：施工回报 **6 条**（本机，改坏→红→逐字节还原）；orchestration 仓内未留逐条 mutation log / SHA256，**未取得，需回 C1 原腿补**。
-- **本会话只读探测**：同一栈 `GET /api/research/trials/1549b9b5cb4027e24ed612371d43d745` → HTTP 200（conclusion `failed`），证明 `/api/research/*` 路由已注册、不再是裸 404；未复跑 C1 的登记 / 解析用例。
-- **本会话边界**：未复跑 C1 测试；施工回报 `build / vet / 全量 go test（接真 PG）` 绿，本轮只核对 commit 与 CI 状态（CI 未跑到测试步，见 §6）。
+- **破坏验证（6 条，已留档）**：`7cd5a0b` 的 [`reports/v2/M0-01/mutation-c1.log`](https://github.com/ruoxizhnya/tellurion-orchestration/blob/main/reports/v2/M0-01/mutation-c1.log) 记录改动前 / 改坏态 / 还原后三态 SHA256，六条均 `RESTORED_Mx_EXIT=0`、四文件 `sha256sum -c` 全 OK。摘要如下（完整 64 位见 log）：
 
-### 2.2 C2 · agent ↔ orchestration 真实联调（agent `a203944`）
+| 编号 | 改坏点 | 改动前 = 还原后 SHA256 | 改坏态 SHA256 |
+|---|---|---|---|
+| M1 | `ownerclient.go` 把 `universe_id` / `label_id` 改回旧 `id` 解码 | `eefc41c9…fdb234` | `ebe3539d…7cbc5` |
+| M2 | `universe.go` 研究档旗标闸短路 | `3ae50e77…bca4ac` | `82335f88…2aec6` |
+| M3 | `universe.go` 完整性闸短路 | `3ae50e77…bca4ac` | `c6892cf2…85eb9` |
+| M4 | `service.go` 去掉 `injectStockPool` | `d374c9ae…58485e8` | `14eec2c2…a1c170` |
+| M5 | `main.go` 关掉 research 装配 | `022bdd3e…b8eda0` | `9669bfdb…d594e3` |
+| M6 | `service.go` 摘掉成员解析 fail-closed 闸 | `d374c9ae…58485e8` | `9cd2b355…929668` |
 
-真实 orchestration 服务（非 stub），8 个场景逐条实测；证据详见 agent 仓 [`reports/v2/M0-01/mutation.log`](https://github.com/ruoxizhnya/tellurion-agent/blob/main/reports/v2/M0-01/mutation.log) 的 C2 节。
+- **C4 首版只读探测**：同一栈 `GET /api/research/trials/1549b9b5cb4027e24ed612371d43d745` → HTTP 200（conclusion `failed`），证明 `/api/research/*` 路由已注册、不再是裸 404；未复跑 C1 的登记 / 解析用例。
+- **C4 首版边界**：未复跑 C1 测试；`7cd5a0b` 的六条破坏验证是施工记录，本轮只读核对日志与 commit，不把它当成新复跑。C1 腿自身未跑 `-race`（由 C3 补做腿的全仓 `-race` 覆盖，见 §2.5）。
+
+### 2.2 C2 · agent ↔ orchestration 真实联调（agent `a203944` + `603c10e`）
+
+真实 orchestration 服务（非 stub），8 个场景逐条实测；C2 四条破坏验证见 agent 仓 [`reports/v2/M0-01/mutation.log`](https://github.com/ruoxizhnya/tellurion-agent/blob/main/reports/v2/M0-01/mutation.log) 的 C2 节。
 
 | 场景 | 实测结果 | 关键证据 |
 |---|---|---|
@@ -60,23 +70,34 @@ C1–C3 真实验收落地且可复核，C4 回写完成；M0-01 最小切片跑
 | S7 先登记坐标再执行 | 是 | `research_trials.created_at` 早于 `ai.experiments.created_at`（三对时间戳均在毫秒级先后）；登记失败的 run 无 DB 行、预算不变 |
 | S8 写回失败 | 判失败 + `degraded`，不吞错 | replay 登记失败可见；注入 PG 触发器拒绝写 `research_context` ⇒ error + `degraded.research_context.state=failed`，删除触发器后复绿 |
 
-**破坏验证（4 条，SHA256 三态由 mutation.log 记录）**：
+**agent→core 回测腿真跑（`603c10e`，真实服务令牌）**：
+
+- 协议 `c3-real-replay-e2e-20261207120943/v1`，hash `fd0b2f308ca9f52ba05684c66ba374b53547ad7e2a2a2292a9b16d9762a13806`；`POST /api/explore/runs` → 200，run `d29c2974-2d81-4c85-a140-384ab61a890e`（`stock_pool_size=50`、`window_bars=451`、purge 2 + embargo 2）。
+- attempt seq=0：`ok=true`、`experiment_id=12`、`sharpe=-1.2106914844691665`；`research_context.trial_id=055bcbeba67fc01f2acb96da105928f5`；core 侧 `backtest_id=475c1d46-1db5-4113-8626-2f708392d86a` 实跑（`strategy=expression_template`、`fill_timing=next_open`、区间 2025-01-02..2026-11-13）；DB `ai.experiments` id=12 `has_rc=t` / `registration_mode=retrospective_replay`。
+- 读回消费端点 `GET /api/explore/runs/{runID}/research-contexts`：真栈覆盖 `present`（run `d29c2974-…` / exp 12 / `promotable=true`）与 `legacy_unfrozen`（C2 的 run `4c84c67c-…` / exp 4 / `promotable=false`）；未知 run 返回 `count=0` / `experiments=[]`（真答案，不是 503）；`invalid`（账本漂移）由 N2 单测覆盖，未在真栈注入。
+- **边界**：这条回测腿证明「协议轮次能真发请求并落坐标」，不等于「legacy 轮次能跑」——legacy 没有冻结锁值，仍被 core 的 `locked_params` 拒绝；也不等于「冻结策略被消费」——实际 strategy 是 `expression_template`，不是冻结的 `momentum`。详见 §3、§7。
+
+**破坏验证（C2 4 条 + 补做 N1–N5；SHA256 三态均在 log）**：
 
 | 编号 | 改坏点 | 红用例 | 改动前 = 还原后 SHA256 | 改坏态 SHA256 |
 |---|---|---|---|---|
-| M1 | `assembleOwnerObject` 去掉「canonical 出现派生键即拒绝」 | `TestResearchClient_ViewMissingPiecesRejected` / `TestResearchClient_UnknownFieldInCanonicalRejected` | `e045c6bdafc1f9f2d08acc6681ef9b35f7d5acf3516e8977186a0cce106cb839` | `1cd0752621de2d4390d43c6bb1c993bc7f959e2ef384bd6f7176e087cb08a79f` |
-| M2 | 预算耗尽改判 `ErrResearchConflict` | `TestResearchClient_StatusClassification` | `e045c6bd…cb839` | `2ecbe64bdcb2cee0d3774e4c1cfc77310ba532003cc23b95fa77b906bb4f548f` |
-| M3 | 去掉 `ErrResearchForbidden → 403` 映射 | `TestExploreOwnerStatusMapping` | `15602890b804198d10ee49f37a92d33af55acbe2b6c6dfc8a5b6fa41e458e356` | `7be0876edf452adfa90f3bf772fdf1a3c88adb5089c729c5bc0f3c96032a4645` |
-| M4 | 未装配分支把 `ErrResearchUnavailable` 换成 `ErrResearchRejected` | `TestResearchClient_UnconfiguredBaseURLIsUnavailable` + `TestExploreProtocolBaseURLUnset|TestExploreProtocolUnwired` | `e045c6bd…cb839` | `d4c4724707043ac007c7bace2180528b3e1aa029d492ad7ef72c2369c35adca7` |
+| C2-M1 | `assembleOwnerObject` 去掉「canonical 出现派生键即拒绝」 | `TestResearchClient_ViewMissingPiecesRejected` / `TestResearchClient_UnknownFieldInCanonicalRejected` | `e045c6bd…6cb839` | `1cd07526…cb08a79f` |
+| C2-M2 | 预算耗尽改判 `ErrResearchConflict` | `TestResearchClient_StatusClassification` | `e045c6bd…6cb839` | `2ecbe64b…b4f548f` |
+| C2-M3 | 去掉 `ErrResearchForbidden → 403` 映射 | `TestExploreOwnerStatusMapping` | `15602890…58e356` | `7be0876e…32a4645` |
+| C2-M4 | 未装配分支把 `ErrResearchUnavailable` 换成 `ErrResearchRejected` | `TestResearchClient_UnconfiguredBaseURLIsUnavailable` + `TestExploreProtocolBaseURLUnset` / `TestExploreProtocolUnwired` | `e045c6bd…6cb839` | `d4c47247…35adca7` |
+| N1 | `consume.go` 缺键（legacy）改判 present | `TestConsume_AbsentIsLegacyUnfrozen` | `d2f37128…db45d0` | `140599be…1b2058d` |
+| N2 | `consume.go` invalid 降级成 legacy_unfrozen | `TestConsume_InvalidIsNotDowngradedToLegacy` | `d2f37128…db45d0` | `058d1ee9…81ec5ce` |
+| N3 | `handlers_explore_research_contexts.go` 读库失败降级成 200 空数组 | `TestResearchContexts_ReadFailureIs503` | `42acb76c…897f77` | `5e706136…adcbf6` |
+| N4 | `http_runner.go` 忽略 ctx 里的协议冻结锁 | `TestHTTPBacktestRunner_FrozenLockFromContext` | `1123f626…45039c` | `4c00bbf9…5358958` |
+| N5 | `http_runner.go` 忽略 ctx 里的冻结本金 | `TestHTTPBacktestRunner_FrozenCapitalFromContextWins` | `1123f626…45039c` | `a67d3809…a6cb98` |
 
-- **本地门（施工记录）**：`gofmt -l .` 无输出；`go build ./...` = 0；`go vet ./...` = 0；选定包 `go test ./pkg/ai/research ./pkg/ai/client ./cmd/ai ./pkg/ai/pipeline -count=1` 全 ok。**施工记录未主动跑** `-race` / 覆盖率门 / CI / 跨仓 conformance；CI 由推送自动触发，结果见 §6。
-- **边界（施工记录）**：agent → core 回测腿被 `WithInsecureLoopback` / service token 拦下，回测实际未跑成，只验证到「登记 → 写回坐标」；C2 记录的 `purge>0` 窗口切分分歧已由 orchestration `0246b25`（cherry-pick `0dee3dd`）修复，C3 的 purge 2 + embargo 2 真跑成功可作闭合证据；agent 仓台账仍写着「未修」，属他仓未回写。
-- **CI 实测与本地结论不一致**：GitHub Actions 在 `a203944` 上 Test 步红于 `TestExperimentCount_PersistsAcrossRestart`（详见 §6）；该红在上一提交 `ec9aeab` 已存在，不是 C2 引入，但说明「本地全量绿」未覆盖 CI 的真 PG 集成条件。
+- **本地门（施工记录）**：`gofmt -l .` 无输出；`go build ./...` = 0；`go vet ./...` = 0；`go test ./... -count=1 -p 1 -coverprofile=coverage.out` = 0（0 FAIL），覆盖率 **68.9%**（门 60%）；`go test ./... -race -count=1 -p 1` = 0（无 DATA RACE；CGO_ENABLED=1、WinLibs GCC 16.2.0）。**未接 `TEST_DATABASE_DSN`，库侧用例按设计 skip**。
+- **CI 与本地不一致**：GitHub Actions 在 `a203944` / `603c10e` 上 Test 步红于 `TestExperimentCount_PersistsAcrossRestart`，错误为 `stubBacktestRunner` 不接受 `locked_params`；该红在 `ec9aeab` 已存在。CI 的 Coverage gate / `-race` / Staticcheck 因此 skipped。不能把本地「无 DSN 绿」写成 CI 通过。详见 §6。
 
-### 2.3 C3 · 真实 core WFA replay（orchestration `c78c55f`，含 `571872a` / `0246b25`）
+### 2.3 C3 · 真实 core WFA replay（orchestration `c78c55f`，含 `571872a` / `0246b25`；证据 `bd758de`）
 
 - **真栈实跑**（隔离栈 `tellurion-c3`，183xx 段）：trial `1549b9b5cb4027e24ed612371d43d745`、parent `6333e5fba38c2bbb04e75cf58918b140`（3 折 / purge 2 + embargo 2，窗锁 `oos_status=locked`、`oos_valid=true`）、耗时 5m51s；OOS 行写入既有 `run.run_evidence(kind=oos)`，`evidence_id=d233a5a17ddebd2d469bdbfe28878333`，`payload_hash=63180ac1…`；core 指标 `avg_test_sharpe=-1.7000084786585117`、`pass_rate=0`、`overall_pass=false` ⇒ 结论 `failed / overall_pass_false`。这是**合法 failed**（[ADR-052](../../adr/adr-052-platform-acceptance-vs-strategy-promotion.md)；平台侧通过），未改参数、未放宽判据、未换窗口。
-- **本会话只读复核**：`GET /api/research/trials/1549…` → HTTP 200 + `conclusion.status=failed`；只读 SQL 核对 `run.research_trials` 有 attempt 1/2、同一 `parent_job_id`，`run.run_evidence` 有 `d233…` / `kind=oos` / `payload_hash=63180ac1…`；父作业 `6333…` 的 6 个子请求 `stock_pool` 均为 **33** 只。
+- **C4 首版只读复核**：`GET /api/research/trials/1549…` → HTTP 200 + `conclusion.status=failed`；只读 SQL 核对 `run.research_trials` 有 attempt 1/2、同一 `parent_job_id`，`run.run_evidence` 有 `d233…` / `kind=oos` / `payload_hash=63180ac1…`；父作业 `6333…` 的 6 个子请求 `stock_pool` 均为 **33** 只。
 - **三态真实触发（真栈故障注入，不是只测代码分支）**：
 
 | 状态 | 真实触发 | 结果 |
@@ -87,24 +108,54 @@ C1–C3 真实验收落地且可复核，C4 回写完成；M0-01 最小切片跑
 | `passed` | **未取得真实触发**：C3 + 3 条探针共 4 次真跑全 `overall_pass=false`，未继续搜策略；`TestConclusionMapping` 覆盖代码映射 | 只有单测，不是真栈证据 |
 
 - **重试**：换幂等键 + 同 `trial_id` ⇒ `attempt=2`、`created:false`、**同一** `parent_job_id`；attempt 1 的 `parent_job_id` / `status` / `created_at` 逐字保留；`GET …/trials` 的 `trial_count=1` / `attempt_rows=2`；`docker restart` 编排进程后 attempts 与时间戳不变（跨重启不归零）。
-- **破坏验证（4 条，改坏 → 红 → 逐字节还原）**：M1 hash 校验短路；M2 预算按 `trial_id` 去重；M3 `legacy/unfrozen` 放行；M4 成交数读不到仍判 `passed`。orchestration 仓内未留逐条 SHA256 留档，**未取得**；类型与红用例记录见 orchestration [`docs/TASKS.md`](https://github.com/ruoxizhnya/tellurion-orchestration/blob/main/docs/TASKS.md) M0 节。
-- **真实票池口径**：spec `c3-replay-50-real`（v1，hash `d679161f…`）共 **50 成员**（按 `delisted_on` 统计：19 退市 / 31 存续；真实窗口与 E-V44-2 夹具 20 / 30 不一致，**未硬凑**）。本会话只读 `resolve`（`as_of=2025-01-02`）返回 50 成员，其中 **33 `included` / 17 `delisted`**，`status=ok`、`unavailable_count=0`、四个 research 旗标正确；实际 replay 父作业 `6333…` 的 6 个子请求 `stock_pool` 均为 **33** 只。即 **50 票 spec / 33 票当日可用成员**，不是 50 票全部有 bar。E-V44-2（`avg_test_sharpe=-1.3683`）只作基线，**不冒充本次输出**，两组数字不可直接比较。
+- **破坏验证（4 条，已留档）**：`bd758de` 的 [`reports/v2/M0-01/mutation.log`](https://github.com/ruoxizhnya/tellurion-orchestration/blob/main/reports/v2/M0-01/mutation.log) 记录三态 SHA256，四轮均「改坏 → 真红 → 逐字节还原 → 复绿」；完整 64 位见 log。摘要：
+
+| 编号 | 改坏点 | 改动前 = 还原后 SHA256 | 改坏态 SHA256 |
+|---|---|---|---|
+| M1 | `spec.go` 的 `VerifySpecHash` / `VerifyProtocolHash` 比较短路 | `e9302c64…f2742` | `981fd86a…bbf99` |
+| M2 | `store.go` 预算按 `trial_id` 去重计数 | `bb38f331…ec61b` | `b3f7ea9b…787aa` |
+| M3 | `conclusion.go` 的空身份拒绝分支短路（legacy 放行） | `b0826be5…39d4d3` | `a535556c…ab6161` |
+| M4 | `conclusion.go` 的 `Trades == nil` 仍判 `passed` | `b0826be5…39d4d3` | `d93d5a3c…e3cec93` |
+
+- **真实票池口径**：spec `c3-replay-50-real`（v1，hash `d679161f…`）共 **50 成员**（按 `delisted_on` 统计：19 退市 / 31 存续；真实窗口与 E-V44-2 夹具 20 / 30 不一致，**未硬凑**）。C4 首版只读 `resolve`（`as_of=2025-01-02`）返回 50 成员，其中 **33 `included` / 17 `delisted`**，`status=ok`、`unavailable_count=0`、四个 research 旗标正确；实际 replay 父作业 `6333…` 的 6 个子请求 `stock_pool` 均为 **33** 只。即 **50 票 spec / 33 票当日可用成员**，不是 50 票全部有 bar。E-V44-2（`avg_test_sharpe=-1.3683`）只作基线，**不冒充本次输出**，两组数字不可直接比较。
 - **已知缺口（归 core / C4 交接）**：协议冻结的 `commission_rate` / `slippage_rate` / `seed` 在下发时被 core worker 的 [`specEnvelope`](https://github.com/ruoxizhnya/tellurion/blob/main/internal/orchestrationworker/spec.go) 静默丢弃；引擎实际成本来自部署配置（`config/analysis-service.yaml` 的 `0.0003` + contracts `fees.DefaultSlippageRate=0.001`）。C3 本次数值恰好等于冻结值，但**靠部署配置巧合，协议并未强制**。
 - **读面边界**：整库不可达（停 PG）时 `GET /api/research/trials/{id}` 先崩在 trial 行读取 ⇒ HTTP 500 `internal`（`/readyz` 503），**不是** `environment_failed`；「账本故障优先」只在 trial 行读得到、账本读不到时成立。已落 orchestration [`api-schema.md` §9](https://github.com/ruoxizhnya/tellurion-orchestration/blob/main/docs/api-schema.md) / [`dataflow.md` §9.1](https://github.com/ruoxizhnya/tellurion-orchestration/blob/main/docs/dataflow.md)。
 
-### 2.4 覆盖率
+### 2.4 旧读面复验（M0 出口 #4，证据 `7cd5a0b`）
 
-| 仓 / 腿 | 本机实测 | 交 CI | 结论 |
+[`reports/v2/M0-01/legacy-readface.log`](https://github.com/ruoxizhnya/tellurion-orchestration/blob/main/reports/v2/M0-01/legacy-readface.log) 在运行中的 `tellurion-c3` 栈上逐项复验（栈为 2026-12-07 新建，无 V2 期遗留对象；取「非研究协议路径产生、早于全部研究作业」的样本）：
+
+| 对象 | 复验结果 |
+|---|---|
+| 旧 run `59c65db6026d019c4ab83a9f8bfdf31f` | `GET /api/runs/jobs/{id}` → 200；字段语义未改；**响应体没有** protocol / registration / trial 字段；列表读面 200 含旧 run |
+| 旧 artifact / provenance | `GET /api/runs/{id}/provenance` → 200；三 hash 可读；可空字段显式 `null` |
+| 旧 evidence | `GET /api/runs/{id}/evidence` → 200（`kind=shadow_spec`）；`evidence-attempts` → 200 `attempts=[]`；`evidence-pack` → 200 两类 `absent`（不是 `present`，也不是 200+空数组） |
+| 旧父作业 `1354572c55636cac74d08e40cc81988d` | `GET /api/runs/parents/{id}` → 200；`status=failed`、`total=3`；子项缺留痕时省略 hash 键，不伪造空值 |
+| 负腿 | 旧 run / artifact / evidence / evidence-pack / parent / skill 的 no-such 请求均返回对应 404；拿旧 run id 查 `/api/research/trials/{id}` → 404 `research_not_found` |
+| 回填检查 | 旧 run / 旧父作业在 `run.research_trials` 的引用行数 = 0 / 0；旧 evidence-pack 两类 absent ⇒ **未回填成预注册** |
+
+**边界（这一条不是通过）**：
+
+1. orchestration 旧读面 DTO **没有** `legacy` / `unfrozen` 字段；`research.ErrLegacyUnfrozen` / `CheckPromotionEligibility` / 409 `legacy_unfrozen` 映射存在，但 `CheckPromotionEligibility` **今天没有生产调用方**，409 映射当前不可达。设计 §10.1「新增 legacy/unfrozen 标记」在 orchestration 旧对象读面上**未落地**。
+2. `legacy_unfrozen` 词实际落在 **agent** 侧轮次读面（`GET /api/explore/runs/{runID}/research-contexts` 对无 `protocol_ref` 的旧 exp 4 返回 `legacy_unfrozen` / `promotable=false`）；它不能替代 orchestration 旧 run / artifact / evidence 的标记。
+3. 「缺结论字段的 legacy 证据行 ⇒ evidence-pack 503 `evidence_unavailable`」只由单测覆盖，真栈 35 行证据字段均完整，**未取得真栈故障样本**；401 / 403 负腿因该栈为 open-access 未覆盖。
+4. 因此 **M0 出口 #4 仍为 partial**：能证明「可读 + 未被回填成预注册」，**不能**证明「读面显式标了 legacy/unfrozen」。这是文档口径下的硬缺口，不是措辞问题。
+
+### 2.5 `-race` 与覆盖率（本机实测 + CI 实况）
+
+| 仓 / 腿 | 本机实测 | 门 | 结论 |
 |---|---|---|---|
-| contracts `4208b17` | **82.5%**（M0 结构腿记录） | — | 有本机数，未在本轮复跑 |
-| data `3f1c445` | **69.1%**（门 54%，M0 结构腿记录） | — | 有本机数，未在本轮复跑 |
-| analytics `724597a` | 未在本轮复测 | 门 72% 交 CI（M0 结构腿口径） | C4 未取得本机数 |
-| orchestration C1 / C3 | **未测** | CI 覆盖率门步骤被跳过 | 无覆盖率结论 |
-| agent C2 | **未测** | CI 覆盖率门步骤被跳过；`cmd/ai` 单包日志 69.2%，不是门结果 | 无覆盖率结论 |
+| orchestration（全仓，C1+C3 代码） | 无 DSN **55.6%**；带 DSN **69.0%**；`go test ./... -race -count=1` 无 DSN 9s / 带 DSN 47s，均 exit 0 | 51% | **本机实测**；两档均高于门；日志见 [`race-coverage.log`](https://github.com/ruoxizhnya/tellurion-orchestration/blob/main/reports/v2/M0-01/race-coverage.log) |
+| agent（全仓，C2+补做） | **68.9%**；`go test ./... -race -count=1 -p 1` exit 0 | 60% | **本机实测**；但**未接 `TEST_DATABASE_DSN`，库侧用例 skip**，不等于 CI 真库腿 |
+| contracts `4208b17` | 82.5%（M0 结构腿记录） | — | 本轮未复跑 |
+| data `3f1c445` | 69.1%（门 54%，M0 结构腿记录） | 54% | 本轮未复跑 |
+| analytics `724597a` | 本轮未复测 | 72%（交 CI） | 无本机数 |
 
-> 结论：C1–C3 的覆盖率**不是本机实测，也没有 CI 门结果**；只能引用结构腿的 contracts / data 本机数，不能把「有测试」写成「覆盖率达标」。
+- **CI 实况**：orchestration `bd758de` / `7cd5a0b` 的 Test（真库腿 + 覆盖率门）与 `-race` 两步均 **success**；覆盖率门已真跑，不是 skipped。唯一红步是 **Staticcheck**（两个未使用的测试帮助符号，来自 `2a67e95`）。agent `603c10e` 的 Test 步红，Coverage gate / `-race` / Staticcheck **skipped**，所以 agent 的 CI 覆盖率 / 竞态门没有结果。
+- **环境**：本机 WinLibs GCC 16.2.0（MinGW-W64 UCRT），`CGO_ENABLED=1`；`-race` 真实可跑。旧 shell 若仍是 `CGO_ENABLED=0`，需把 WinGet 的 `mingw64\bin` 加进 PATH；这不是 CI 结论。
+- **不能写**：不能把「本机两档都过门」写成「CI 覆盖率 / `-race` 通过」；orchestration CI 的 Test/race/coverage 确实绿，但整条 CI 因 Staticcheck 红；agent 的 CI 根本没跑到这两步。
 
-### 2.5 文档工具链（本会话实跑）
+### 2.6 文档工具链（C4 第二版实跑）
 
 | 命令 | 退出码 | 结果 |
 |---|---|---|
@@ -114,21 +165,49 @@ C1–C3 真实验收落地且可复核，C4 回写完成；M0-01 最小切片跑
 | `python tools/check_archive_index.py` | 0 | 归档 121 个文件 / 23 条条目，覆盖完整 |
 | `python tools/check_guide_refs.py` | 0 | guides 跨仓引用仓名全部有效（未给 `--workspace`，只查仓名） |
 
-- 交接包 `docs/V3-HANDOFF/source/01–06` 的 53 条相对链接按迁入 `docs/V3-HANDOFF/source/` 后的位置修正（只改路径前缀，正文内容未改）；`07-v2-*` / `08` / `09` 三份 V2 材料未动。该目录当前未跟踪，不随本报告提交。
+- 交接包 `docs/V3-HANDOFF/source/01–06` 的 53 条相对链接已按迁入位置修正（只改路径前缀，正文内容未改）；`07-v2-*` / `08` / `09` 三份 V2 材料未动。该目录当前未跟踪，不随本报告提交。
 - 本报告新增链接均按仓内相对路径 / 跨仓完整 GitHub URL 书写；最终数字以提交前最后一次运行为准。
+
+### 2.7 M0 出口 5 条（重判）
+
+| # | 出口证据 | 状态 | 依据 / 缺口 |
+|---|---|---|---|
+| 1 | 从冻结协议重放，产出三态结论 | **done（带边界）** | 真实 replay 产出 `failed`；`inconclusive` / `environment_failed` 真实触发；`passed` 无真实触发（仅单测）；agent 协议回测腿真跑但实跑 `expression_template`，未消费冻结 `momentum`；成本/seed 未强制 |
+| 2 | 全部试验计数可查 | **done** | 主账 + attempt 计数 + 预算闸；C3 attempt=2 跨重启；agent exp 12 落 `research_context` |
+| 3 | 协议修订保留旧版本 | **done** | 不可变版本 + 只追加；PG 真库用例；旧 run/trial 不删除 |
+| 4 | 旧 run/artifact/evidence 仍可读且明确 `legacy`/`unfrozen` | **partial** | 可读、404 正确、未回填；但 orchestration 旧读面 DTO **没有** `legacy`/`unfrozen` 字段；`CheckPromotionEligibility` 无生产调用方；设计 §10.1 未落；agent 侧 `legacy_unfrozen` 只覆盖旧轮次坐标，不能替代旧 run/artifact/evidence 标记 |
+| 5 | 无第二账/第二 PIT/第二份 canonical | **done** | OOS 仍写 `run.run_evidence(kind=oos)`；orchestration 只做别名/引用；agent 无第二证据账；本轮未新增第二套实现 |
+
+> **M0 出口结论**：第 4 条仍 **partial**，因此 **不能对外宣称 M0 完成**；其余 4 条 done（#1 带边界）。
+
+### 2.8 阶段门 7 条（按 `05` §8 重判）
+
+| # | 判据 | 状态 | 证据 / 缺口 |
+|---|---|---|---|
+| 1 | 出口证据逐条有可复核的 commit/报告/测试名 | **done** | C1/C2/C3 的 commit、测试名、mutation log、race/coverage log、legacy readface log、CI run 均可复核 |
+| 2 | 有没有把「存在」当「通过」 | **done** | 本报告明确区分「有测试」与「真栈通过」；`passed` 只有单测已如实写 |
+| 3 | 有没有未跑项被写成已通过 | **done** | §5 专列未做/未验证；CI skipped、read 503 单测、legacy 回测未跑通均未写成通过 |
+| 4 | 旧对象是否仍可读、仍标 `legacy` | **partial** | 可读 + 未回填成立；orchestration 旧读面没有 `legacy`/`unfrozen` 字段，设计 §10.1 未落地；agent 标记只覆盖旧轮次坐标 |
+| 5 | 是否出现第二权威（第二账/第二 PIT/第二指标/第二 canonical） | **done** | OOS 仍用既有 `run.run_evidence`；无第二证据账；canonical 只在 contracts；agent 只消费 |
+| 6 | 破坏验证是否真做过、并逐字节还原 | **done** | C1 6 条、C3 4 条、C2 4 条 + N1–N5；三态 SHA256 均在 log；改动前 = 还原后，复绿 exit 0 |
+| 7 | 是否越过本阶段「明确不做」清单 | **done** | M1–M4 未动；未做 `StrategyDefinition`/`PortfolioPolicy`/`ForwardPaper`/双跑/路由/蒸馏/GBDT/真钱；V2 台账未刷新 |
+
+> **阶段门结论**：第 4 条 **partial** ⇒ 按 `05` §8「任一为否/有问题 ⇒ 阶段未完成」，**M0 阶段未完成，不得进入 M1**。第 1/2/3/5/6/7 条为 done。
 
 ## 3. 与设计的偏差
 
-设计真相源：[v3-0-m0-implementation-design.md](../../design/v3-0-m0-implementation-design.md)。以下三类为**实质实施口径差异**，已补进该设计新增的 §14「实施回写（C4）」；其余为验证缺口或已闭合项。
+设计真相源：[v3-0-m0-implementation-design.md](../../design/v3-0-m0-implementation-design.md)。以下为**实质实施口径差异**，已补进该设计 §14；其余为验证缺口或已闭合项。
 
 | # | 设计条款 | 实测 | 判定 | 处置 |
 |---|---|---|---|---|
 | 1 | §1.2 / §9.2：首个切片用 E-V44-2 夹具（50 票：20 退市 / 30 存续） | C3 使用 `c3-replay-50-real`（v1）按真实上市/退市窗口重生成：50 成员（19 退市 / 31 存续）；`as_of=2025-01-02` 的 50 成员中 33 `included` / 17 已退市，实际 replay 子请求 `stock_pool=33`；与夹具 20 / 30 不一致，未硬凑 | 口径差异：结果不可与 E-V44-2 直接比较 | 设计 §14.1；E-V44-2 仍只作基线 |
-| 2 | §2.4 / §9.2：`base_run_spec` 的成本 / seed 是重放唯一来源，不得被请求覆盖 | core worker `specEnvelope` 不接 `commission_rate` / `slippage_rate` / `seed`，静默丢弃；实际值来自部署配置，协议未强制 | **实质偏差（实现缺口）** | 设计 §14.2；归 core / C4 交接，本仓不代做 |
+| 2 | §2.4 / §9.2：`base_run_spec` 的成本 / seed 是重放唯一来源，不得被请求覆盖 | core worker `specEnvelope` 不接 `commission_rate` / `slippage_rate` / `seed`，静默丢弃；agent 补做把冻结成本声明进 `locked_params`，但 core `POST /api/backtest` 契约**没有**成本字段，实际生效值仍来自 core 部署配置；`seed` 无处可发 | **实质偏差（实现缺口）** | 设计 §14.2；归 core / C4 交接，本仓不代做 |
 | 3 | §6.1：DB 故障 / 账本连接失败 ⇒ `environment_failed`，优先级高于 `inconclusive` | 停 core 或账本不可读（trial 行可读）时成立；**整库不可达**时 `GET /api/research/trials/{id}` 返回 500，不返回结论对象 | 读面边界 | 设计 §14.3；已落 orchestration `api-schema.md` §9 / `dataflow.md` §9.1 |
 | 4 | §9.2 / `03` §3.3：`passed` / `failed` / `inconclusive` / `environment_failed` 各取一条真实触发条件 | `failed` / `inconclusive` / `environment_failed` 已真实触发；`passed` 只有单测 | 验证缺口，不是实现偏差 | 设计 §14.4；列入「未做 / 未验证」 |
 | 5 | §9.2：`purge>0` 的 replay 需与 core 切窗一致 | C2 先撞到 orchestration / core 切窗分歧；orchestration `0246b25`（`0dee3dd` cherry-pick）修复；C3 purge 2 + embargo 2 真跑成功 | 已闭合（orchestration 侧） | agent 仓 C2 台账仍写「未修」，属他仓未回写 |
-| 6 | §7.4 / §9.2：agent 消费面 + 跨仓 e2e | C2 只验到「登记 → 写回坐标」；agent → core 回测腿被 service token 拦下 | 验证边界 | 列入「未做 / 未验证」；不写成已通过 |
+| 6 | §7.4 / §9.2：agent 消费面 + 跨仓 e2e | 协议轮次已真跑通（`603c10e`）；但 **legacy 轮次回测仍跑不通**：core 要求 `locked_params`，legacy 没有冻结口径可声明，agent 不代填 | **未闭合（需裁决）** | 设计 §14.5；需用户拍板 legacy 锁值来源（部署配置声明 / 技能声明 / 显式拒绝） |
+| 7 | §2.4 / §7.4：冻结 `base_run_spec.strategy=momentum` 是重放唯一来源 | agent 实际跑 `expression_template`，**未消费**冻结 `momentum`；`CheckOverrides` 只覆盖日期 / 票池 / lookback / 预算 | **实质偏差（实现缺口）** | 设计 §14.6；与 M1 入口「策略身份缺口有解」相关，归 agent，本仓不代做 |
+| 8 | §7.4 / §9.2：orchestration 读 core OOS 报告并写证据 | core 开全闸后，orchestration 的 OOS 证据腿读 `GET /api/backtest/{id}/report` 被能力闸拒（`no_capability_for_route`：该路由不在 core 分析面能力表内） | **实质偏差（core 路由能力表缺口）** | 设计 §14.7；归 core，补路由能力表后再验 |
 
 > 设计文档的 frontmatter `last-verified` / `verified-by` 已按本次回写改为 **2026-12-07**；契约字段、准入与验收定义未改。
 
@@ -136,62 +215,76 @@ C1–C3 真实验收落地且可复核，C4 回写完成；M0-01 最小切片跑
 
 **可用，但「可用」不等于「通过」**：
 
-- `tellurion-c3` 隔离栈当前在跑（本会话 `docker ps` 实测 10 个容器：PG / orchestration / core analysis / worker / data / ai / analytics / risk / strategy / broker；PG 与 orchestration healthy）。C3 的真实 replay 已在此栈实跑 5m51s，产出真实 OOS 证据与 `failed` 结论。
+- `tellurion-c3` 隔离栈当前在跑（C3 真跑使用 PG / orchestration / core analysis / worker / data / ai / analytics / risk / strategy / broker 等容器；PG 与 orchestration healthy）。C3 的真实 replay 已在此栈实跑 5m51s，产出真实 OOS 证据与 `failed` 结论。
+- agent→core 回测腿在**打开 core 真鉴权**的变体栈上真跑通过（服务令牌 `capabilities=run:read,run:execute`；无凭证 401、带令牌通过，未绕过 fail-closed）；legacy 读面复验使用 open-access 形态的另一栈，两者不要混为一条鉴权结论。
 - C3 的 e2e 腿 `TestRealReplayAgainstStack` 是 env-gated：缺 `C3_REAL_ORCHESTRATION_URL` 即 **skip（不是通过）**；坐标缺失直接 `t.Fatalf`，不允许占位值跑假绿。
-- 当前不能由「真栈可用」推出的三件事：① `passed` 没有真实触发；② 成本 / seed 未被协议强制；③ agent → core 回测腿受 service token 限制，C2 未跑成。任何下游引用必须同时带上这三条边界。
+- 当前不能由「真栈可用」推出：① `passed` 没有真实触发；② 成本 / seed 未被协议强制；③ 冻结 `momentum` 未被 agent 消费；④ legacy 回测仍跑不通；⑤ core 路由能力表未补，OOS 证据腿在全闸下会被拒。任何下游引用必须同时带上这些边界。
 
 ## 5. 未做 / 未验证（必须显式列出）
 
 | 项 | 状态 | 说明 |
 |---|---|---|
-| `-race` | **未跑** | C1 / C2 / C3 均未跑；本机无 gcc。CI 的 `-race` 步在三个 commit 上均被前序失败跳过 |
-| 覆盖率门 | **未跑 / 无结果** | C1 / C3 无本机数；C2 无本机门；CI 覆盖率门步骤均被跳过。仅 contracts / data 有结构腿本机数（82.5% / 69.1%），analytics 交 CI |
-| CI 是否跑到该 commit | **跑到，但全红** | orchestration `2d5b017` / `c78c55f` 红在 gofmt；agent `a203944` 红在 `TestExperimentCount_PersistsAcrossRestart`；详见 §6。没有一条 CI 绿 |
-| 真栈是否可用 | **当前可用** | `tellurion-c3` 10 容器在跑；C3 真跑成功。但 `passed` 未真实触发、成本 / seed 未强制、agent → core 回测腿未跑 |
-| C1 破坏验证逐条 SHA256 | **未取得** | 施工回报 6 条；仓内未留 mutation log；需回 C1 原腿补 |
-| C3 破坏验证逐条 SHA256 | **未取得** | TASKS 记录 4 条类型 / 红用例；仓内无逐条 SHA256 留档 |
-| C2 破坏验证 | **已取得** | 4 条，SHA256 三态见 §2.2 与 agent `reports/v2/M0-01/mutation.log` |
-| 旧 run / artifact / evidence 读面 | **未复验** | M0 出口 #4 仍为 partial：legacy 新请求路径已真实联调；旧对象读面未在本轮逐项复验 |
-| agent 侧 `ResearchContext` 消费 | **未做（他仓）** | orchestration TASKS 的 M0 剩余 ③；本会话不碰代码仓 |
-| 全量代码测试 / 真栈改动 | **未做** | 本 C4 会话只读核对 commit / CI / 栈状态；未复跑代码测试、未启动或改栈 |
+| `-race` | **已跑（本机 + orchestration CI）** | orchestration 全仓两档 exit 0，CI `-race` 步 success；agent 本机无 DSN exit 0，但 CI `-race` 被 Test 红跳过；agent 真库腿未覆盖 |
+| 覆盖率门 | **部分有结果** | orchestration 本机 55.6% / 69.0%（门 51%），CI 覆盖率门 success；agent 本机 68.9%（门 60%），CI 覆盖率门 skipped；contracts / data 只有结构腿本机数，analytics 未复测 |
+| CI 是否跑到该 commit | **跑到，但没有一条全绿** | orchestration `bd758de` / `7cd5a0b` 只红 Staticcheck（未使用测试帮助符号，来自 `2a67e95`）；agent `603c10e` 红 `TestExperimentCount_PersistsAcrossRestart`，Coverage gate / `-race` skipped；详见 §6 |
+| 真栈是否可用 | **当前可用** | C3 replay + agent 回测腿均真跑；但 `passed` 未真实触发、legacy 回测未跑通、冻结策略未消费、成本 / seed 未强制 |
+| C1 破坏验证逐条 SHA256 | **已取得** | 6 条，三态 SHA256 见 `mutation-c1.log`；C4 第二版只读核对，未复跑 |
+| C3 破坏验证逐条 SHA256 | **已取得** | 4 条，三态 SHA256 见 `mutation.log`；C4 第二版只读核对，未复跑 |
+| C2 破坏验证 | **已取得** | C2 4 条 + N1–N5，三态 SHA256 见 agent `mutation.log` |
+| 旧 run / artifact / evidence 读面 | **已复验，但 #4 仍 partial** | 可读、404 正确、未回填；orchestration 读面没有 `legacy` / `unfrozen` 字段；agent 读面只覆盖旧轮次坐标，不能替代 |
+| `legacy` 回测 | **未跑通** | core 要求 `locked_params`，legacy 无冻结口径；需裁决锁值来源 |
+| 冻结策略消费 | **未做** | agent 实跑 `expression_template`，不是冻结 `momentum`；`CheckOverrides` 不覆盖 strategy |
+| 成本 / seed 强制 | **未做（core）** | agent 只把成本声明进 `locked_params`；core 契约无成本字段，`seed` 无处可发；实际值来自部署配置 |
+| core 路由能力表 | **未补** | `GET /api/backtest/{id}/report` 不在能力表；全闸下 orchestration OOS 证据腿 `no_capability_for_route` |
+| 读面 503 真栈故障注入 | **未做** | agent `research-contexts` 的未装配 / 读库失败 503 只有单测；orchestration `evidence-pack` 503 亦只有单测 |
+| `passed` 真实触发 | **未取得** | 4 次真跑全 `overall_pass=false`；只有单测映射，不得为凑通过改判据 |
+| C4 第二版全量代码测试 | **未做** | 除本地一次 `go test ./cmd/ai -run TestExperimentCount_PersistsAcrossRestart`（无 DSN，skip）外，未复跑全套；未改业务仓 |
 | V2 台账 / 旧报告 | **未触碰** | 未刷新 V2 计数、未改旧结论、未把 draft 写成 Accepted |
+| orchestration 本地 main | **non-fast-forward** | 本地 `c2b6127`（含 `0dee3dd`）领先/分叉于 `origin/main`；`0dee3dd` 可丢、`c2b6127` 待重落；本轮只读记录，不改仓 |
+| orchestration `AGENTS.md` 覆盖率说明 | **过期，未改** | 记「无 DSN 43.0%」；本轮实测 55.6%；不在 C4 文档仓范围，留给 orchestration 台账 |
 
 ## 6. CI 实测明细
 
 | commit | 仓 | GitHub Actions | 实测结果 |
 |---|---|---|---|
-| `2d5b017` | orchestration | [run 47792368122](https://github.com/ruoxizhnya/tellurion-orchestration/actions/runs/47792368122) | **红在 gofmt**：`internal/httpapi/parents_test.go`、`internal/queue/report_evidence_test.go`；两个文件都不在 C1 改动清单中（C1 commit stat 未含），属 main 既有红。Build / Vet / Govulncheck / Test（真库 + 覆盖率门）/ `-race` / Staticcheck 全部 skipped |
-| `c78c55f` | orchestration | [run 47820011615](https://github.com/ruoxizhnya/tellurion-orchestration/actions/runs/47820011615) | **红在 gofmt**：`internal/queue/report_evidence_test.go`（`88343fa` 引入的 main 既有文件）；C3 未改它。Build / Vet / Test / 覆盖率 / `-race` 全部 skipped |
+| `bd758de` | orchestration | [run 47829813497](https://github.com/ruoxizhnya/tellurion-orchestration/actions/runs/47829813497) | gofmt / Build / Vet / Govulncheck / **Test（真库腿 + 覆盖率门）** / **`-race`** 全部 success；**Staticcheck failure**：`internal/research/design_delta_test.go:77` 的 `stringScalar` 与 `internal/research/research_test.go:24` 的 `testLockedParams` unused（来自 `2a67e95`，非本次补做引入） |
+| `7cd5a0b` | orchestration | [run 47831110334](https://github.com/ruoxizhnya/tellurion-orchestration/actions/runs/47831110334) | 同上：Test / 覆盖率门 / `-race` success；Staticcheck failure（同两处 unused） |
+| `603c10e` | agent | [run 47836395140](https://github.com/ruoxizhnya/tellurion-agent/actions/runs/47836395140) | Gofmt / Build / Vet / Govulncheck / Migrate **success**；**Test failure**：`TestExperimentCount_PersistsAcrossRestart`（`stubBacktestRunner` 不接受 `locked_params`）；Coverage gate / `-race` / Staticcheck **skipped** |
+| `a203944` | agent | [run 47802582292](https://github.com/ruoxizhnya/tellurion-agent/actions/runs/47802582292) | 同上：Test 红，Coverage gate / `-race` / Staticcheck skipped；该红在 `ec9aeab` 已存在 |
+| `2d5b017` | orchestration | [run 47792368122](https://github.com/ruoxizhnya/tellurion-orchestration/actions/runs/47792368122) | 首版记录：红在 gofmt（`parents_test.go` / `report_evidence_test.go`）；后续 `bd758de` 已修 gofmt，但当前红点变为 Staticcheck |
+| `c78c55f` | orchestration | [run 47820011615](https://github.com/ruoxizhnya/tellurion-orchestration/actions/runs/47820011615) | 首版记录：红在 gofmt（`report_evidence_test.go`）；后续 `bd758de` 已修 |
 | `0246b25` / `571872a` | orchestration | 无独立 check-run（0） | 与 `c78c55f` 同一次推送；GitHub 只对 head 生成 check-run |
-| `a203944` | agent | [run 47802582292](https://github.com/ruoxizhnya/tellurion-agent/actions/runs/47802582292) | Gofmt / Build / Vet / Govulncheck / Migrate **success**；Test **failure**：`TestExperimentCount_PersistsAcrossRestart`（`stubBacktestRunner` 不接受 `locked_params`）；Coverage gate / `-race` / Staticcheck skipped。同一失败在上一提交 `ec9aeab`（[run 47772510005](https://github.com/ruoxizhnya/tellurion-agent/actions/runs/47772510005)）已存在，属 main 既有红，不是 C2 引入 |
 
-> 结论：C1–C3 **都有 CI 跑到对应 commit**，但**没有一条绿**；orchestration 的 CI 在 gofmt 处止步，agent 的 CI 在 Test 处止步。不能写「CI 通过」，也不能把 skipped 的 `-race` / 覆盖率门写成已跑。
+> 结论：**没有一条 CI 全绿**。orchestration 的测试 / 覆盖率门 / `-race` 已真实跑绿，红只在 Staticcheck；agent 停在 Test，覆盖率和 `-race` 被 skipped。不能写「CI 通过」，也不能把 skipped 写成已跑。agent 的 `TestExperimentCount_PersistsAcrossRestart` 红是既有测试未跟进 `locked_params` 强制，不是本轮新写用例；按用户决定单独立项，不在本 C4 修。
 
 ## 7. 剩余边界与对下游影响
 
 ### 7.1 剩余边界
 
-1. **成本 / seed 未强制**（core）：协议冻结值与引擎实际取值只靠部署配置巧合；重开条件见 §3 表 #2。下游若换部署配置，C3 的成本口径将不可复现。
-2. **`passed` 无真实触发**：三态映射的 `passed` 分支只有单测；后续若需要真实验证，只能等一次 `overall_pass=true` 的合法真跑，不得为凑通过改参数 / 放宽判据。
-3. **M0 出口 #4 仍 partial**：legacy 新请求路径已真实验；旧 run / artifact / evidence 读面未在本轮逐项复验。
-4. **agent 侧 `ResearchContext` 消费**（agent）：orchestration TASKS 的 M0 剩余 ③，本会话不碰代码仓。
-5. **agent → core 回测腿**（agent / 栈配置）：被 service token / loopback 限制拦下；C2 只验到登记 → 写回坐标。
-6. **CI 既有红**：orchestration 的 gofmt（`report_evidence_test.go`，`88343fa`）与 agent 的 PG 集成测试（`TestExperimentCount_PersistsAcrossRestart`）在 main 上已红；下游看到「CI 未跑」或「本地全绿」时必须同时看这两条。
+1. **M0 出口 #4 / 阶段门第 4 条仍 partial**（orchestration）：旧读面可读、404 正确、未回填，但 DTO 没有 `legacy` / `unfrozen` 字段；设计 §10.1 未落地，`CheckPromotionEligibility` 无生产调用方，409 映射不可达。**需用户拍板**：补 orchestration 旧读面字段（另开实现腿），或明确修改出口 #4 的验收口径；在改口径前不能判 done。
+2. **legacy 回测锁来源未裁决**（agent / core）：core 要求 `locked_params`，legacy 没有冻结口径；agent 不代填。**需用户拍板**：部署配置声明 / 技能声明 / 显式拒绝三选一；选定前 legacy 回测保持未跑通。
+3. **core 路由能力表缺口**（core）：`GET /api/backtest/{id}/report` 不在 core 分析面能力表；全闸下 orchestration OOS 证据腿 `no_capability_for_route`。需 core 补表或明确替代端点，补前该腿不能算通过。
+4. **冻结策略未被消费**（agent）：实际 `expression_template` ≠ 冻结 `base_run_spec.strategy=momentum`；`CheckOverrides` 只覆盖日期 / 票池 / lookback / 预算。与 M1 入口「策略身份缺口有解」相关，需 agent 消费冻结策略或显式拒绝不支持。
+5. **成本 / seed 未强制**（core）：agent 已把成本声明进 `locked_params`，但 core `POST /api/backtest` 契约无成本字段，`seed` 无处可发；实际值来自部署配置。下游换部署配置将不可复现。
+6. **读面 503 未真栈故障注入**（agent / orchestration）：`research-contexts` 未装配 / 读库失败 503 与 `evidence-pack` 503 只有单测；真实故障样本未取得。
+7. **CI 未绿**（orchestration / agent）：orchestration Staticcheck 红在两个未使用测试帮助符号（`2a67e95` 起）；agent Test 红在既有 `TestExperimentCount_PersistsAcrossRestart`（`locked_params`），Coverage gate / `-race` skipped。下游看到「本机绿」时必须同时看这两条。
+8. **`passed` 无真实触发**：三态映射的 `passed` 分支只有单测；后续若需真实验证，只能等一次 `overall_pass=true` 的合法真跑，不得为凑通过改参数 / 放宽判据。
+9. **仓状态备注**（不属代码缺陷）：orchestration 本地 main 为 `c2b6127`，与 `origin/main`（`7cd5a0b`）non-fast-forward；`0dee3dd` 可丢、`c2b6127` 待重落。`AGENTS.md` 的「无 DSN 43.0%」已过期（本轮 55.6%），未改。
 
 ### 7.2 对下游的影响
 
-- **M1 不得因本报告启动**：M0 出口 #4 仍 partial，且成本 / agent 消费两项边界未闭合；M1 需用户单独批准。
-- **可用的下游坐标**：contracts `v0.25.1`（`4208b17`）；orchestration main `c78c55f`（C3 批次）；agent main `a203944`（C2）。两者未打 tag，按 commit 引用。
-- **不得引用为「CI 通过」或「M0 全完成」**：CI 全红、`passed` 未真实触发、成本未强制、出口 #4 partial。负结论 `failed` 是合法平台证据（ADR-052），但不是策略通过。
+- **M1 不得因本报告启动**：M0 出口 #4 partial、阶段门第 4 条 partial，且 legacy 锁来源 / 冻结策略消费 / 成本 seed / core 能力表四项边界未闭合；M1 需用户单独批准。
+- **可用的下游坐标**：contracts `v0.25.1`（`4208b17`）；orchestration `origin/main` `7cd5a0b`；agent `origin/main` `603c10e`；docs 本报告提交。均未打新 tag，按 commit 引用。
+- **不得引用为「CI 通过」或「M0 全完成」**：CI 未全绿、`passed` 未真实触发、旧读面缺标记、legacy 回测未跑通、冻结策略未消费、成本未强制。负结论 `failed` 是合法平台证据（ADR-052），但不是策略通过。
 - **V2 不受影响**：本阶段未刷新 V2 台账数字、未改旧报告结论、未把 draft 写成 Accepted；V2 材料保持原样。
 
 ## 8. 复现与取证边界
 
-- 本会话只读核对：contracts / data / analytics / orchestration / agent 的 `origin/main`（`git fetch` + `merge-base --is-ancestor`）、GitHub Actions check-runs / job steps / failed logs、`tellurion-c3` 栈 `docker ps`、只读 HTTP 探测（trial 结论 / universe resolve）与只读 SQL 查询（trial / OOS / parent plan）；未改任何代码仓、未启动或重启真栈。
-- 未复跑：C1 / C2 / C3 的代码测试、`-race`、覆盖率门；C1 / C3 的破坏验证；旧 run / artifact / evidence 读面。
-- 证据入口：orchestration [`docs/TASKS.md`](https://github.com/ruoxizhnya/tellurion-orchestration/blob/main/docs/TASKS.md) M0 节；agent [`reports/v2/M0-01/mutation.log`](https://github.com/ruoxizhnya/tellurion-agent/blob/main/reports/v2/M0-01/mutation.log) C2 节；core 旧基线 [E-V44-2 OOS 报告](https://github.com/ruoxizhnya/tellurion/blob/main/reports/v2/E-V44-2/oos.md)（只作基线）。
+- C4 首版已只读核对：contracts / data / analytics / orchestration / agent 的 `origin/main`（`git fetch` + `merge-base --is-ancestor`）、`tellurion-c3` 栈 `docker ps`、只读 HTTP 探测（trial 结论 / universe resolve）与只读 SQL 查询（trial / OOS / parent plan）。C4 第二版只读核对：orchestration `7cd5a0b` / `bd758de`、agent `603c10e` 的 `origin/main`、证据日志与 GitHub Actions job/step。两轮均未改任何代码仓、未启动或重启真栈。
+- C4 第二版未复跑 C1 / C2 / C3 的全套代码测试、C1 / C3 破坏验证、旧读面；只本地跑了一次 agent `TestExperimentCount_PersistsAcrossRestart`（无 `TEST_DATABASE_DSN`，按设计 skip），用于确认 CI 红的测试在无库时不会执行。
+- 证据入口：orchestration [`docs/TASKS.md`](https://github.com/ruoxizhnya/tellurion-orchestration/blob/main/docs/TASKS.md) M0 节、[`mutation-c1.log`](https://github.com/ruoxizhnya/tellurion-orchestration/blob/main/reports/v2/M0-01/mutation-c1.log)、[`mutation.log`](https://github.com/ruoxizhnya/tellurion-orchestration/blob/main/reports/v2/M0-01/mutation.log)、[`race-coverage.log`](https://github.com/ruoxizhnya/tellurion-orchestration/blob/main/reports/v2/M0-01/race-coverage.log)、[`legacy-readface.log`](https://github.com/ruoxizhnya/tellurion-orchestration/blob/main/reports/v2/M0-01/legacy-readface.log)；agent [`reports/v2/M0-01/mutation.log`](https://github.com/ruoxizhnya/tellurion-agent/blob/main/reports/v2/M0-01/mutation.log) 的「M0 补做」节；core 旧基线 [E-V44-2 OOS 报告](https://github.com/ruoxizhnya/tellurion/blob/main/reports/v2/E-V44-2/oos.md)（只作基线）。
 - 交接包 `docs/V3-HANDOFF/` 是会话交接材料（当前未跟踪），其 `source/` 快照链接已按迁入位置修正；本报告不把它当成本仓活跃文档入库。
 
 ---
 
-**一句话交接**：C1–C3 真实验收已落且可复核，C4 回写完成；M0-01 最小切片跑通并产出合法 `failed` 负结论，但 CI 全红、`passed` 未真实触发、成本 / seed 未强制、M0 出口 #4 仍 partial，按「部分完成 / 带边界」向下游交接。
+**一句话交接**：C1–C3 真实验收与补做证据已落且可复核，agent 回测腿与 `ResearchContext` 读回也真跑通；但 M0 出口 #4 / 阶段门第 4 条仍 partial（旧读面缺 `legacy`/`unfrozen` 标记），legacy 锁来源、冻结策略消费、成本 / seed、core 能力表未闭合，CI 未全绿，按「部分完成 / 带边界」向下游交接，**不能宣称 M0 完成**。

@@ -2,7 +2,7 @@
 status: active
 type: design
 last-verified: 2026-12-07
-verified-by: "2026-12-07 C4 回写：只读核对 C1–C3 真实验收 commit / origin/main / GitHub Actions 与 tellurion-c3 真栈实跑记录，补记 §14 三类实施偏差；本轮未复跑代码测试、未改业务仓"
+verified-by: "2026-12-07 C4 第二版：只读核对 orchestration 7cd5a0b / bd758de、agent 603c10e 的补做证据与 GitHub Actions；补记 §14.5–§14.7 实施偏差并更新 §14.4 验收状态；本轮未复跑代码测试、未改业务仓"
 ---
 
 # Tellurion V3.0 M0 实现设计：协议化研究的最小纵向切片
@@ -454,19 +454,20 @@ content_hash = lower_hex(sha256(domain_tag + "\n" + canonical_bytes))
 
 ## 14. 实施回写（C4，2026-12-07）
 
-> 本节只记录 C1–C3 真实验收暴露的**实施口径差异**，不改变 §2–§9 的契约字段与验收定义。完整结果报告见 [V3 M0 实施结果](../reviews/2026-12-07/v3-m0-result.md)。
+> 本节只记录 C1–C4 真实验收暴露的**实施口径差异**，不改变 §2–§9 的契约字段与验收定义。完整结果报告见 [V3 M0 实施结果](../reviews/2026-12-07/v3-m0-result.md)。
 
 ### 14.1 真实 replay 的票池口径（与 E-V44-2 夹具不同）
 
 - §1.2 / §9.2 规定首个切片使用 E-V44-2 夹具（50 票：20 退市 / 30 存续）。
 - C3 真栈使用 `c3-replay-50-real`（v1，hash `d679161f…`），按真实 `market.stocks` 上市/退市窗口重生成：**50 成员**（按 `delisted_on` 统计：19 退市 / 31 存续；与 E-V44-2 夹具 20 / 30 不一致，未硬凑）。
-- 本会话只读核对：`resolve(as_of=2025-01-02)` 返回 50 成员，其中 **33 `included` / 17 已退市**，`status=ok`、`unavailable_count=0`、四个 research 旗标正确；实际 replay 父作业的 6 个子请求 `stock_pool` 均为 **33** 只。即 **50 票 spec / 33 票当日可用成员**，不是 50 票全部有 bar。
+- C4 首版只读核对：`resolve(as_of=2025-01-02)` 返回 50 成员，其中 **33 `included` / 17 已退市**，`status=ok`、`unavailable_count=0`、四个 research 旗标正确；实际 replay 父作业的 6 个子请求 `stock_pool` 均为 **33** 只。即 **50 票 spec / 33 票当日可用成员**，不是 50 票全部有 bar。
 - 因此 C3 的 `avg_test_sharpe=-1.7000` 与 E-V44-2 的 `-1.3683` **不可直接比较**；E-V44-2 仍只作基线，不冒充本次输出。
 
 ### 14.2 成本与 seed 未被协议强制
 
 - §2.4 把 `commission_rate` / `slippage_rate` / `seed` 放在 `base_run_spec`，§9.2 要求按冻结值重放。
 - C3 真跑发现：orchestration 下发后，core worker 的 `specEnvelope`（`tellurion:internal/orchestrationworker/spec.go`）不接这三个字段，`json.Unmarshal` 静默丢弃；引擎实际取值来自部署配置（`config/analysis-service.yaml` 的 `backtest.commission_rate=0.0003` + contracts `fees.DefaultSlippageRate=0.001`）。
+- agent 补做（`603c10e`）把协议冻结的 `commission_rate` / `slippage_rate` **声明进** `locked_params`，但 core 的 `POST /api/backtest` 契约**没有成本字段**，实际生效值仍从 core 部署配置读取；`seed` 在请求体里同样无处可发。这不等于协议强制了成本 / 种子。
 - C3 本次数值恰好等于冻结值，但属**部署配置巧合，协议未强制**。重开条件：core 接住三字段（或编排下发 `kind=shadow_spec` 复核实际生效值）。归属 core / C4 交接，不在本设计内改契约。
 
 ### 14.3 `environment_failed` 的读面边界
@@ -478,5 +479,25 @@ content_hash = lower_hex(sha256(domain_tag + "\n" + canonical_bytes))
 ### 14.4 验收状态（不得写成已全面完成）
 
 - 三态中 `failed` / `inconclusive` / `environment_failed` 均有真栈真实触发；`passed` **未取得真实触发**（C3 + 3 条探针共 4 次真跑全 `overall_pass=false`，未继续搜策略；`TestConclusionMapping` 覆盖代码映射）。
-- M0 出口 #4（旧 run / artifact / evidence 读面）仍为 **partial**：legacy 新请求路径已真实联调，旧对象读面未在本轮逐项复验。
-- agent 侧 `ResearchContext` 消费仍在他仓待办；本设计不据此宣称 M0 全面完成。
+- `-race` / 覆盖率已补做：orchestration 全仓无 DSN **55.6%** / 带 DSN **69.0%**（门 51%），两档 `-race` exit 0；agent 全仓 **68.9%**（门 60%），无 DSN `-race` exit 0。agent 的 CI Test 在真库腿红，Coverage gate / `-race` 被 skipped；不能把本机数写成 CI 通过。
+- M0 出口 #4（旧 run / artifact / evidence 读面）仍为 **partial**：`7cd5a0b` 已复验旧 run / provenance / evidence / evidence-pack 均可读、404 正确、未回填成预注册；但 orchestration 旧读面 DTO **没有** `legacy` / `unfrozen` 字段，设计 §10.1 的标记未落地；agent 侧 `legacy_unfrozen` 只覆盖旧轮次坐标，不能替代旧 run / artifact / evidence 的标记。`evidence-pack` 的 503 降级只有单测，真栈无样本。
+- agent 侧 `ResearchContext` 消费已实现（`603c10e`）：`GET /api/explore/runs/{runID}/research-contexts` 真栈覆盖 present / legacy_unfrozen（旧 exp 4 `legacy_unfrozen`、不可晋级；未知 run 返回空集）；`invalid` 与未装配 / 读库失败两条 503 仍只有单测。
+- 结论：M0 结构、真实验收与补做证据均落地，但 **#4 partial + 上述边界，不得宣称 M0 全面完成**。
+
+### 14.5 legacy 回测的锁值来源未裁决
+
+- `603c10e` 真栈发现：core 自 V-40.P2 起缺 `locked_params` 即 400 `params_unlocked`；协议轮次可原样声明冻结的 `fill_timing` / `slippage_rate` / `commission_rate`，但 **legacy 轮次没有冻结口径可声明**，agent 不代填，因此 legacy 回测仍跑不通。
+- 处置未定：legacy 锁值只能来自①部署配置声明、②技能显式声明、③显式拒绝（让 legacy 回测保持不可执行）。这是产品/契约裁决，不是 agent 单侧能自补的默认值。
+- 在裁决前，报告只能写「协议轮次回测已真跑通；legacy 轮次未跑通」，不得写成全部回测可用。
+
+### 14.6 冻结策略标识未被 agent 消费
+
+- §2.4 / §7.4 要求 agent 按冻结 `base_run_spec.strategy=momentum` 重放；实跑 `603c10e` 的 core 日志显示 `strategy=expression_template`，即 **冻结的策略标识在 agent 侧未被消费**。
+- agent 的 `CheckOverrides` 只覆盖日期 / 票池 / lookback / 预算，不校验 `strategy`；这不是「参数一致」就能替代的，因为实际执行策略与冻结协议不同。
+- 与 M1 入口「策略身份缺口有解」相关：在 M1 之前，agent 要么消费冻结策略，要么显式拒绝不支持的策略，二选一；不得用 `expression_template` 的结果冒充 `momentum` 重放。
+
+### 14.7 core 路由能力表缺口
+
+- core 开全闸（真 `JWT_SECRET` + 服务令牌）后，orchestration 的 OOS 证据腿读 `GET /api/backtest/{id}/report` 被能力闸拒：`no_capability_for_route`。该路由不在 core 分析面能力表内。
+- 这不是 orchestration 的鉴权错误；是 core 路由能力表 / 服务令牌 capability 的登记缺口。需 core 补表（或给出替代端点）后重验该腿；补前不能把全闸下的 OOS 证据腿写成通过。
+- 归属 core，本设计不改 core 能力表；C4 只登记。
