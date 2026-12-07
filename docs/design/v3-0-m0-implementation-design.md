@@ -2,7 +2,7 @@
 status: active
 type: design
 last-verified: 2026-12-07
-verified-by: "2026-12-07 C4 第二版：只读核对 orchestration 7cd5a0b / bd758de、agent 603c10e 的补做证据与 GitHub Actions；补记 §14.5–§14.7 实施偏差并更新 §14.4 验收状态；本轮未复跑代码测试、未改业务仓"
+verified-by: "2026-12-07 C4 第三版：只读核对 orchestration 7bf832a（M0 出口 #4 旧读面 registration 标记）的 15 文件、api-schema §10 / dataflow §10 / TASKS；在 7bf832a 临时快照实跑 gofmt/build/vet/全量 test/-race 与 Registration/PG 测试；补记 §14.8 并更新 §14.4；未改业务仓"
 ---
 
 # Tellurion V3.0 M0 实现设计：协议化研究的最小纵向切片
@@ -480,9 +480,9 @@ content_hash = lower_hex(sha256(domain_tag + "\n" + canonical_bytes))
 
 - 三态中 `failed` / `inconclusive` / `environment_failed` 均有真栈真实触发；`passed` **未取得真实触发**（C3 + 3 条探针共 4 次真跑全 `overall_pass=false`，未继续搜策略；`TestConclusionMapping` 覆盖代码映射）。
 - `-race` / 覆盖率已补做：orchestration 全仓无 DSN **55.6%** / 带 DSN **69.0%**（门 51%），两档 `-race` exit 0；agent 全仓 **68.9%**（门 60%），无 DSN `-race` exit 0。agent 的 CI Test 在真库腿红，Coverage gate / `-race` 被 skipped；不能把本机数写成 CI 通过。
-- M0 出口 #4（旧 run / artifact / evidence 读面）仍为 **partial**：`7cd5a0b` 已复验旧 run / provenance / evidence / evidence-pack 均可读、404 正确、未回填成预注册；但 orchestration 旧读面 DTO **没有** `legacy` / `unfrozen` 字段，设计 §10.1 的标记未落地；agent 侧 `legacy_unfrozen` 只覆盖旧轮次坐标，不能替代旧 run / artifact / evidence 的标记。`evidence-pack` 的 503 降级只有单测，真栈无样本。
+- M0 出口 #4（旧 run / artifact / evidence 读面）已由 `7bf832a` 补实现：七处旧读面新增 additive `registration`，旧对象 `legacy_unfrozen` / `legacy=true` / `unfrozen=true` / `promotion_eligible=false`，research 对象取冻结协议原值；`7cd5a0b` 的可读 / 404 / 未回填事实仍成立。详见 §14.8。真栈响应字段因当前栈已回滚未被本轮复验，数据层 43 = 36 research / 7 legacy 已只读 SQL 复核。
 - agent 侧 `ResearchContext` 消费已实现（`603c10e`）：`GET /api/explore/runs/{runID}/research-contexts` 真栈覆盖 present / legacy_unfrozen（旧 exp 4 `legacy_unfrozen`、不可晋级；未知 run 返回空集）；`invalid` 与未装配 / 读库失败两条 503 仍只有单测。
-- 结论：M0 结构、真实验收与补做证据均落地，但 **#4 partial + 上述边界，不得宣称 M0 全面完成**。
+- 结论：M0 出口 5 条均 done（#1 带边界），但 `7bf832a` 的新验收**未做破坏验证**，阶段门 #6 仍 partial；按 `05` §8 不得宣称 M0 完成。
 
 ### 14.5 legacy 回测的锁值来源未裁决
 
@@ -501,3 +501,13 @@ content_hash = lower_hex(sha256(domain_tag + "\n" + canonical_bytes))
 - core 开全闸（真 `JWT_SECRET` + 服务令牌）后，orchestration 的 OOS 证据腿读 `GET /api/backtest/{id}/report` 被能力闸拒：`no_capability_for_route`。该路由不在 core 分析面能力表内。
 - 这不是 orchestration 的鉴权错误；是 core 路由能力表 / 服务令牌 capability 的登记缺口。需 core 补表（或给出替代端点）后重验该腿；补前不能把全闸下的 OOS 证据腿写成通过。
 - 归属 core，本设计不改 core 能力表；C4 只登记。
+
+### 14.8 旧读面 registration 标记（M0 出口 #4 补实现，`7bf832a`）
+
+- `7bf832a`（15 文件 / 5 新增）在七处旧读面新增 additive `registration`：`GET /api/runs/jobs`（列表逐行）、`/api/runs/jobs/{id}`、`/{id}/provenance`（`ProvenanceView` 原样内嵌 + 新键）、`/{id}/evidence`、`/{id}/evidence-attempts`、`/{id}/evidence-pack`（200 / 503 都带）、`GET /api/runs/parents/{id}`。
+- 判据只有一条：`run.research_trials` 是否命中对象坐标（`run_id` 或 `parent_job_id`）；命中取该坐标最新 attempt 的 trial，并读冻结协议原值；不靠证据 `kind` 或时间猜。
+- 旧对象：`registration_mode=legacy_unfrozen`、`legacy=true`、`unfrozen=true`、`promotion_eligible=false`、`reason=no_research_registration`，`evidence_eligibility` 省略；research 对象：`registration_mode` / `evidence_eligibility` 取协议原值（本次 `retrospective_replay` / `research_only`），`legacy=false`，`trial_id` 指向最新 attempt，`reason=not_promotion_eligible`。
+- 判不出来（store 未实现坐标查询 / research 未装配 / 账本读失败 / 协议读不回）一律保守 legacy + 可区分 `reason`（`research_ledger_unconfigured` / `research_ledger_unreachable` / `research_protocol_unreachable`），旧读面仍 200；代价是账本不可达期间 research 对象会被误标 legacy，不反向洗白。
+- 真栈数据层：旧 run `59c65db6…` / 旧父 `1354572c…` 无 trial；研究 run `7eaeb615…` / 研究父 `6333e5fb…` 有 trial；43 jobs = 36 research / 7 legacy。施工时 true stack 使用 `m0-legacy` 覆盖层；当前 18308 已回滚基线，响应字段未复验。
+- 测试：`internal/research` 7 条 `TestRegistration_*`、`internal/httpapi` 4 条 `TestRegistration_*`、`internal/pgstore` 的 `TestPGResearchTrialsByCoordinates`；C4 第三版在 `7bf832a` 临时快照实跑全量 test / `-race`（无 DSN）与 PG 腿通过。CI `7bf832a` 的 Test / 覆盖率门 / `-race` success，Staticcheck 仍红在 `2a67e95` 起的两个未使用符号。
+- **未闭合**：本单未做破坏验证（阶段门 #6），`evidence-pack` 503 分支的 `registration` 未单独断言；worker claim / skills 读面不在本集合。
