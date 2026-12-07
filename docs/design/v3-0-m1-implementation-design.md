@@ -61,7 +61,8 @@ verified-by: "M1 施工设计；字段契约以 contracts v0.26.0 实现为准�
 
 ### 2.0 位置与引用形状
 
-- 包：`contracts/strategy`（`StrategyDefinition`）、`contracts/portfolio`（`PortfolioPolicy`、`RebalanceDecision`、`PolicyRef`），与 `research/` 同级，只放纯形状 + `Validate`，不引业务依赖、不持状态。
+- 包：`contracts/strategy`（`StrategyDefinition`、`SignalRef`、`PolicyRef`）、`contracts/portfolio`（`PortfolioPolicy`、`RebalanceDecision` + 腿/原因/拒绝/四词表），与 `research/` 同级，只放纯形状 + `Validate`，不引业务依赖、不持状态。
+  - **`PolicyRef` 归位说明（与初稿的偏差，2026-12-07 施工回写）**：初稿把 `PolicyRef` 放在 `portfolio/`；实现时按「唯一使用方归位」放进 `strategy/`（当前只有 `StrategyDefinition.portfolio_ref` 用它）。语义无差（同为三元组形状），但**这是一次显式的跨包归位**：若 M2 的 `EvidenceBundle` 或 orchestration 需要独立引用 policy，`PolicyRef` 应搬去 `portfolio/`，届时按「加类型 + 旧类型保留为别名」处理，不做破坏性移动。
 - 引用形状**复用 M0，不复制**：`research.ProtocolRef`、`research.SpecRef` 见 [contracts `research/refs.go`](https://github.com/ruoxizhnya/tellurion-contracts/blob/main/research/refs.go)；形状与校验口径见 [M0 实现设计 §2.5](v3-0-m0-implementation-design.md)。
 - 新增 `PolicyRef{policy_id, version, content_hash}`：与 `SpecRef` 同构（三元组，缺一即拒），单独成类型是为了 domain tag 与错误码能区分「引用的是 policy 而非 spec」。
 - 字段契约**逐字钉死**：实现不得增删字段；确需新字段 ⇒ 升 `version` 到 `v2` 并作废本文对应表。
