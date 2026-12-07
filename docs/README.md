@@ -36,6 +36,7 @@ verified-by: 2026-12-06 新增 V3.0 审查与三份承接设计（Vision 承接 
 | [design/v3-0-target-architecture.md](design/v3-0-target-architecture.md) | **V3.0 目标架构**：业务契约、领域 owner、身份链、读面与 ADR 边界；owner 边界按 ADR-053（Accepted，非亲签）。 |
 | [design/v3-0-migration-plan.md](design/v3-0-migration-plan.md) | **V3.0 迁移计划**：P0、M0–M4 的进入/出口、兼容、回退与明确不做；M0 的施工范围与验收以 M0 实现设计为准。 |
 | [design/v3-0-m0-implementation-design.md](design/v3-0-m0-implementation-design.md) | **V3.0 M0 实现设计**：协议化研究最小切片的字段、canonical/hash、retrospective/research-only、legacy/unfrozen、存储/API、trial 计数、三态结论与各仓验收；只覆盖 M0-01。 |
+| [design/v3-0-m1-implementation-design.md](design/v3-0-m1-implementation-design.md) | **V3.0 M1 实现设计（draft，已授权施工）**：`StrategyDefinition`/`PortfolioPolicy`/`RebalanceDecision` 三形状字段契约、canonical 下沉、fail-closed 矩阵、身份链、Batch/Event 同版本范围、四类归因与 T1–T8 验收；M2–M4 仍未授权。 |
 | [reviews/2026-12-06/v2-progress-v3-alignment.md](reviews/2026-12-06/v2-progress-v3-alignment.md) | **V2 进度与 V3 对齐审查**：V2 三档事实、W0–W5、五要素真栈、阻断链、六分支与 V3 全量覆盖矩阵。 |
 | [design/agentic-self-maintenance.md](design/agentic-self-maintenance.md) | **独立、可选的维护控制面目标**：面向代码、文档与运行维护；不是现行能力，也不是 v2 研究路线 P0~P3 的前置。 |
 
