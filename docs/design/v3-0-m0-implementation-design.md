@@ -2,7 +2,7 @@
 status: active
 type: design
 last-verified: 2026-12-07
-verified-by: "2026-12-07 C4 第三版：只读核对 orchestration 7bf832a（M0 出口 #4 旧读面 registration 标记）的 15 文件、api-schema §10 / dataflow §10 / TASKS；在 7bf832a 临时快照实跑 gofmt/build/vet/全量 test/-race 与 Registration/PG 测试；补记 §14.8 并更新 §14.4；未改业务仓"
+verified-by: "2026-12-07 C4 第四版：只读核对 orchestration fa496b5（阶段门 #6 六条 registration mutation + Staticcheck 修复）的 3 文件与 mutation-registration.log；在 fa496b5 临时快照实跑 gofmt/build/vet/全量 test/-race、Registration/PG 测试与 staticcheck v0.8.2；补记 §14.9，更新 §14.4 / §14.8；未改业务仓"
 ---
 
 # Tellurion V3.0 M0 实现设计：协议化研究的最小纵向切片
@@ -476,13 +476,13 @@ content_hash = lower_hex(sha256(domain_tag + "\n" + canonical_bytes))
 - C3 真栈实测：停 core 或把 `run.run_evidence` 改名（trial 行可读、账本不可读）时，`GET /api/research/trials/{id}` 返回 HTTP 200 + `environment_failed`，且优先于已成立的 `failed`；但**整库不可达**（停 PG）时该端点先崩在 trial 行读取，返回 HTTP 500 `internal`（`/readyz` 503），不返回结论对象。
 - 结论：「账本故障优先」成立的前提是 trial 行可读、账本不可读；整库不可用应按 500 如实暴露，不是 `environment_failed`。已登记在 orchestration `api-schema.md` §9 / `dataflow.md` §9.1。
 
-### 14.4 验收状态（不得写成已全面完成）
+### 14.4 验收状态（M0 完成；边界不消失）
 
 - 三态中 `failed` / `inconclusive` / `environment_failed` 均有真栈真实触发；`passed` **未取得真实触发**（C3 + 3 条探针共 4 次真跑全 `overall_pass=false`，未继续搜策略；`TestConclusionMapping` 覆盖代码映射）。
-- `-race` / 覆盖率已补做：orchestration 全仓无 DSN **55.6%** / 带 DSN **69.0%**（门 51%），两档 `-race` exit 0；agent 全仓 **68.9%**（门 60%），无 DSN `-race` exit 0。agent 的 CI Test 在真库腿红，Coverage gate / `-race` 被 skipped；不能把本机数写成 CI 通过。
+- `-race` / 覆盖率已补做：orchestration 全仓无 DSN **55.6%** / 带 DSN **69.0%**（门 51%），两档 `-race` exit 0；`fa496b5` 的 CI Test（真库 + 覆盖率门）/ `-race` / Staticcheck 全绿。agent 全仓 **68.9%**（门 60%），无 DSN `-race` exit 0；但 agent 的 CI Test 在真库腿红，Coverage gate / `-race` 被 skipped；不能把 agent 本机数写成 CI 通过。
 - M0 出口 #4（旧 run / artifact / evidence 读面）已由 `7bf832a` 补实现：七处旧读面新增 additive `registration`，旧对象 `legacy_unfrozen` / `legacy=true` / `unfrozen=true` / `promotion_eligible=false`，research 对象取冻结协议原值；`7cd5a0b` 的可读 / 404 / 未回填事实仍成立。详见 §14.8。真栈响应字段因当前栈已回滚未被本轮复验，数据层 43 = 36 research / 7 legacy 已只读 SQL 复核。
 - agent 侧 `ResearchContext` 消费已实现（`603c10e`）：`GET /api/explore/runs/{runID}/research-contexts` 真栈覆盖 present / legacy_unfrozen（旧 exp 4 `legacy_unfrozen`、不可晋级；未知 run 返回空集）；`invalid` 与未装配 / 读库失败两条 503 仍只有单测。
-- 结论：M0 出口 5 条均 done（#1 带边界），但 `7bf832a` 的新验收**未做破坏验证**，阶段门 #6 仍 partial；按 `05` §8 不得宣称 M0 完成。
+- 结论：M0 出口 5 条均 done（#1 带边界）；阶段门 #6 由 `fa496b5` 六条 registration mutation + Staticcheck 转绿补齐（§14.9），7 条全部 done，按 `05` §8 **M0 完成**。M0 完成不自动授权 M1；§14.5 / §14.6 的 legacy 锁来源与冻结策略消费仍是 M1 前置。
 
 ### 14.5 legacy 回测的锁值来源未裁决
 
@@ -502,12 +502,31 @@ content_hash = lower_hex(sha256(domain_tag + "\n" + canonical_bytes))
 - 这不是 orchestration 的鉴权错误；是 core 路由能力表 / 服务令牌 capability 的登记缺口。需 core 补表（或给出替代端点）后重验该腿；补前不能把全闸下的 OOS 证据腿写成通过。
 - 归属 core，本设计不改 core 能力表；C4 只登记。
 
-### 14.8 旧读面 registration 标记（M0 出口 #4 补实现，`7bf832a`）
+### 14.8 旧读面 registration 标记（M0 出口 #4 补实现，`7bf832a`；证据 `fa496b5`）
 
 - `7bf832a`（15 文件 / 5 新增）在七处旧读面新增 additive `registration`：`GET /api/runs/jobs`（列表逐行）、`/api/runs/jobs/{id}`、`/{id}/provenance`（`ProvenanceView` 原样内嵌 + 新键）、`/{id}/evidence`、`/{id}/evidence-attempts`、`/{id}/evidence-pack`（200 / 503 都带）、`GET /api/runs/parents/{id}`。
 - 判据只有一条：`run.research_trials` 是否命中对象坐标（`run_id` 或 `parent_job_id`）；命中取该坐标最新 attempt 的 trial，并读冻结协议原值；不靠证据 `kind` 或时间猜。
 - 旧对象：`registration_mode=legacy_unfrozen`、`legacy=true`、`unfrozen=true`、`promotion_eligible=false`、`reason=no_research_registration`，`evidence_eligibility` 省略；research 对象：`registration_mode` / `evidence_eligibility` 取协议原值（本次 `retrospective_replay` / `research_only`），`legacy=false`，`trial_id` 指向最新 attempt，`reason=not_promotion_eligible`。
 - 判不出来（store 未实现坐标查询 / research 未装配 / 账本读失败 / 协议读不回）一律保守 legacy + 可区分 `reason`（`research_ledger_unconfigured` / `research_ledger_unreachable` / `research_protocol_unreachable`），旧读面仍 200；代价是账本不可达期间 research 对象会被误标 legacy，不反向洗白。
 - 真栈数据层：旧 run `59c65db6…` / 旧父 `1354572c…` 无 trial；研究 run `7eaeb615…` / 研究父 `6333e5fb…` 有 trial；43 jobs = 36 research / 7 legacy。施工时 true stack 使用 `m0-legacy` 覆盖层；当前 18308 已回滚基线，响应字段未复验。
-- 测试：`internal/research` 7 条 `TestRegistration_*`、`internal/httpapi` 4 条 `TestRegistration_*`、`internal/pgstore` 的 `TestPGResearchTrialsByCoordinates`；C4 第三版在 `7bf832a` 临时快照实跑全量 test / `-race`（无 DSN）与 PG 腿通过。CI `7bf832a` 的 Test / 覆盖率门 / `-race` success，Staticcheck 仍红在 `2a67e95` 起的两个未使用符号。
-- **未闭合**：本单未做破坏验证（阶段门 #6），`evidence-pack` 503 分支的 `registration` 未单独断言；worker claim / skills 读面不在本集合。
+- 测试：`internal/research` 7 条 `TestRegistration_*`、`internal/httpapi` 4 条 `TestRegistration_*`、`internal/pgstore` 的 `TestPGResearchTrialsByCoordinates`；C4 第三版在 `7bf832a`、第四版在 `fa496b5` 的临时快照实跑全量 test / `-race`（无 DSN）与 PG 腿均通过。CI `fa496b5` 的 Test / 覆盖率门 / `-race` / Staticcheck 全绿；`7bf832a` 的 Staticcheck 红已由 `fa496b5` 清除。
+- **边界（不推翻 M0 完成）**：`evidence-pack` 503 分支的 `registration` 未单独断言；当前 18308 已回滚基线，响应字段未复验；worker claim / skills 读面不在本集合。
+
+### 14.9 阶段门 #6 破坏验证与 Staticcheck（`fa496b5`）
+
+- `fa496b5`（`origin/main`，3 文件 / +173−11）是 `7bf832a` 的 fast-forward：只删除两处 Staticcheck U1000 测试帮助符号（`stringScalar` / `testLockedParams`），并新增 [`mutation-registration.log`](https://github.com/ruoxizhnya/tellurion-orchestration/blob/main/reports/v2/M0-01/mutation-registration.log)。
+- 六条破坏验证均在独立 detached worktree 执行「基线 SHA256 → 改坏 → 真红 `exit 1` + FAIL → 逐字节还原 → 基线 SHA256」；还原后四文件 `sha256` / `git hash-object` 与基线一致，worktree `git status` 空，共享 checkout 未触碰。
+
+| 编号 | 改坏点 | 红用例（摘要） | 改坏态 SHA256 | 还原后 = 基线 |
+|---|---|---|---|---|
+| M1 | `Registrations` 的 `if !hit` → `if hit` | research 5 条；httpapi 六读面 + research 对象误标 | `38b20441…dffa4` | `7d2e7033…07bd7` |
+| M2 | `LegacyRegistration` 的 `Legacy` / `Unfrozen` 翻 `false` | research 5 条；httpapi 3 条（含六读面） | `535d3a61…add9b5` | `7d2e7033…07bd7` |
+| M3 | `CheckPromotionEligibility` 开头 `if true { return nil }` | 读面 `promotion_eligible` + `TestLegacyUnfrozenCannotBePromoted` 同红 | `f6dbd8a5…a57222` | `b0826be5…39d4d3` |
+| M4 | 账本读失败不再保守 legacy | research / httpapi 各 1 条；GET 仍 200，标记红 | `db323aaa…bc1112` | `7d2e7033…07bd7` |
+| M5 | `registrationOf` 的 `s.rsvc == nil` 不再保守 | `TestRegistration_WithoutResearchStoreIsConservative` | `f51983c0…98ab5e` | `5ca2a78a…77056d` |
+| M6 | PG `TrialsByCoordinates` 的 run 轴改恒假 | `TestPGResearchTrialsByCoordinates`（真库腿） | `acd9f061…f17afca` | `3b4ef937…603da0` |
+
+- M3 的同一改坏同时打红读面 `promotion_eligible` 与 409 `legacy_unfrozen` 的判据 `TestLegacyUnfrozenCannotBePromoted`，证明两者同源；M4 的红的是标记而非状态码（GET 仍 200），符合「账本坏了读面不塌」。
+- 破坏项 M1 还原时曾 `cp` 同名 basename 的错备份，被编译错误当场拦下，随即在验证专用 detached worktree 用 `git checkout` 纠正并 hash 核回基线；共享 checkout 未受影响，log 已如实记录。
+- **Staticcheck**：删除的两个符号在仓内零残留引用；`NewStringScalar` 生产函数未动。C4 第四版在 `fa496b5` 临时快照跑 `staticcheck` v0.8.2 EXIT=0；CI [run 47850192948](https://github.com/ruoxizhnya/tellurion-orchestration/actions/runs/47850192948) completed / success，所有步骤（含 Staticcheck）全绿。
+- 结论：阶段门 #6 转 **done**；M0 出口 5 条 + 阶段门 7 条全部 done，M0 完成。M1 仍需单独授权。
