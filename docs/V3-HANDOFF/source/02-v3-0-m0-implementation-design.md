@@ -1,0 +1,453 @@
+---
+status: active
+type: design
+last-verified: 2026-12-06
+verified-by: "依据 ADR-053（Accepted，非亲签）与 V3 迁移计划 M0 出口；只定义 M0-01 字段/身份/存储/API/验收，未在业务仓施工，未复跑真栈"
+---
+
+# Tellurion V3.0 M0 实现设计：协议化研究的最小纵向切片
+
+> **本文是 M0 的实施设计，不是完成报告。** 它定义「协议化研究」最小切片的字段、身份、存储、API 与验收；**没有一项因为本文而变成已实现**。
+> **只做 M0-01。** 不做 `StrategyDefinition` / `PortfolioPolicy`（M1）、`ForwardPaper` / 双重复核（M2）、双跑与退役（M3）、路由/蒸馏（M4）、真钱、S1 百轮、V2 真栈 V1 补洞。
+> **不改 V2 计数、不改旧报告结论。** 旧 `E-V44-2` 报告保持原样，标 `legacy/unfrozen`，不得回填成预注册证据。
+
+## 1. 授权、范围与诚实口径
+
+### 1.1 授权边界
+
+- **已确认**：ADR-053 的 owner/身份边界（Accepted，非亲签）；M0 设计、契约、存储/API 与验收。
+- **未授权**：M1–M4 代码工单、真钱/XTP、V-42 路由、V3 蒸馏、Hawkes/TSFM、`StrategyDefinition`、`PortfolioPolicy`、`ForwardPaper`。
+- **不改其他仓**：本文只落在 docs；业务仓的实现与发版由各自会话按本设计执行。core 不派 M0 施工会话，orchestration 复用既有 core WFA API。
+
+### 1.2 首个切片：历史结果的协议化重放
+
+复用 `E-V44-2` 的研究夹具：
+
+| 项 | 冻结值 |
+|---|---|
+| 票池 | 50 只（20 只退市 + 30 只存续），逐票来源与上市/退市窗口进 `UniverseSpec` |
+| 策略 | `momentum`，`top_n=5`，`lookback_days=10` |
+| 折数 | 3（train 90 / test 90 / step 90） |
+| 隔离带 | `purge=2` + `embargo=2` |
+| 成交/成本 | `fill_timing=next_open`，`commission=0.0003`，`slippage=0.001` |
+| 区间 | 2025-01-02 .. 2026-11-13 |
+
+**它是历史结果的协议化重放，不是事前预注册**：
+
+- 旧报告标 `legacy/unfrozen`；新协议标 `registration_mode=retrospective_replay`、`evidence_eligibility=research_only`。
+- 可以验证冻结、身份、重放、三态结论、试验计数。
+- **不得声称**事前预注册、全市场代表性、champion 晋级资格、V1 冻结或平台全面验收。
+- 50 票是事后构造的研究夹具；`UniverseSpec.pit_assertion=not_asserted`，不得因显式 symbols 就宣称历史 Universe PIT 合格。bar 读取仍走 data `ReadBarsAsOf`（ADR-049）。
+
+### 1.3 状态词与不变量
+
+| 词 | 含义 | 不得写成 |
+|---|---|---|
+| `legacy/unfrozen` | 旧探索/旧报告；只读、可复核、不可晋级 | 预注册、已通过 |
+| `retrospective_replay` | 协议在已知结果之后建立，用于验证链路 | 事前预注册 |
+| `research_only` | 结论只作研究证据，不具备 champion 资格 | 平台验收通过、可晋级 |
+| `present/absent/unavailable` | 证据账本三态（ADR-043/048 现有语义） | 三态互借或补默认值 |
+| `passed/failed/inconclusive/environment_failed/uncovered` | 阶段结论 | 把 `inconclusive` 当通过 |
+
+**硬不变量**：
+
+1. 协议创建即冻结；修订只能新版本，旧版本与旧 trial 永久可读。
+2. 失败、人工重试、Agent 重试、参数扰动都产生新 trial/attempt，计数只增不减。
+3. OOS 证据仍写 `run.run_evidence(kind=oos)`；research trial 只存坐标，不建第二证据账。
+4. 缺锁、缺数据、零成交 ⇒ `inconclusive`；依赖故障 ⇒ `environment_failed`；未执行 ⇒ `uncovered`。
+5. 任何 hash 缺失/不匹配 ⇒ 拒绝；不得用「最新版本」或空串补齐。
+
+## 2. M0-01 四类契约最小字段
+
+> 字段是**最小集**；新增字段必须升版本并重算 hash。引用分两类，校验规则不同：
+> - **对象引用**（`research_ref` / `universe_ref` / `label_ref` / `protocol_ref`）：`{id, version, content_hash}` 三元组，缺一即拒绝，必须能在 owner 仓读回。
+> - **版本化外部引用**（`snapshot_ref` / `return_definition_ref` / `metric_caliber_ref` / `cost_model_ref`）：非空、带命名空间/版本的字符串，由 owner 校验其可解析性；不要求三元组，也不当作对象读回。
+> - **可空外部引用**（`baseline_ref` / `benchmark_ref`）：允许 `null`；`null` 有明确语义（无基线/无基准），**不得用空串代替**。非 null 时按版本化外部引用校验。
+> - **来源引用**（`members.source_ref`）：非空 URI/文本，指向逐票来源，不参与 hash 作为对象身份。
+
+### 2.1 `ResearchSpec`
+
+| 字段 | 类型/取值 | 必填 | 说明 |
+|---|---|---|---|
+| `research_id` | 稳定 ID（`[a-z0-9][a-z0-9._-]{2,63}`） | 是 | 研究课题身份，不随版本变 |
+| `version` | `v1` 起 | 是 | 修改授权/问题即新版本 |
+| `owner` | 主体标识 | 是 | 人/角色，不是 Agent 自述 |
+| `investment_question` | 文本 | 是 | 要回答什么 |
+| `economic_hypothesis` | 文本 | 是 | 经济/行为机制 |
+| `counter_hypotheses` | 文本数组（≥1，按字典序） | 是 | 反例与替代解释 |
+| `asset_scope` | 字符串数组 | 是 | 如 `a_share` |
+| `account_scope` | 字符串 | 是 | 账户/组合边界 |
+| `benchmark` | 字符串 | 是 | 基准 |
+| `prediction_horizon_days` | 正整数 | 是 | 预测期 |
+| `holding_horizon_days` | 正整数 | 是 | 持有期 |
+| `capacity_budget` | 非负数字 | 是 | 容量上限 |
+| `risk_budget` | 非负数字 | 是 | 风险预算 |
+| `forbidden_scope` | 字符串数组（可空） | 是 | 禁止范围 |
+| `data_rights` | 文本 | 是 | 数据使用权 |
+| `decision_rights` | 文本 | 是 | 谁可决定推进 |
+| `approval_policy` | 文本 | 是 | 审批规则 |
+| `registration_mode` | `retrospective_replay` | 是 | M0 只允许此值 |
+| `evidence_eligibility` | `research_only` | 是 | M0 只允许此值 |
+| `content_hash` | 64 位小写 hex | 是 | 见 §3 |
+
+### 2.2 `UniverseSpec`
+
+| 字段 | 类型/取值 | 必填 | 说明 |
+|---|---|---|---|
+| `universe_id` / `version` | 同 ResearchSpec 规则 | 是 | 版本化身份 |
+| `membership_rule` | `explicit_symbols`（M0 唯一值） | 是 | 不做动态筛选 |
+| `effective_start` / `effective_end` | `YYYY-MM-DD` | 是 | 区间；结束不得早于开始 |
+| `symbols` | 字符串数组，**升序去重** | 是 | 显式成员 |
+| `listing_age_rule` | 文本 | 是 | 上市年龄规则 |
+| `suspension_rule` | 文本 | 是 | 停牌处理 |
+| `st_rule` | 文本 | 是 | ST 处理 |
+| `liquidity_rule` | 文本 | 是 | 流动性规则 |
+| `price_rule` | 文本 | 是 | 价格规则 |
+| `delisting_rule` | 文本 | 是 | 退市处理 |
+| `corporate_action_rule` | 文本 | 是 | 公司行动 |
+| `members` | 对象数组，**按 `symbol` 升序**：`symbol`、`inclusion_reason`、`source_ref`、`listed_on`、`delisted_on`（在市票为 `null`） | 是 | 逐票原因/来源；与 `symbols` 一一对应；`listed_on` 必填日期，`delisted_on` 可空 |
+| `pit_assertion` | `not_asserted`（M0 唯一值） | 是 | 不得冒充历史 PIT 合格 |
+| `registration_mode` / `evidence_eligibility` | 同 ResearchSpec | 是 | 透传 |
+| `content_hash` | hex | 是 | |
+
+### 2.3 `LabelSpec`
+
+| 字段 | 类型/取值 | 必填 | 说明 |
+|---|---|---|---|
+| `label_id` / `version` | 同规则 | 是 | |
+| `label_type` | `rule_strategy_evaluation` | 是 | **评估标签，不是训练标签** |
+| `return_definition_ref` | `ashare-metric-v1`（core 现有指标口径 ID） | 是 | 引用 core 指标口径，不复制算法；不得自造新 ID |
+| `metric_caliber_ref` | 版本化字符串 | 是 | 显式主指标口径版本；必须与 `return_definition_ref` 可对账 |
+| `primary_metrics` | 字符串数组（升序） | 是 | `avg_test_sharpe` / `avg_test_return` / `avg_degradation` / `overall_pass` 的子集；`undefined` 保留为 undefined，不折成 0 |
+| `benchmark_ref` | 可空版本化外部引用（`null`=无基准） | 是 | 空串拒绝；不猜基准 |
+| `prediction_horizon_days` / `holding_horizon_days` | 正整数 | 是 | 与协议一致 |
+| `signal_time` / `execution_time` | `same_close` / `next_open`（现有 `contracts/engine` 成交时点词表） | 是 | 不新增 `close` 等未登记值 |
+| `label_window` | `train_test_fold` | 是 | M0 语义：逐折 test 窗 |
+| `suspension_policy` / `delisting_policy` / `tradability_policy` | 文本 | 是 | |
+| `cost_treatment` | 文本 | 是 | 扣费口径引用 |
+| `overlap_policy` | 文本 | 是 | 重叠标签处理；M0 无训练标签也要写明 |
+| `registration_mode` / `evidence_eligibility` | 同 ResearchSpec | 是 | |
+| `content_hash` | hex | 是 | |
+
+**明确不做**：标签生成、训练/验证切分、purge/embargo 计算、任何模型训练。purge/embargo 是协议字段。
+
+### 2.4 `ResearchProtocol`
+
+| 字段 | 类型/取值 | 必填 | 说明 |
+|---|---|---|---|
+| `protocol_id` / `version` | 同规则 | 是 | |
+| `research_ref` | `ResearchSpec` 三元组 | 是 | |
+| `snapshot_ref` | 数据集身份 + `data_version`（若有）+ 来源 | 是 | 逐窗实际快照 hash 仍由 run provenance / OOS 证据记录；协议不伪造单一逐窗 hash |
+| `universe_ref` | `UniverseSpec` 三元组 | 是 | |
+| `label_ref` | `LabelSpec` 三元组 | 是 | |
+| `baseline_ref` | 可空版本化外部引用（`null`=无基线） | 是 | 基线；非 null 时按外部引用校验 |
+| `base_run_spec` | 冻结对象：`strategy`、`strategy_params`（升序键/标量）、`start_date`、`end_date`、`initial_capital`、`commission_rate`、`slippage_rate`、`fill_timing`、`seed` | 是 | 重放唯一来源；不得从 replay 请求覆盖 |
+| `wfa_plan` | `train_days/test_days/step_days/min_train_days`：四个**正整数、全部必填**（不是 `domain.WalkForwardParams` 的 `*int` 请求形态） | 是 | 冻结生效值；不得让 core 用默认 250/60/60 补齐 |
+| `purge_embargo` | `{purge_days,embargo_days}`，合计 ≥1 | 是 | 复用 `contracts/run.PurgeEmbargoSpec` 的语义，但协议侧为必填整数 |
+| `parameter_space` | 冻结键值集合（升序键、标量值） | 是 | 重放不得扩张；任何变化必须新协议版本 |
+| `trial_budget` | `{max_trials, counting_rule}`；`max_trials` 计入 **attempt/提交次数**（含失败与重试），不是仅 `trial_id` 去重数 | 是 | 见 §5 |
+| `primary_metric` / `secondary_metrics` | 字符串/升序数组 | 是 | 预注册 |
+| `risk_constraints` | 文本 | 是 | |
+| `cost_model_ref` / `execution_assumptions` | 版本化引用/文本 | 是 | |
+| `random_seeds` | 整数数组（升序） | 是 | |
+| `stopping_rules` | 文本数组（≥1） | 是 | |
+| `pass_fail_inconclusive_rules` | 文本（三态映射） | 是 | 见 §6 |
+| `registration_mode` / `evidence_eligibility` | M0 只允许 retrospective/research_only | 是 | |
+| `frozen_at` | 服务端时间 | 是 | 创建即冻结 |
+| `content_hash` | hex | 是 | |
+
+### 2.5 `ProtocolRef` 与 `ResearchContext`
+
+```text
+ProtocolRef { protocol_id, version, content_hash }
+ResearchContext { protocol_ref, trial_id, registration_mode, evidence_eligibility }
+```
+
+- `ProtocolRef` 供 agent/orchestration 读取与校验；`content_hash` 必须与已登记协议一致。
+- `ResearchContext` 写入 agent 每次 experiment 的 `params`；只作坐标，不改既有 `NumTrials` 语义。
+- 两者不承载结论、不承载订单、不承载审批。
+
+## 3. canonical、域标签与 hash
+
+### 3.1 域标签与算法
+
+每个对象一个版本化域标签：
+
+| 对象 | 域标签 |
+|---|---|
+| ResearchSpec | `tellurion.research.research_spec/v1` |
+| UniverseSpec | `tellurion.research.universe_spec/v1` |
+| LabelSpec | `tellurion.research.label_spec/v1` |
+| ResearchProtocol | `tellurion.research.research_protocol/v1` |
+| ProtocolRef | `tellurion.research.protocol_ref/v1` |
+
+```text
+content_hash = lower_hex(sha256(domain_tag + "\n" + canonical_bytes))
+```
+
+- **hash 排除字段**：`content_hash` 自身与服务端生成的时间字段（`frozen_at`、`created_at`）**不进入 canonical_bytes**。客户端计算 hash 时按同一排除规则；服务端重算并比对。
+- 算法版本随域标签；换编码 = 换标签 = 新 hash 语义。
+- hash 不跨对象复用；同一字节在不同对象下因域标签不同而不同。
+
+### 3.2 canonical bytes 规则
+
+1. UTF-8、无 BOM；只允许 `\n` 换行，不允许 `\r`。
+2. JSON 对象字段**按契约声明顺序**编码；不允许依赖 map 遍历序。
+3. 无多余空白；字符串按 JSON 标准转义；不做 HTML 转义。
+4. 数字只允许整数或十进制定点（禁止科学计数法、NaN、Infinity）。十进制定点统一：**最多 6 位小数，超出即拒绝（不四舍五入）**，去掉末尾 0，去掉前导 0（`0` 除外），不允许 `+` 号与 `-0`。`0.00030` 与 `0.0003` 必须归一成同一字节。
+5. 数组排序规则逐字段定义：`symbols`、`members`（按 `symbol`）、`counter_hypotheses`、`forbidden_scope`、`primary_metrics`、`secondary_metrics`、`random_seeds` 一律升序；`parameter_space` 是字符串→标量的冻结映射，键升序、值只允许标量；其余数组保持声明顺序。
+6. 时间只允许 `YYYY-MM-DD`（日期）或 RFC3339 UTC、**秒级精度、`Z` 结尾**（时间戳，不带小数秒）；不存本地时区。
+7. 空值与缺省：必填字段不得为空；可空字段统一写 `null`（不省略）。数组为空写 `[]`，不写 `null`。
+
+### 3.3 版本与未知字段
+
+- `version` 只接受 `v1`（M0）；未知版本拒绝。
+- 解码一律 `DisallowUnknownFields`；未知字段 → 400 `unknown_field` 并点名。
+- 枚举只接受冻结词表；未知值 → 400 `unknown_enum`。
+- 客户端提交的 `content_hash` 必须与服务器重算值一致；不一致 → 400 `hash_mismatch`。
+- 服务端不让客户端「自报通过」：hash 是派生值，不是声明值。
+
+### 3.4 引用校验
+
+- **对象引用**的 `id/version/content_hash` 必须能在 owner 仓读回；不存在 → 404/422 `ref_not_found`；hash 不匹配 → 409 `ref_hash_mismatch`。
+- **版本化外部引用**必须非空、带命名空间/版本；owner 不认识该 ID/版本 → 400 `unknown_ref`。不按对象读回，也不要求 content_hash。
+- **可空外部引用**（`baseline_ref` / `benchmark_ref`）为 `null` 时跳过解析；非 null 时按上一条校验。空串一律拒绝。
+- **来源引用**只要求非空且是合法 URI/文本；不参与对象身份校验。
+- 不得用「最新版本」隐式解析引用。
+
+## 4. 存储设计
+
+### 4.1 orchestration（协议主账）
+
+| 表 | 主键/唯一 | 字段 | 纪律 |
+|---|---|---|---|
+| `run.research_specs` | PK `(research_id, version)`；UNIQUE `content_hash` | `research_id, version, content_hash, canonical TEXT, owner, created_at` | 不可变；只插不改 |
+| `run.research_protocols` | PK `(protocol_id, version)`；UNIQUE `content_hash` | `protocol_id, version, content_hash, canonical TEXT, registration_mode, evidence_eligibility, frozen_at` | 创建即冻结；无 UPDATE 端点；**不含 parent_job_id** |
+| `run.research_trials` | PK `(protocol_hash, trial_id, attempt)` | `protocol_hash, trial_id, attempt, parent_job_id, agent_run_id, run_id, status, reason, created_at` | 只追加；重试 = 新 `attempt` |
+
+- 迁移前滚、幂等；不改既有 `run.*` 表的语义。
+- OOS 结论仍写 `run.run_evidence(kind=oos)`；`research_trials` 只存坐标，**不是第二证据账**。
+- `parent_job_id` 只出现在 trial 行（replay 时才产生），指向既有 walk-forward 父作业；不复制切窗/锁算法。
+- `run_id` 可空：指向该 trial 读取 OOS 的具体 run（WFA 子腿）；为空时用 `parent_job_id` + 既有父作业汇总定位，不伪造 run 身份。
+
+### 4.2 data（UniverseSpec 版本）
+
+- data-owned 的不可变版本表（schema 名由 data owner 定），至少含：`universe_id, version, content_hash, canonical TEXT, registration_mode, evidence_eligibility, created_at`。
+- 唯一键 `(universe_id, version)` 与 `content_hash`；只插不改。
+- 不建通用研究平台；不复制 PIT 规则；bar 读取仍 `ReadBarsAsOf`。
+- 50 票夹具登记逐票来源/上市/退市窗口/选择原因。
+
+### 4.3 analytics（LabelSpec 版本）
+
+- analytics-owned 的不可变版本表，至少含：`label_id, version, content_hash, canonical TEXT, label_type, metric_caliber_ref, created_at`。
+- 唯一键同上；只插不改。
+- 不建训练/标签生成链路；不接管 core 指标。
+
+## 5. trial identity 与重试计数
+
+### 5.1 identity
+
+- `trial_id`：32 位小写 hex（orchestration 生成）；同一协议下唯一，表示一次**逻辑实验**。
+- `(protocol_hash, trial_id)` 唯一；`attempt` 从 1 单调递增。
+- 重试 = 同 `trial_id` 新 `attempt`；换窗口/换参数 = **新协议版本 + 新 `trial_id`**（协议内字段已冻结，不能靠新 `trial_id` 绕开）。
+- Agent 侧 `NumTrials` 继续累计；orchestration 的 `research_trials` 是操作计数，不替代 `ai.ai_costs` 或 `ai.experiments`。
+
+### 5.2 计数规则
+
+`trial_budget.counting_rule` 固定为 `attempts`，至少覆盖：
+
+1. 每次 replay 提交 = 1 个 attempt；
+2. 失败、人工重试、Agent 重试 = 新 attempt，不覆盖旧行；**重试也占预算**；
+3. `base_run_spec`、`wfa_plan`、`parameter_space` 的任何变化都必须新协议版本；新 `trial_id` 不能绕过冻结；
+4. 同一幂等键重复提交 = 幂等返回，不增加 attempt；
+5. 计数只增不减；删除/隐藏 trial/attempt 不允许。
+
+### 5.3 预算执行
+
+- 提交前按 `count(attempt) + 1` 检查 `max_trials`；超预算 → 409 `trial_budget_exhausted`。
+- 预算耗尽不自动放宽；只能新协议版本（会重算 hash 并保留旧计数）。
+
+## 6. 三态结论映射
+
+### 6.1 输入与判据
+
+以一次 replay 的 OOS 报告为输入，**原样消费 core 的 `overall_pass` 与指标**。`overall_pass` 从 core 现有 `POST /api/walkforward/metrics` 读取（或同一次 `POST /api/walkforward` 响应中的等价值）；**逐折成交数从 `POST /api/walkforward` 的逐窗 `test_result.total_trades`（或子 run 结果）读取**。orchestration 不重算、不推导，也不把 metrics 端点当作成交数来源：
+
+| 条件 | 结论 | 说明 |
+|---|---|---|
+| `oos_status=locked` + `oos_valid=true` + 样本外成交 >0 + `overall_pass=true` | `passed` | 只表示本协议口径下通过；不自动晋级 |
+| `oos_status=locked` + `oos_valid=true` + 样本外成交 >0 + `overall_pass=false` | `failed` | 策略失败，不是平台失败；保留负结论 |
+| 缺锁（`oos_status!=locked` / `oos_valid=false`） | `inconclusive` | 锁不完整不算失败，也不算通过 |
+| 数据覆盖不足 / 票池为空 / 窗口不可判 | `inconclusive` | 缺数据不是策略失败 |
+| 样本外成交 = 0（锁签齐全） | `inconclusive` | 与旧 `E-V44-2` 的 20 天窗反例同口径 |
+| core 不可达 / data 不可达 / DB 故障 / 账本连接失败 | `environment_failed` | 单列，不计入策略失败或成功率；**优先级高于 `inconclusive`** |
+| 账本可达但该行缺失（`absent`）或行存在但坐标残缺（`unavailable`） | `inconclusive` | 缺证据不能当 pass；也不得借 `absent` 冒充环境失败 |
+| 未执行 | `uncovered` | 不得写成 passed |
+
+**优先级**：先判环境/依赖是否可用；不可用 ⇒ `environment_failed`。只有依赖可用、但证据缺失或不可读时，才落 `inconclusive`。`failed` 一旦成立不得被后续环境故障改判。
+
+**`unavailable` 的边界**：整请求连不上账本/DB（连接失败、超时、5xx）⇒ `environment_failed`；账本可达、但单条证据行存在且坐标残缺、或该类证据读不出结论 ⇒ 条目级 `unavailable` ⇒ `inconclusive`。两者不得互借，也不得把连接失败写进条目级 `unavailable`。
+
+### 6.2 结论对象
+
+- `conclusion` 只作读面字段：`status`、`reason`、`report_ref`、`report_hash`、`protocol_ref`、`trial_ref`。
+- 不新建第二证据账；结论引用既有 OOS 证据行。
+- `failed` 必须保留 `overall_pass=false` 与原始指标；不得改写为 `environment_failed`。
+
+### 6.3 与平台/策略分离
+
+- 本切片是 `research_only`：`passed` 也不产生 champion 资格（ADR-052）。
+- `failed` 是策略结论；平台侧可据此完成「能诚实产出负结论」的验收。
+- `inconclusive` 必须写原因，不能折算成 `passed` 或 `failed`。
+
+## 7. API 最小面
+
+### 7.1 orchestration
+
+| 方法/路径 | 用途 | 纪律 |
+|---|---|---|
+| `POST /api/research/specs` | 登记 ResearchSpec | 内部写；校验 hash；幂等键 |
+| `GET /api/research/specs/{id}/{version}` | 读回 | 只读 |
+| `POST /api/research/protocols` | 登记协议 | 创建即冻结；校验全部 refs |
+| `GET /api/research/protocols/{id}/{version}` | 读回 | 只读 |
+| `POST /api/research/protocols/{id}/{version}/replay` | 按冻结协议启动 replay | 只接受幂等键；拒绝覆盖字段 |
+| `GET /api/research/protocols/{id}/{version}/trials` | trial/attempt/计数 | 只读；按创建时间升序 |
+| `GET /api/research/trials/{trial_id}` | 单 trial 坐标与状态 | 只读 |
+
+错误码：`unknown_field`、`unknown_enum`、`hash_mismatch`、`ref_not_found`、`ref_hash_mismatch`、`protocol_frozen`、`protocol_version_mismatch`、`trial_budget_exhausted`、`legacy_unfrozen`。
+
+**鉴权**：与既有服务同口径——写端点 `requireAuth`/service token，读端点按现有公开/受保护策略；不新增匿名写面，不把 MCP/Skill 当授权边界。
+
+### 7.2 data
+
+| 方法/路径 | 用途 | 纪律 |
+|---|---|---|
+| `POST /internal/research/universes` | 登记 UniverseSpec | 内部写；hash 校验 |
+| `GET /internal/research/universes/{id}/{version}` | 读回 | 只读 |
+| `POST /internal/research/universes/{id}/{version}/resolve` | 解析成员 | 必须带 `as_of`；返回 `retrospective_replay/research_only`、`pit_assertion=not_asserted` |
+
+- **不得复用现有显式 symbols 的 `ResolveUniverse` 结果**：现有路径对显式 symbols 恒返回 `PITEligible=true`（`tellurion-data:internal/store/universe.go`）。研究端点必须走独立的 research-only 分支，返回 `pit_eligible=false`、`pit_assertion=not_asserted`、`registration_mode=retrospective_replay`、`evidence_eligibility=research_only`。
+- bar 数据仍由 `ReadBarsAsOf` 执行 PIT；研究端点不新建第二 PIT。
+- 缺 listing 数据 → `unavailable`/`inconclusive`，不得默认放行。
+
+### 7.3 analytics
+
+| 方法/路径 | 用途 | 纪律 |
+|---|---|---|
+| `POST /internal/research/labels` | 登记 LabelSpec | 内部写；hash 校验 |
+| `GET /internal/research/labels/{id}/{version}` | 读回 | 只读 |
+| `GET /internal/research/labels/{id}/{version}/caliber` | 指标口径引用 | 只回引用，不重算指标 |
+
+### 7.4 agent 消费面
+
+- 复用既有 HTTP 客户端（服务凭证、超时、fail-closed）；不新建跨仓 SDK。
+- Agent **只读** orchestration 的 `ResearchSpec` 与 `ResearchProtocol`（按 `protocol_ref` 读取并校验 `content_hash`），用于确认授权、预算与冻结字段；不写研究对象。
+- `StartExploreRequest` 增可选 `protocol_ref`；提供时：
+  - 协议必须存在且 `content_hash` 一致；
+  - 禁止请求里的日期、票池、成本、参数覆盖冻结值；
+  - `MaxTries` 受 `trial_budget` 约束。
+- 每次 experiment 在 `params` 写 `research_context`；写回失败显式降级/失败，不吞错。
+- 无 `protocol_ref` 的旧请求标 `legacy/unfrozen`，保持现有行为但不可晋级。
+
+## 8. 顺次、依赖与发版
+
+| 顺序 | 仓 | 工作 | 门禁 |
+|---|---|---|---|
+| 0 | contracts | 新增 `research` 纯形状包：四对象 + refs + canonical/hash + Validate + golden（四对象均至少两仓共享：orchestration 生产/读取、agent 读取协议/授权、data/analytics 读取外部引用；ADR-053 D1 的 ≥2 使用方条件成立） | 全量测试、shape/wire 守卫、破坏验证；发 MINOR（预计 `v0.25.0`，以实际 latest tag 为准） |
+| 1 | data / analytics（并行） | UniverseSpec / LabelSpec owner 实现 | 全量 build/vet/test；PG 迁移 + 重启读；hash/缺字段/未知键破坏验证 |
+| 2 | orchestration | 协议主账 + replay + trial 计数 | 全量测试；PG 腿有 DSN 必跑；复用 `SubmitWalkForward`、core 窗锁；`overall_pass`/成交数从 core `POST /api/walkforward/metrics`（或同一次 WFA 响应）原样读取，不重算指标 |
+| 3 | agent | 最小消费 + legacy 适配 | 全量测试 + wire guard；无凭证 fail-closed |
+| 4 | core | **不改代码** | 既有 WFA/OOS 端点被 orchestration 复用；e2e 只读 core 指标 |
+
+- 消费者必须使用已发布 tag；**不得用本地 `replace` 冒充已发布依赖**。
+- contracts 发版失败或 tag 未推：下游停在「未升级」，不伪造完成；其他独立工作继续。
+- 发版由 contracts（及后续 owner 仓）按本设计与自身纪律执行；发版前必须通过 §9 对应验收，tag 未推或仓外 `go get` 失败时如实登记，不得伪造「已发布」。
+
+## 9. 验收
+
+### 9.1 各仓最小验收
+
+| 仓 | 验收 | 破坏验证（必须红） |
+|---|---|---|
+| contracts | `go test ./...`；四对象 golden（固定 canonical bytes + hash）；未知字段/未知枚举拒绝；数组排序稳定；ref 校验 | 改一个字段但不改 hash ⇒ `TestHashMismatch` 红；去掉未知字段拒绝 ⇒ 红 |
+| data | `TestUniverseSpecRegister`、`TestUniverseSpecHashMismatch`、`TestUniverseResolutionRetrospectiveNotPIT`（显式 symbols 也必须是 `pit_eligible=false`/`not_asserted`）、`TestDelistedMembership`、`TestRestartRead`（PG） | 接受 hash 不匹配 ⇒ 红；复用显式 symbols 的 `PITEligible=true` ⇒ 红；去掉 listing 校验 ⇒ 退市后仍入选 ⇒ 红 |
+| analytics | `TestLabelSpecRegister`、`TestLabelSpecUnknownReturnDefinition`、`TestLabelSpecHashMismatch`、`TestRestartRead`（PG） | 未知 return definition 放行 ⇒ 红；hash 不匹配放行 ⇒ 红 |
+| orchestration | `TestProtocolFrozen`、`TestProtocolHashMismatch`、`TestReplayIdempotent`、`TestTrialRetryCounts`、`TestReplayUsesFrozenPlan`、`TestOOSEvidenceNotDuplicated`、`TestTrialBudgetExhausted` | 重试覆盖旧 attempt ⇒ 计数不增 ⇒ 红；replay 用请求日期覆盖协议 ⇒ 红 |
+| agent | `TestExploreProtocolRef`、`TestExploreRejectsProtocolOverrides`、`TestExploreLegacyUnfrozen`、`TestResearchContextInParams`、`TestTrialWritebackFailureVisible` | 旧请求写成 `frozen`/`retrospective` ⇒ 红；覆盖冻结字段仍提交 ⇒ 红 |
+| core | 不改代码；e2e 只读 | 不适用（core 不在本切片施工） |
+
+### 9.2 跨仓 e2e
+
+1. 登记 `ResearchSpec` → `UniverseSpec`（50 票，含 20 只退市）→ `LabelSpec` → `ResearchProtocol`，全部 hash 一致。
+2. 用协议冻结值重放；`POST /api/research/protocols/{id}/{version}/replay` 返回 `trial_id`/`parent_job_id`。
+3. OOS 报告落到既有 `run.run_evidence(kind=oos)`；三态映射读出 `passed` / `failed` / `inconclusive` / `environment_failed`。
+4. 重试一次：新 attempt 可见，旧 attempt 保留，预算计数 +1。
+5. 旧探索/旧报告读面：标 `legacy/unfrozen`，不可晋级。
+6. 在可用隔离栈做一次真实重放；旧 `E-V44-2` 只作基线，**不得冒充本次输出**。缺依赖 ⇒ `environment_failed` 并保留未完成项。
+
+### 9.3 四类破坏验证（与计划对齐）
+
+| # | 破坏 | 必须 |
+|---|---|---|
+| 1 | 协议字节改动但不换 hash | 提交拒绝（`hash_mismatch`）|
+| 2 | 重试不计数 / 覆盖旧 attempt | 计数用例红 |
+| 3 | legacy 请求伪装 `frozen`/`retrospective` | 拒绝并保留 `legacy/unfrozen` |
+| 4 | OOS 证据 `unavailable` 仍放行 | 结论为 `inconclusive`，不得 `passed` |
+
+## 10. 兼容、回退与风险
+
+### 10.1 兼容
+
+- 旧 run/artifact/evidence 永久可读；新增 `legacy/unfrozen` 标记，不改旧字段语义。
+- 旧 `E-V44-2` 报告不改结论、不改数字；新协议只引用它作为研究夹具来源。
+- 既有 WFA/窗锁/证据三态/指标权威不变；不建第二 PIT、第二指标、第二证据账。
+- 既有 `ai.experiments` / `NumTrials` 语义不变；`research_context` 只作附加坐标。
+
+### 10.2 回退
+
+- 协议登记或 replay 失败 ⇒ 旧路径继续；不切权威、不改旧数据。
+- contracts 未发版/未升级 ⇒ 下游停在旧 pin；不伪造「已集成」。
+- e2e 缺依赖 ⇒ `environment_failed`；不把未执行写成通过。
+
+### 10.3 风险
+
+| 风险 | 表现 | 防范 |
+|---|---|---|
+| 回填预注册 | 旧报告被标成 `retrospective` 甚至预注册 | `legacy/unfrozen` 永久可见；四类破坏验证第 3 条 |
+| 双账本 | 另建 research evidence 表 | trial 只存坐标；OOS 仍写 `run.run_evidence` |
+| 计数造假 | 重试覆盖/隐藏失败 | attempt 只追加；预算只增不减 |
+| 结论洗白 | `inconclusive` 当 pass，`failed` 当环境失败 | 三态映射固定；结论对象只读 |
+| 依赖冒充 | 本地 `replace` 当已发版 | 只用 tag；发版失败如实登记 |
+| 范围膨胀 | M0 顺手做 M1/M2 | 本文不做 `StrategyDefinition`/`PortfolioPolicy`/`ForwardPaper` |
+
+## 11. 明确不做
+
+- 不做 `StrategyDefinition` / `PortfolioPolicy` / `TargetPortfolio`→`RebalanceDecision`→`OrderIntent`（M1）。
+- 不做双重复核 / `EvidenceBundle` 完整聚合 / `ForwardPaper` / 自动晋级（M2）。
+- 不做双跑切换 / 实际 vs 预期监控 / 再验证 / 退役（M3）。
+- 不做 GBDT/DL / 生成式特征 / 路由 / 蒸馏（M4）。
+- 不做真钱/XTP、S1 百轮、V2 真栈 V1 补洞；其余五支 V2 分支合并与 kit `v0.8.0` 发版属基线整合会话，不属于 M0 设计范围。
+- 不改 V2 计数、不改旧报告结论、不改 Accepted ADR-044~049。
+
+## 12. 跨仓入口
+
+| 仓 | 入口 |
+|---|---|
+| contracts | [tellurion-contracts](https://github.com/ruoxizhnya/tellurion-contracts) |
+| data | [tellurion-data](https://github.com/ruoxizhnya/tellurion-data) |
+| analytics | [tellurion-analytics](https://github.com/ruoxizhnya/tellurion-analytics) |
+| orchestration | [tellurion-orchestration](https://github.com/ruoxizhnya/tellurion-orchestration) |
+| agent | [tellurion-agent](https://github.com/ruoxizhnya/tellurion-agent) |
+| core WFA/窗锁 | [tellurion `pkg/backtest/walkforward`](https://github.com/ruoxizhnya/tellurion/tree/main/pkg/backtest/walkforward) |
+
+- 契约形状以 [contracts `run/windowlock.go`](https://github.com/ruoxizhnya/tellurion-contracts/blob/main/run/windowlock.go) 与 [evidence `pack.go`](https://github.com/ruoxizhnya/tellurion-contracts/blob/main/evidence/pack.go) 为准，不复制。
+- data PIT 以 ADR-049 与 [data `store/bars.go`](https://github.com/ruoxizhnya/tellurion-data/blob/main/internal/store/bars.go) 为准。
+- 本文不复制任何 owner 仓的表结构或端点正文。
+
+## 13. 与其它文档
+
+- owner/身份边界：[ADR-053](../../adr/adr-053-v3-domain-ownership-and-identity.md)（Accepted，非亲签）
+- 平台/策略分离：[ADR-052](../../adr/adr-052-platform-acceptance-vs-strategy-promotion.md)
+- 阶段进入/出口：[v3-0-migration-plan.md](../../design/v3-0-migration-plan.md)
+- V3 目标架构：[v3-0-target-architecture.md](../../design/v3-0-target-architecture.md)
+- V2 基线审查：[V2 进度与 V3 对齐](../../reviews/2026-12-06/v2-progress-v3-alignment.md)
