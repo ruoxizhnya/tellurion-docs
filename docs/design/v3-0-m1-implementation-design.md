@@ -118,15 +118,17 @@ verified-by: "M1 施工设计；字段契约以 contracts v0.26.0 实现为准�
 
 | 字段（JSON 名） | Go 类型 | 必填 | 语义 |
 |---|---|---|---|
-| `decision_id` | `string` | 是 | 32 位小写 hex（复用 [`pkg/decision/model.go`](https://github.com/ruoxizhnya/tellurion/blob/main/pkg/decision/model.go) 的 `NewDecisionID` 口径：16 字节密码学随机 → hex；**不自造新格式**） |
+| `decision_id` | `string` | 是 | 32 位小写 hex，**内容派生**：`canonical.Hash("tellurion.portfolio.decision_id/v1", {run_id, definition_hash, policy_hash, as_of, from_portfolio_hash, target_portfolio_hash})` 的前 32 字符。**不用随机数**（`pkg/decision.NewDecisionID` 的随机口径不适用于本对象）：M1 出口 #1 要求「可重放」，随机 ID 会让同一次决策在重放时换身份，幂等也随之失效 |
 | `run_id` | `string` | 是 | 归属 run |
-| `definition_hash` | `string` | 是 | 64 位 hex；缺失即失败（fail-closed），不得回退到「最新定义」 |
-| `policy_hash` | `string` | 是 | 64 位 hex（= `PortfolioPolicy.content_hash`） |
+| `definition_hash` | `string` | 是 | 64 位 hex；缺失即失败（fail-closed），不得回退到「最新定义」；`failure_reason == missing_definition` 时允许为空（见下方「条件耦合」） |
+| `policy_hash` | `string` | 是 | 64 位 hex（= `PortfolioPolicy.content_hash`）；`failure_reason == missing_policy` 时允许为空 |
+| `dataset_snapshot_hash` | `string` | 是 | 64 位 hex，**输入数据快照身份**（`failure_reason != ""` 时允许为空）。此前版本缺此项，导致落账时只能拿组合 hash 顶替 —— 那是把「哪份数据」写成「哪个组合」，属伪造身份，禁止 |
+| `info_set_hash` | `string` | 是 | 64 位 hex，**信息集身份**（同上条件） |
 | `as_of` | `string` | 是 | RFC3339 UTC（`Z` 结尾，秒级） |
 | `from_portfolio_hash` | `string` | 是 | 当前组合身份（持仓 + 现金的 canonical，口径见 §3.3） |
 | `target_portfolio_hash` | `string` | 是 | 目标组合身份（同口径） |
 | `orders` | `[]OrderLeg{symbol, side, delta_weight, to_weight}` | 否 | `side ∈ {buy, sell}`；按 `symbol` 升序入 canonical；`delta_weight` = `to_weight` − 当前权重，符号必须与 `side` 一致 |
-| `reasons` | `[]LegReason{symbol, reason}` | 是（每标的必有） | `reason ∈ {open, increase, reduce, close, hold_in_band, excluded_not_in_universe, excluded_no_price, excluded_rank}`；按 `symbol` 升序 |
+| `reasons` | `[]LegReason{symbol, reason}` | 决策成立时每标的必有；失败决策允许 `[]` | `reason ∈ {open, increase, reduce, close, hold_in_band, excluded_not_in_universe, excluded_no_price, excluded_rank}`；按 `symbol` 升序 |
 | `rejected` | `[]RiskRejection{leg_index, gate, reason}` | 否 | 风控回写；按 `leg_index` 升序；`gate` 取 `GateOrderSteps()` 的既有 Gate 值 |
 | `est_cost` | `float` | 是 | 预期成本占名义额比例（6 位小数内） |
 | `est_turnover` | `float` | 是 | 预期换手（占总资产） |
@@ -135,6 +137,18 @@ verified-by: "M1 施工设计；字段契约以 contracts v0.26.0 实现为准�
 
 - 域标签：`tellurion.portfolio.rebalance/v1`。
 - **`failure_reason != ""` 时 `orders` 必须为空**：只允许「整笔成立」或「整笔不成立」，不做部分执行（部分执行会把失败原因藏在半个组合里）。
+- **条件耦合（`Validate` 必须实现，2026-12-07 施工期修正）**：
+  - `failure_reason == ""` ⇒ `definition_hash` / `policy_hash` / `dataset_snapshot_hash` / `info_set_hash` / `from_portfolio_hash` / `target_portfolio_hash` 六项**全部**为 64 位 hex；
+  - `failure_reason == missing_definition` ⇒ 允许 `definition_hash` 空；
+  - `failure_reason == missing_policy` ⇒ 允许 `policy_hash` 空；
+  - **其余任何** `failure_reason` 非空时，上述六项的身份项仍必须合法（失败原因不能成为「跳过身份校验」的后门）；
+  - 不满足 ⇒ `Validate` 直接拒。没有这条耦合，`missing_definition` 这种失败决策根本表示不出来 —— 这是形状刚落地就暴露的缺陷（core T4 实测）。
+- **失败决策的 `reasons` 允许为空数组**：`reasons` 是「逐标的处置」，仅在决策成立时有意义；失败原因由 `failure_reason` 唯一承载，**不得**用 `reasons` 复述（那也是第二份原因）。
+- **`reasons` 三桶一致性（单一产者 = 重算，policy 的只作交叉校验）**：
+  1. 持有且不在 target ⇒ `close`（policy 侧可能是 `excluded_rank` / `excluded_not_in_universe`，允许不一致，这类跨桶差异不算冲突）；
+  2. 不持有且不在 target ⇒ policy 必须给 `excluded_rank` / `excluded_no_price` / `excluded_not_in_universe` 之一；
+  3. 在 target ⇒ 按 `Δ` 判定 `open` / `increase` / `reduce` / `hold_in_band`；policy 给 `hold_in_band` 时 `|Δ|` 必须 ≤ 1e-9。
+  - 第 2、3 桶不一致 ⇒ `ErrReasonsInconsistent`；第 1 桶不校验 policy 值（防止把「持有却被淘汰」误判成冲突）。
 - `reasons` 的枚举**没有**「换手超限」「权重和超限」这类项，因此这些失败只能用 `failure_reason` 承载；`reasons` 期间按 §4 的规则填既有枚举，**不得自造新枚举值**（`05` §3 禁止把未覆盖写成通过）。
 
 ### 2.4 `TargetPortfolio` 与 `OrderIntent` 的处置（不新增第四形状）
@@ -337,7 +351,7 @@ OrderIntent.decision_id
 | T1 | contracts | **只放字节原语与形状**：新增导出包 `canonical/`（`Object/String/Float/Number/Hash/SortStrings/SortInt64`）；`research` 委托化；`strategy`/`portfolio` 三形状 + `PolicyRef` + `SignalRef`，**无派生方法** | `go build ./... && go vet ./... && gofmt -l .`（须空）；`go test ./... -count=1 -p 1`；`TestCanonicalGoldenResearchUnchanged`（5 条 golden）、`TestCanonicalPrimitiveGolden`（对象/数字/字符串/排序）、`TestFloatSixDecimalReject`、`TestNegativeZeroNormalized`、`TestPolicyRefTripleRequired`、`TestSignalRefsShapeSorted`、`TestShapeHasNoHashMethod`（反射断言三形状无 `*Hash()` 方法） | 4 |
 | T2 | strategy | `StrategyDefinition` 装配 + **`definition_hash` 算法归本仓**：从既有 artifact/version 派生 `version_hash`，`code_artifact_hash` 空串=builtin；**不改 `asset.Definition`** | `go test ./... -count=1 -p 1`；`TestDefinitionAssemblyFromAsset`、`TestDefinitionHashDeterministic`（同输入两次同 hash）、`TestDefinitionGolden`（固定输入 → 固定 hash 字面量）、`TestDefinitionRejectsEmptyVersionHash`、`TestAssetDefinitionUnchanged` | 2 |
 | T3 | core | `PortfolioPolicy` 执行：权重规则/变换/集中度/现金/波动缩放/缓冲带/成本感知/兜底；**`policy_hash` 算法归本仓** | `go test ./pkg/portfolio/... -count=1`；`TestWeightRuleEqual`、`TestWeightRuleScoreProportional`、`TestWeightRuleRiskBudget`、`TestScoreTransformMismatchRejected`、`TestMaxPositionsAndTopN`、`TestMinCashAndMaxSingleWeight`、`TestBufferBandNoTrade`、`TestCostAwareOrderingDeterministic`、`TestFallbackHoldCashOnInfeasible`、`TestPolicyDeterministicRepeat`、`TestPolicyGolden`（固定输入 → 固定 hash 字面量） | 4 |
-| T4 | core | 三跳链：`RebalanceDecision` 身份与 `failure_reason`、`orders` 派生、写既有决策账本；**`rebalance_hash` / `portfolio_snapshot_hash` 算法归本仓** | `go test ./pkg/decision/... ./pkg/portfolio/... -count=1`；`TestRebalanceIdentity`（32 hex + 幂等）、`TestRebalanceMissingDefinition`、`TestRebalanceWeightSumExceedsOne`、`TestRebalanceNoPrice`、`TestRebalanceTurnoverExceededNoPartial`、`TestRebalanceOrdersSorted`、`TestRebalanceGolden`、`TestPortfolioSnapshotGolden`、`TestDecisionLedgerAppendOnly`、`TestOrderIntentCarriesDecisionID` | 3 |
+| T4 | core | 三跳链：`RebalanceDecision` 身份与 `failure_reason`、`orders` 派生、写既有决策账本；**`rebalance_hash` / `portfolio_snapshot_hash` 算法归本仓**；账本六项身份原样落库（禁止投影） | `go test ./pkg/decision/... ./pkg/portfolio/... -count=1`；`TestRebalanceIdentity`（32 hex + 内容派生幂等）、`TestRebalanceMissingDefinition`、`TestRebalanceWeightSumExceedsOne`、`TestRebalanceNoPrice`、`TestRebalanceTurnoverExceededNoPartial`、`TestRebalanceOrdersSorted`、`TestRebalanceGolden`、`TestPortfolioSnapshotGolden`、`TestDecisionLedgerAppendOnly`、`TestRebalanceLedgerCarriesInputIdentity`（六项身份逐字落账、无投影）、`TestRebalanceReasonsBuckets`（三桶一致性）、`TestOrderIntentCarriesDecisionID` | 3 |
 | T5 | core（`pkg/risk`） | `OrderIntent.DecisionID` 必填（空即拒）；`Verdict{DecisionID,Gate}`；**不写 `risk.risk_events`**（§5.4 修正）；**`GateOrderSteps()` 不动** | `go test ./pkg/risk/... -count=1`；`TestOrderIntentRequiresDecisionID`、`TestVerdictCarriesDecisionIDGateReason`、`TestGateOrderIdentityUnchanged`（`gate-order-v1` + 既有 hash 逐字节）、`TestGateMustBeRegisteredConstant` | 2 |
 | T6 | orchestration | 同版本校验：装配层绑定 + 进程内双入口 + `event_kernel` 缺失如实报 `absent` | `go test ./... -count=1 -p 1`；`TestBindingSameDefinitionHash`、`TestBindingMismatchRejected`、`TestDualEntrySameVersionInProcess`、`TestEventKernelAbsentNotPass` | 2 |
 | T7 | analytics | 四类差异归因（只读） | `go test ./... -count=1 -p 1`；`TestAttributionFourClasses`、`TestDeltaWithoutAttributionInconclusive` | 2 |
