@@ -76,7 +76,7 @@ TrialCounts {
 1. `items` **必须恰好覆盖 7 类**（`strategy_identity`、`shadow_comparison`、`oos_conclusion`、`batch_event_diff`、`investment_validation`、`technical_validation`、`trial_counts`），每类一条；缺类 = `absent` 条目，不得省略。
 2. 每条沿用 `evidence.PackItem` 三态与 `ref/hash` 互斥；`present` 必须 `ref`（`scheme://`）+ `hash`。
 3. `evidence_id` = `canonical.Hash("tellurion.evidence.bundle_id/v1", {definition_hash, protocol_ref})` 前 32 位小写 hex（**稳定**，用于迁移账本引用）。
-4. `content_hash` = 对 `{definition_hash, protocol_ref, items(按类升序), counts}` 的 canonical hash（64 hex）；**不含 `evidence_id` / `content_hash` 自身**，避免自引用。
+4. `content_hash` = 对 `{definition_hash, protocol_ref, counts, items(按类名升序)}` 的 canonical hash（64 hex）；**不含 `evidence_id` / `content_hash` 自身**，避免自引用。字段序以此为准（T1a 已按此实现并冻结）。
 5. `coverage` 三值：`complete`（7 类全 present）/ `incomplete`（有 absent）/ `unavailable`（有 unavailable，优先级最高）。
 6. `unresolved[]` 是阻断项名字（与迁移门禁的 `Missing` 同名），空数组合法。
 7. 非协议 run：整个 bundle 返回 `unavailable + reason=not_protocol_run`，**不得**造一个空 bundle。
