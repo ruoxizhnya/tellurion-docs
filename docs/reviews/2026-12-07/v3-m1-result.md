@@ -13,7 +13,7 @@ verified-by: "M1 施工收口；数字来自 2026-12-07 本机实测与各仓 or
 
 ## 1 结论（一句话）
 
-M1 阶段完成（出口 #2 带「仅装配层」边界、#1 带「无真实绩效」边界），阶段门 7 条全部通过；`event_kernel` 仍 **absent**，`risk.risk_events` 真栈审计与 `-race` / CI / 真栈 HTTP e2e 均未做，M2 不得由本报告自动启动。
+M1 阶段完成（出口 #2 带「仅装配层」边界、#1 带「无真实绩效」边界），阶段门 7 条全部通过；`event_kernel` 仍 **absent**，`risk.risk_events` 真栈审计、CI 与真栈 HTTP e2e 均未做（`-race` 已补跑、六仓全绿），M2 不得由本报告自动启动。
 
 ## 2 各仓交付
 
@@ -22,9 +22,9 @@ M1 阶段完成（出口 #2 带「仅装配层」边界、#1 带「无真实绩�
 | 仓 | `origin/main` | 本轮提交 | tag | 证据（实测） | 边界 |
 |---|---|---|---|---|---|
 | tellurion-docs | [`2764c25`](https://github.com/ruoxizhnya/tellurion-docs/commit/2764c25) | `abf5cf1` 台账订正 · `5ff3b4a` M1 实施设计 · `00556b8` ADR-053 D4 裁定 · `0d24e7f` PolicyRef 归位回写 · `8f02dec` T5 审计口径修正 · `4eda412` RebalanceDecision 三处形状缺陷 · `2764c25` decision_id 6→8 字段 | — | 四条文档工具链 EXIT=0（见 §8）；本报告为收口提交 | 本仓无代码、不跑业务测试 |
-| tellurion-contracts | [`af06297`](https://github.com/ruoxizhnya/tellurion-contracts/commit/af06297) | `d31ff4f`（`v0.26.0`）· `4b23656` AGENTS 回写 · `af06297`（`v0.26.1`） | **`v0.26.0`**、**`v0.26.1`** | `go build` / `go vet` / `gofmt` 干净；`go test ./...` 全绿；**5 条 research golden 改前改后逐字节相同**（`4a420e86…` / `641b4995…` / `1ff3d5c9…` / `9b45df22…` / `01e0767e…`）；导出面 **706→770**；仓外 `go get @v0.26.0` 与 `@v0.26.1` 均成功；四道护栏（api_surface / release_matrix / contract_shape / surface_freeze）绿；覆盖率 **83.6%**（仓级） | `-race` 未跑（见 §5）；CI 未跑到本轮 commit |
+| tellurion-contracts | [`af06297`](https://github.com/ruoxizhnya/tellurion-contracts/commit/af06297) | `d31ff4f`（`v0.26.0`）· `4b23656` AGENTS 回写 · `af06297`（`v0.26.1`） | **`v0.26.0`**、**`v0.26.1`** | `go build` / `go vet` / `gofmt` 干净；`go test ./...` 全绿；**5 条 research golden 改前改后逐字节相同**（`4a420e86…` / `641b4995…` / `1ff3d5c9…` / `9b45df22…` / `01e0767e…`）；导出面 **706→770**；仓外 `go get @v0.26.0` 与 `@v0.26.1` 均成功；四道护栏（api_surface / release_matrix / contract_shape / surface_freeze）绿；覆盖率 **83.6%**（仓级） | `-race` 全绿（见 §5）；CI 未跑到本轮 commit |
 | tellurion（core） | [`4b61117`](https://github.com/ruoxizhnya/tellurion/commit/4b61117) | T3：`71da715` / `afa51f5` / `dc94f4f` · T5：`887673e` · T4：`8f1905c` + `b04eee2`（身份落账 + 三桶修正）· T8：`68a9534` + `fa6c488`（夹具修正）· `30cd26a`（E-V44-3 报告）· `4b61117`（TASKS 三条边界） | — | T3 `policy_hash` golden `3ae937c8…cb03`；T4 修正后 `content_hash` `09f77496…b345`、`decision_id` `7287834e…8e93`；T5 `GateOrderVersion=gate-order-v1`、`GateOrderHash=ab3784ba…328`（**未变**）；T8 `e2e/v3m1` 6 条用例 PASS；T9 库层探针：专用库 `tellurion_ev443_test` 6 行 `version_hash=fb8e7029…cc25`，与其独立复算值逐字相等 | 不带 `TEST_DATABASE_DSN` ⇒ 3 包 7 条红（`pkg/backtest` 5 / `cmd/analysis/wiring` 1 / `pkg/storage` 1，均为缺 DSN 的 fail-loud）；带 DSN ⇒ 0 红但仍有 **13 条 SKIP** |
-| tellurion-strategy | [`83d660b`](https://github.com/ruoxizhnya/tellurion-strategy/commit/83d660b) | `f422f04`（T2 definition）· `83d660b`（AGENTS pin 订正） | — | `definition_hash` golden `2374251919ccba44b8497521152b28ec6ddd27b853143b1551e4fb48675e84f8`；新包覆盖 **84.2%**；contracts pin `v0.11.0`→`v0.26.0` **零适配** | `-race` / CI 未跑到本轮 commit |
+| tellurion-strategy | [`83d660b`](https://github.com/ruoxizhnya/tellurion-strategy/commit/83d660b) | `f422f04`（T2 definition）· `83d660b`（AGENTS pin 订正） | — | `definition_hash` golden `2374251919ccba44b8497521152b28ec6ddd27b853143b1551e4fb48675e84f8`；新包覆盖 **84.2%**；contracts pin `v0.11.0`→`v0.26.0` **零适配** | `-race` 全绿；CI 未跑到本轮 commit |
 | tellurion-orchestration | [`1455477`](https://github.com/ruoxizhnya/tellurion-orchestration/commit/1455477) | `1455477`（T6 同版本绑定 + DDL 一列） | — | **真库腿已跑**（专用库 `tellurion_orch_m1_test`，PG 16.15）：`go test ./... -count=1 -p 1` **全绿**（pgstore 22.9s） | 生产装配**未接** `DefinitionResolver`（本仓无 strategy 读面），线上只能 `unverified` |
 | tellurion-analytics | [`a214292`](https://github.com/ruoxizhnya/tellurion-analytics/commit/a214292) | `a214292`（T7 差异归因读模型） | — | `BuildBatchEventDiff` 三态真值表 + 2 条破坏验证；**零 DDL、零写回** | pin 未动（只用标准库与包内既有符号）；Event 侧无指标 |
 
@@ -50,7 +50,7 @@ M1 阶段完成（出口 #2 带「仅装配层」边界、#1 带「无真实绩�
 |---|---|---|---|
 | 1 | 出口证据逐条有可复核的 commit / 报告 / 测试名 | **通过** | §2 每仓列 commit，§3 每条给测试名与 SHA256 |
 | 2 | 有没有把「存在」当「通过」 | **通过** | 本报告正文区分「有测试」与「真栈通过」：出口 #2 写 partial，`risk_events` 真栈审计写「未做」 |
-| 3 | 有没有未跑项写成已通过 | **通过** | `-race` / CI / 真栈 HTTP e2e / 13 条 SKIP 全部列在 §5，均未写成通过 |
+| 3 | 有没有未跑项写成已通过 | **通过** | CI / 真栈 HTTP e2e / 13 条 SKIP 全部列在 §5，均未写成通过；`-race` 初版曾误记为「未跑」，复查环境后已补跑并把结果写回 §5（错误本身也记录在案） |
 | 4 | 旧对象是否仍可读、仍标 legacy | **通过** | M0 设施（`registration` 标记、旧读面）本轮未动，未新增第二读面 |
 | 5 | 是否出现第二权威（第二账 / 第二 PIT / 第二指标 / 第二 canonical） | **通过** | canonical 原语唯一在 contracts `canonical/`；决策仍写 core `pkg/decision` 既有账；`risk.risk_events` 不被 core 写 |
 | 6 | 破坏验证是否真做过、并逐字节还原 | **通过** | 20+ 条，每条有 SHA256 / `git hash-object` 三态记录并已还原复绿 |
@@ -62,7 +62,7 @@ M1 阶段完成（出口 #2 带「仅装配层」边界、#1 带「无真实绩�
 
 | 项 | 状态 | 说明 |
 |---|---|---|
-| `-race` | **未跑** | 本机无 cgo/gcc，全部交 CI；本轮任何仓都没有 `-race` 结果 |
+| `-race` | **已补跑，六仓全绿**（2026-12-07 20:00 后复查环境后补做） | **更正**：本报告初版写「本机无 cgo/gcc」是**错的** —— gcc 由 WinGet 装在 `BrechtSanders.WinLibs.POSIX.UCRT_*\mingw64\bin`（gcc 16.2.0），只是不在 PATH，且 `go env CGO_ENABLED=0` 默认关闭。显式置 `CGO_ENABLED=1 CC=gcc` 后实测：contracts `./...`、analytics `./...`、strategy `./...`、orchestration `./...`（带真库 DSN）、core `./pkg/portfolio/... ./pkg/risk/... ./pkg/decision/... ./e2e/v3m1/...`（带 DSN）与 `pkg/backtest` 身份 6 条（带已迁移库）**全部 ok**。已同步订正 `05` §6 的环境限制条目，后续 agent 不得再写「无 gcc」 |
 | CI 是否跑到本轮 commit | **未跑** | contracts / core / strategy / orchestration / analytics 本轮 commit 均无 CI 结果；不得写「CI 通过」 |
 | HTTP 真栈 e2e | **未通过（environment_failed）** | 8080–8085 无服务、无行情数据，真实 Batch run 与双引擎比对无法开跑 |
 | 真实 Batch run 绩效重放 | **未证** | 出口 #1 的可重放只在 `e2e/v3m1` 同输入两次的逐字相等上成立，不是绩效复现 |
@@ -99,7 +99,7 @@ M1 阶段完成（出口 #2 带「仅装配层」边界、#1 带「无真实绩�
 2. **`risk.risk_events` 写入面**：owner 是 risk 仓，需在 risk 会话里单独定 payload 读口径（是否显示 `decision_id` / `gate`）。
 3. **`POST /api/execution/orders` 的 `decision_id` 强制**：调用方（UI / agent / e2e）未跟进的会拿到 400 `decision_id_required`，M2 前需完成调用方改造清单。
 4. **orchestration 生产装配**：缺 strategy 读面 ⇒ `DefinitionResolver` 未接，线上绑定只能 `unverified`。
-5. **`-race` 与 CI**：本轮全部交 CI，但 CI 尚未跑到本轮 commit；在任何下游引用前必须补跑。
+5. **CI**：CI 尚未跑到本轮 commit，下游引用前必须补跑。`-race` 已于 2026-12-07 本地补跑、六仓全绿（见 §5 更正说明）；覆盖率门仍以 CI 为准。
 6. **13 条 SKIP 与 7 条无 DSN 红的口径**：SKIP 不得计入通过；无 DSN 红不得写成代码缺陷。
 7. **M2 前置**：`EvidenceBundle` 读模型、复核角色、以及第 1 条的行情 / 事件内核授权。
 
@@ -150,4 +150,4 @@ go test ./... -count=1 -p 1
 
 ---
 
-**一句话交接**：M1 阶段完成（出口 4 done + #2 partial 仅装配层；#1 无真实绩效），阶段门 7 条通过；`event_kernel` 仍 absent、`risk.risk_events` 真栈审计未做、`-race` / CI / 真栈 e2e 未跑到本轮 commit，M2 需另行授权。
+**一句话交接**：M1 阶段完成（出口 4 done + #2 partial 仅装配层；#1 无真实绩效），阶段门 7 条通过；`event_kernel` 仍 absent、`risk.risk_events` 真栈审计未做、CI / 真栈 e2e 未跑到本轮 commit（`-race` 已补跑全绿），M2 需另行授权。
