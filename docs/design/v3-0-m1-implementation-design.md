@@ -272,12 +272,16 @@ OrderIntent.decision_id
 - 只增字段、不改既有字段语义；`OrderID` 仍是幂等键，`DecisionID` 是决策身份，两者不得互相顶替（`decision_id` 不是订单号）。
 - 生成点唯一：`decision_id` 由 core 在产出 `RebalanceDecision` 时生成一次，`OrderIntent` 原样携带；**不得在装配层或执行层再生成一次**。
 
-### 5.4 `Verdict` 扩展与 `quant.risk_events`
+### 5.4 `Verdict` 扩展与审计闭环（施工期修正：不写 `risk.risk_events`）
 
-- `Verdict` 增 `DecisionID` / `Gate` / `Reason` 三项；`Allowed` 语义不变（零值仍为拒绝，[`interfaces.go`](https://github.com/ruoxizhnya/tellurion/blob/main/pkg/risk/interfaces.go) 的 fail-closed 冻结语义不动）。
-- 落库：`quant.risk_events` 的既有行（`run_id / order_id / verdict / reason / payload`）追加 `decision_id` 与 `gate`；`gate` 取值必须是 [`gate_order.go`](https://github.com/ruoxizhnya/tellurion/blob/main/pkg/risk/gate_order.go) 里登记过的 Gate 常量。
+- `Verdict` 增 `DecisionID` / `Gate` 两项；`Reason` 既有。`Allowed` 语义不变（零值仍为拒绝，[`interfaces.go`](https://github.com/ruoxizhnya/tellurion/blob/main/pkg/risk/interfaces.go) 的 fail-closed 冻结语义不动）。
+- `Gate` 取值必须是 [`gate_order.go`](https://github.com/ruoxizhnya/tellurion/blob/main/pkg/risk/gate_order.go) 里登记过的 Gate 常量；不在登记表里的字符串一律不合法。
 - **`GateOrderSteps()` 顺序不动**（C-3 明文）：只加「裁决携带的身份」，不改「谁先谁后」。`GateOrderVersion` / `GateOrderHash` 必须保持不变，并有测试钉住（§8 T5）。
-- risk 仓侧的读面（`risk.risk_events` 监控聚合）能否看到 `decision_id` 取决于它既有的 payload 读取口径；**M1 只保证 core 侧写入**，risk 仓贯通列为未验证（见 §8 T5 备注）。
+- **审计闭环不走 `risk.risk_events`（2026-12-07 施工期修正）**：该表 owner 是 risk 仓（schema `risk`），core 全仓**没有任何 `INSERT INTO risk.*` 先例**，`pkg/risk` 只读不写。让 core 在 M1 里新增这个写入面，等于给 risk 仓的表造第二个写者，违反 ADR-053 owner 边界。M1 的审计闭环因此落在 core 自有账本：
+  - `RebalanceDecision.rejected[]{leg_index, gate, reason}`（§2.3，由 T4 回写）；
+  - `pkg/decision` 既有决策账本（`quant.decision_ledger`，只追加）。
+  - `risk.risk_events` 的 `decision_id` / `gate` 写入面**登记为 M1 边界**：需要 risk 仓先裁决「谁写、写哪列、payload 契约」，另立任务（`RISK-V3-M1-RISK-EVENTS-DECISION-ID`），**不并入 M1 出口**。
+- risk 仓侧读面（`MonitorSource = risk.risk_events`）能否看到 `decision_id` 同理未验证，如实登记。
 
 ### 5.5 不变量
 
@@ -334,7 +338,7 @@ OrderIntent.decision_id
 | T2 | strategy | `StrategyDefinition` 装配 + **`definition_hash` 算法归本仓**：从既有 artifact/version 派生 `version_hash`，`code_artifact_hash` 空串=builtin；**不改 `asset.Definition`** | `go test ./... -count=1 -p 1`；`TestDefinitionAssemblyFromAsset`、`TestDefinitionHashDeterministic`（同输入两次同 hash）、`TestDefinitionGolden`（固定输入 → 固定 hash 字面量）、`TestDefinitionRejectsEmptyVersionHash`、`TestAssetDefinitionUnchanged` | 2 |
 | T3 | core | `PortfolioPolicy` 执行：权重规则/变换/集中度/现金/波动缩放/缓冲带/成本感知/兜底；**`policy_hash` 算法归本仓** | `go test ./pkg/portfolio/... -count=1`；`TestWeightRuleEqual`、`TestWeightRuleScoreProportional`、`TestWeightRuleRiskBudget`、`TestScoreTransformMismatchRejected`、`TestMaxPositionsAndTopN`、`TestMinCashAndMaxSingleWeight`、`TestBufferBandNoTrade`、`TestCostAwareOrderingDeterministic`、`TestFallbackHoldCashOnInfeasible`、`TestPolicyDeterministicRepeat`、`TestPolicyGolden`（固定输入 → 固定 hash 字面量） | 4 |
 | T4 | core | 三跳链：`RebalanceDecision` 身份与 `failure_reason`、`orders` 派生、写既有决策账本；**`rebalance_hash` / `portfolio_snapshot_hash` 算法归本仓** | `go test ./pkg/decision/... ./pkg/portfolio/... -count=1`；`TestRebalanceIdentity`（32 hex + 幂等）、`TestRebalanceMissingDefinition`、`TestRebalanceWeightSumExceedsOne`、`TestRebalanceNoPrice`、`TestRebalanceTurnoverExceededNoPartial`、`TestRebalanceOrdersSorted`、`TestRebalanceGolden`、`TestPortfolioSnapshotGolden`、`TestDecisionLedgerAppendOnly`、`TestOrderIntentCarriesDecisionID` | 3 |
-| T5 | core（`pkg/risk`） | `OrderIntent.DecisionID` 必填；`Verdict{DecisionID,Gate,Reason}`；`quant.risk_events` 增列；**`GateOrderSteps()` 不动** | `go test ./pkg/risk/... -count=1`；`TestOrderIntentRequiresDecisionID`、`TestVerdictCarriesDecisionIDGateReason`、`TestGateOrderIdentityUnchanged`（`gate-order-v1` + 既有 hash 逐字节） | 2 |
+| T5 | core（`pkg/risk`） | `OrderIntent.DecisionID` 必填（空即拒）；`Verdict{DecisionID,Gate}`；**不写 `risk.risk_events`**（§5.4 修正）；**`GateOrderSteps()` 不动** | `go test ./pkg/risk/... -count=1`；`TestOrderIntentRequiresDecisionID`、`TestVerdictCarriesDecisionIDGateReason`、`TestGateOrderIdentityUnchanged`（`gate-order-v1` + 既有 hash 逐字节）、`TestGateMustBeRegisteredConstant` | 2 |
 | T6 | orchestration | 同版本校验：装配层绑定 + 进程内双入口 + `event_kernel` 缺失如实报 `absent` | `go test ./... -count=1 -p 1`；`TestBindingSameDefinitionHash`、`TestBindingMismatchRejected`、`TestDualEntrySameVersionInProcess`、`TestEventKernelAbsentNotPass` | 2 |
 | T7 | analytics | 四类差异归因（只读） | `go test ./... -count=1 -p 1`；`TestAttributionFourClasses`、`TestDeltaWithoutAttributionInconclusive` | 2 |
 | T8 | docs | 本文 + 看板回写 + 台账口径 | `python tools/check_doc_links.py`、`check_doc_counts.py`、`check_archive_index.py`、`check_guide_refs.py` 均 EXIT=0 | 1 |
