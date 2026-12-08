@@ -60,14 +60,15 @@ M4 T4 的交付含「`pkg/backtest` / `cmd/paperday` 接入」，此前装配层
 
 ## 5. 未做 / 未验证（不写通过）
 
-1. **真栈 e2e / 跨仓 HTTP 联调**：`environment_failed`。本机无隔离栈在跑；即使起栈，也要有模型制品
-   才能验「模型路径生效」——今天只有确定性基线可执行。
+1. **真栈 e2e / 跨仓 HTTP 联调**：**核心侧已补验**（§9：真栈 + 真引擎 run + M2/M3 端点 + M4 拒起，
+   `git` 侧证据按状态码/库内原值列出）；**跨仓 HTTP 编排链（orchestration → core 日调度 / 停止条件 /
+   `run_evidence` 落行）仍未跑**，见 §9.7。
 2. **Tier 2 模型族**：**未触发**（不是「没做完」）。M4 设计 §3 的进入闸门要求「实测痛点表 + 简单基线 +
    预注册对照」，该表未产出、族类未选，按 D-1 不开工。
 3. **M2 出口 #3（FP 比较报告）**：partial，缺真栈行情；重开条件见 M2 报告 §5。
-4. **M1 真实 Batch run 绩效**：`environment_failed`（无行情栈）。
-5. **CI**：本轮为本地实测（core 全量 `-race` 带隔离库 `EXIT=0`、真库腿
-   `-tags=integration ./pkg/storage/... ./pkg/backtest/...` 全绿）；CI 由推送后的流水线判定。
+4. **M1 真实 Batch run 绩效**：`environment_failed`（本轮只跑单次同步回测，未跑 Batch 绩效口径）。
+5. **CI**：core `b1599f1` 的 run 48074085469 **六个 job 全绿**（Build & Test / NT sidecar / Docker image /
+   Doc link / Dual-run / agent-compat）；此前 Doc link 之红已由 `b1599f1` 修掉。
 6. **既有遗留**（非 V3 引入、已登记）：strategy `ee53aea` commit 标题 BOM；
    orchestration 后台调度 / 并发首写唯一索引未做；agent 冻结策略未消费。
 
@@ -75,7 +76,7 @@ M4 T4 的交付含「`pkg/backtest` / `cmd/paperday` 接入」，此前装配层
 
 | 事项 | 重开条件 |
 |---|---|
-| 真栈 e2e（M2 / M3 / M4） | 有隔离 compose 栈 + 数据服务行情 + 至少一份模型制品 |
+| 跨仓 HTTP 编排链（orchestration → core 日调度 / 停止条件 / `run_evidence`） | 有 orchestration 控制面可用的隔离栈（`full` + `orchestration-worker`）；core 侧端点已验（§9.4） |
 | Tier 2（GBDT/DL / 生成式 / 路由 / 蒸馏） | 产出实测痛点表 + 选定族类 + 预注册对照方案（设计 §3），并按设计 §10 Tier 2 另立施工单 |
 | 模型分数进热路径 | 族内推理落地并通过预注册 OOS（扣费后增量 > 0）之后 |
 | FP 比较报告（M2 #3） | 真栈可跑前瞻 paper + 有可比基线 run |
@@ -103,3 +104,96 @@ go test ./pkg/backtest/... -run TestDecideModelAtRunStart -count=1 -v
 # docs 工具链
 python tools/check_design_trace.py      # 注：扫 V2 文档，V3 完成度不以此为据
 ```
+
+---
+
+## 9. 真栈验收（2026-12-08 补跑，收口后追加）
+
+> 本节回答 §5 第 1 条「真栈 e2e = `environment_failed`」。**本轮真起栈、真打端点、真落库**，
+> 判据是状态码 + 响应体 + 库内原值，不是「有测试」。仍未验的部分照旧写未验（见 §9.6）。
+
+### 9.1 栈与镜像
+
+| 项 | 实况 |
+|---|---|
+| core 镜像 | `tellurion-core:head`，`Dockerfile.service --build-arg BUILD_COMMIT=b1599f1`（HEAD `b1599f1`） |
+| 兄弟镜像 | 八仓全部按各仓 HEAD 重建：data `3f1c445` / broker `155f3cd` / agent `ca93dbc` / risk `3823683` / strategy `ee53aea` / analytics `0237f13` / orchestration `99c9add` |
+| compose | `-p tellurion-next` + 根 `docker-compose.yml` + `deploy/compose/isolated-test.override.yml`，`--profile full`（9 容器全 healthy） |
+| 临时覆盖（`%TEMP%`，**不进仓**） | ① `RISK_SERVICE_RESOLVE_ENABLED=true` + `RISK_SERVICE_RESOLVE_URL=http://risk:8089`（不开则所有 run 以 `risk_rules_unavailable` 失败，E-V44-3）；② `data-service.TUSHARE_TOKEN=""`（见 §9.5 外仓阻塞） |
+| 库 | 隔离 PG `127.0.0.1:15432`（库 `tellurion`，卷 `tellurion-next_next-pgdata`），`core_schema_migrations` **130** 行、`max(version)=130`；`run.backtest_results` 618 行 |
+| 就绪 | `GET :8085/readyz` → `{"checks":{"database":"ok","sandbox_pit_audit":"ok","schema":"ok"},"status":"ready"}`；`risk /resolve` 200；`data /healthz` 200 |
+
+### 9.2 最小行情夹具（隔离库，非部署库）
+
+3 只票（`000001.SZ` / `000002.SZ` / `600000.SH`）× 2026-06-01–2026-07-31 工作日（45 天），
+价格确定（`close = base + drift × 序号`），写入 `market.trading_calendar` / `market.ohlcv_daily_qfq` /
+`public.ohlcv_daily_qfq` / `market.stocks`。**诚实登记**：灌夹具时脚本按日期区间 `DELETE` 了隔离库中
+该区间的既有行（`market.ohlcv_daily_qfq` 242,740 行、`market.trading_calendar` 61 行）——只影响
+隔离卷，部署库未触碰；该卷可用 `down -v` 归零重建。
+
+### 9.3 baseline run（真引擎，不是造行）
+
+`POST :8085/api/backtest`（`strategy=momentum`、`lookback_days=10`、`top_n=2`、`initial_capital=1000000`、
+`locked_params` 三项）→ **200 `completed`，14 笔成交，45 行逐日权益**，`run_id=670887f8-8bac-421a-a101-0f012f9fd548`。
+`quant.run_provenance` 原值：
+
+```text
+run_id            = 670887f8-8bac-421a-a101-0f012f9fd548
+risk_rules_hash   = 84a95d7db8e10e6cd4c4324325eed03940f648071e08e1fe0043cd66c6516b2d  ← 与 risk 侧 /resolve 逐字节相同
+dataset_snapshot  = 75311dc0c23333ecc1d1750562bc81c66a3954d80185c5e95a75de497dd7b1a0
+engine_version    = b1599f1（BUILD_COMMIT 注入生效，不是 devel）
+```
+
+### 9.4 M2 / M3 端点（`cmd/paperday`，宿主机 `127.0.0.1:18086` 连隔离库）
+
+| 端点 | 输入 | 实测 | 判据 |
+|---|---|---|---|
+| `POST /api/paper/run-day` | `trading_day=2026-07-31` | **200** `state=running`、`data_gap_days=0`、`filled=0`、`initial_equity=1006874.5923965924` | 权益按当日收盘 mark-to-market 成功 |
+| 同上（同日重打） | 同一 body | **200**，响应体与首次逐字节相同 | 按日幂等：不重复推进 |
+| 同上（乱序） | `trading_day=2026-07-30` | **409** `paper_day_out_of_order` | 回退拒绝 |
+| 同上（无 bar 日） | `trading_day=2026-08-03` | **200** + `data_gap_days=2`（= 持仓票数），`state` 不变 | 三态诚实：缺口不折成失败 |
+| `POST /api/paper/revalidation-sources` | 带 `baseline`（真 `dataset_snapshot_hash` / 故意不同的 `label_version` / `engine_version=b1599f1` / `contracts_version=v0.32.0` / `dormant_after_days=7`） | **200**，八类三态齐全：`snapshot_changed=not_fired`、`label_changed=fired`、`dependency_upgraded=fired`、`dormant_restart=not_fired`，其余四类 `unavailable` + 逐条 reason | 机械比较生效；读不到的类不冒充未触发 |
+| `POST /api/paper/actual-vs-expected` | `period=[2026-06-01, 2026-08-03]` + v1 容差表 | **200** `coverage=complete`、`unresolved=[]`，五维全 `present`：`exposure` 2/2 `within`；`fills` 0/14 `exceeded`；`returns` 0.137018/1.006875 `exceeded`；`risk` 0.862982/0 `exceeded`；`stability` 2/0 `exceeded` | 五维成对计算 + 容差裁决可复核 |
+| 同上（周期不含最新推进日） | `period=[2026-06-01, 2026-07-31]`（paper 已推进到 08-03） | **200** `coverage=unavailable`，五维各带 reason「权益状态停在…不在监控周期内」 | 不拿周期外权益充当本期实际值 |
+
+库内原值（推进后的状态行）：
+
+```text
+quant.paper_equity: paper-v3-realtstack | equity=137960 | last_day=2026-08-04
+  positions={"000001.SZ":6000,"600000.SH":5200} | peak_equity=1006874.5923965924 | last_gap_days=2
+```
+
+### 9.5 M4 模型接线与 fail-closed（同一份 `pkg/bootstrap.LoadModelHost`，两处入口各验一次）
+
+| 场景 | 入口 | 实测 |
+|---|---|---|
+| 合法 `MODEL_*`（`gbdt` / `onnx` / 三个 `baseline` / seed=7） | `cmd/paperday`（18087） | 启动日志含 `artifact_hash=76ffbd8c…25a12eaa`、`serving_id=0922b32f…f29516`、`fallback_policy_ref=model-fallback://cccc…/08cb1962…f336bff`、`determinism_seed=7`，并有 Warn「模型族未接（Predictor=nil）」 |
+| 同一组 env | analysis-service 容器 | 启动日志同上，另有一条「模型推理宿主已接入回测引擎（V3 M4 T4）」 |
+| 启用后推进一天 | `run-day 2026-08-04`（18087） | **200**，日志 `model_path=fallback` / `model_cause=model_unavailable` / `model_action=baseline` / `model_decision_digest=d33b7802…279364` |
+| 启用后跑回测 | `POST /api/backtest`（`run_id=b9d6fc78-e145-48ba-9d0d-205a3d1b537e`） | **200 `completed`，14 笔成交**，日志 `model_path=fallback` / `model_cause=model_unavailable` / `model_action=baseline` / digest `561e99b6…4de5731b` |
+| `MODEL_ARTIFACT_FORMAT=onnx-plugin` | `cmd/paperday` | **拒起**，`exit status 1`，fatal「format=\"onnx-plugin\" 含 plugin：不得走插件加载…」 |
+| 同上 | analysis-service 容器 | **`Exited (1)`**，fatal「kernel: model: 推理宿主装配被拒…kernel assembly failed」 |
+
+### 9.6 外仓阻塞（本轮实测发现，**未修**）
+
+`tellurion-data` HEAD `3f1c445` 在 `TUSHARE_TOKEN` 有值（`.env` 常态）时 **data-service 无法启动**：
+
+```text
+data-service wiring failed: ingest: required numeric field has no declared unit:
+tushare_macro.macro_series.value is required but declares no unit
+(undetermined; refusing to default to share/yuan …)
+```
+
+即 `DATA-SCHEMA-UNIT-GATE`（data `759b7b3`，2026-12-01）与 `tushare_macro` 的 schema（`value` 必填 float、
+未声明 `Unit`）互斥。本轮只能以 `TUSHARE_TOKEN=""` 起栈（宏传输不装，服务能起），**这不是修复**；
+需 data 仓立单决定 `value` 的单位口径（各宏观序列单位不同，不是单值枚举能表达的）后再改。
+
+### 9.7 仍未验（不折成通过）
+
+1. **跨仓 HTTP 编排链**：orchestration `POST /api/paper/*` 控制面 → core `run-day` 的每日调度、停止条件触发、
+   `run_evidence` 落行**未跑**（本轮只验 core 侧端点被直接调用）。
+2. **analytics / strategy / orchestration 的真栈读面**：未在真栈上验（各自只跑过 in-process 判据）。
+3. **worker（`--profile orchestration-worker`）异步链**：未起、未验。
+4. **模型族内推理**：仍 `Predictor=nil`，本轮验证的是「回退 + 留痕 + 拒起」，不是「模型出分」。
+5. **CI**：core `b1599f1` 的 run [48074085469](https://github.com/ruoxizhnya/tellurion/actions/runs/48074085469)
+   六个 job 全绿（Build & Test / NT sidecar / Docker image / Doc link / Dual-run / agent-compat），同步记入 §5 第 5 条。
