@@ -280,6 +280,19 @@ Trigger {
 
 约束：新 kind 必须同批改 orchestration `internal/queue/ddl.go` 的 CHECK 白名单与 `internal/queue/ddl_test.go`；**不新增第二张证据表**。退役迁移（`lifecycle.Transition`）只存 strategy `strategy.lifecycle_transitions`，不复制进 `run_evidence`。
 
+### M3b 施工偏差登记（2026-12-08，收口时回写；详细证据见 `docs/reviews/2026-12-08/v3-m3b-result.md` §6）
+
+> 以下是施工中发现的设计留白 / 必要收紧，**不改变 D-1~D-7 的裁决**；后续若与设计正文冲突，以本条登记为准直到设计升版。
+
+1. **§4.2 与 §5 的 `snapshot_id` 域标签措辞冲突**：按 §5 表执行 —— `snapshot_id` 用 `tellurion.monitor.actual_expected_id/v1`（64 位 hash 前 32 位），`content_hash` 用 `tellurion.monitor.actual_expected/v1`，两者同源（`body` 排除两个派生字段）。
+2. **§4.2 未定义的 `MetricPair.tolerance_status`**：`monitor/` 包冻结三值 `within / exceeded / unavailable`；不是 `dualrun.Conclusion` 四值的复用（粒度为单指标对 vs 日级结论）。
+3. **§4.2 三态在 core v1 的实际取值**：core 只产 `present` / `unavailable`，**不产 `absent`**（core 没有「确认该维不该有」的判据；`fill_count=0` 在 buy-and-hold 下是 `present 0` 的事实，不是缺成交折 0）。
+4. **expected 侧窗口**：core 用基线 run **自己的窗口**，不与监控周期强行对齐（前瞻 Paper 从基线期末往后跑，对齐等于伪造）；actual 侧 `last_day` 不在 `[period_start, period_end]` 内 ⇒ 实际侧 `unavailable`。
+5. **core 两个自有域标签**（§5 表只列快照两个）：`tellurion.monitor.paper_equity_state/v1`（actual 侧状态指纹）、`tellurion.monitor.baseline_result/v1`(+`…_payload/v1`，expected 侧结果指纹）；均由 core 产出、analytics 只复算校验。
+6. **orchestration 证据主体新增 `subject_kind='definition'`**（`run.run_evidence` 的 CHECK 加宽，非新表）：五维快照的主体是策略定义而不是某条 backtest run；按既有幂等约束替换块加宽，`revalidation_trigger` 仍未入词表（留 M3c）。
+7. **容差表 v1 无存储**：orchestration 的监控调度与 HTTP 入口**内联**契约 `dualrun.Tolerance`（启动期 `Validate` 复算），不建第二本容差账；后续若立容差存储单，再改为 `tolerance_ref` 取回。
+8. **analytics 漂移面**：本仓无漂移检测实现，报告只收 `drift_evidence`（`report_ref` + 64 hex hash），缺省如实 `unavailable`；TCA 走既有 `BuildTCAReport`，窗口结论复用 `dualrun.Conclusion` 四值。
+
 ## 5 身份与 canonical
 
 | 对象 | 域标签 | owner |

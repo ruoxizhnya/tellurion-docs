@@ -22,7 +22,7 @@ verified-by: 2026-12-06 ADR-052 维持 Accepted、ADR-053 由 Proposed 转 Accep
 ### DOC-V3-M3-WRITEBACK · V3.0 M3 设计与三段收口回写（施工中）
 
 - **目标**：M3a / M3b / M3c 各段收口时，把实际提交、tag、验收输出与未做项回写到 [M3 实现设计](design/v3-0-m3-implementation-design.md)、[看板](V3-HANDOFF/07-阶段进度看板.md) 与 `docs/reviews/2026-12-XX/v3-m3*-result.md`。
-- **当前事实（2026-12-08）**：M3 已获用户施工授权；设计 `approved`；施工单已登记到 contracts / orchestration / core / strategy / analytics 各仓 `docs/TASKS.md`；M3a T1 开工。
+- **当前事实（2026-12-08）**：M3 已获用户施工授权；设计 `approved`；施工单已登记到 contracts / orchestration / core / strategy / analytics 各仓 `docs/TASKS.md`；**M3a 收口（`docs/reviews/2026-12-08/v3-m3a-result.md`）、M3b 收口（`…/v3-m3b-result.md`）已回写**；M3b 施工偏差 8 条已登记到设计 §4.4 之后的「M3b 施工偏差登记」；M3c（T11–T15）待开工。
 - **验收**：每段一份结果报告（`05` §7 模板，含「未做/未验证」）；出口 4 条逐条映射测试名与 commit；设计偏差回写设计文档；文档工具链 4 条 EXIT=0。
 - **边界**：只做文档回写与状态同步；不改业务仓代码；不用「存在」冒充「通过」，未跑项如实写未跑。
 - **关闭条件**：M3 出口 4 条均可复核且阶段门 7 条全过；关闭时移入归档。
