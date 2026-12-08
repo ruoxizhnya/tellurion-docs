@@ -2,7 +2,7 @@
 status: approved
 type: design
 last-verified: 2026-12-08
-verified-by: "2026-12-08 用户授权逐项裁决并批准 D-1~D-8（细化见 §4.0），先 Phase 0 再实现 M4；据 M3 收口报告与各仓实测落点撰写；M3 前置缺口见 §0.2，族类见 §3 闸门评估后确定"
+verified-by: "2026-12-08 用户授权逐项裁决并批准 D-1~D-8（细化见 §4.0），先 Phase 0 再实现 M4；据 M3 收口报告与各仓实测落点撰写；M3 前置缺口见 §0.2，族类见 §3 闸门评估后确定；**T1–T6 主干已实现，收口见 ../reviews/2026-12-08/v3-m4-result.md**"
 ---
 
 # Tellurion V3.0 M4 实现设计：可选模型与 challenger
@@ -414,3 +414,20 @@ active → watch → reduced → suspended → revalidating → reactivated → 
 - 验收口径：[约束、验收与验证口径](../V3-HANDOFF/05-约束验收与验证口径.md)
 - 前序设计：[M1 实现设计](v3-0-m1-implementation-design.md) / [M2 实现设计](v3-0-m2-implementation-design.md) / [M3 实现设计](v3-0-m3-implementation-design.md)
 - M3 收口现状：[M3 收口报告](../reviews/2026-12-08/v3-m3-result.md)
+
+## 15 收口索引（2026-12-08，T1–T6 主干）
+
+> 状态：**实现完成、验收部分未跑**（真栈 e2e / 跨仓 HTTP / `-race` / CI 未跑）。详见 [M4 收口报告](../reviews/2026-12-08/v3-m4-result.md)。
+
+| 单 | 仓 | commit / 版本 | 落地要点 |
+|---|---|---|---|
+| T1 | contracts | `d63dadd` / `v0.32.0` | `model/` 五形状 + `Validate` / `Compute*` / 严格 `Parse*`；导出面 963 → 1008 |
+| T2 | strategy | `ee53aea` | `internal/model` 4 张 append-only 表 + 复用 `lifecycle` 八态（键 `definition_hash`，hash 进 `evidence_refs`） |
+| T3 | orchestration | `99c9add` | 预注册协议闸 + 试验计数 + `run_evidence(kind=model_evaluation)`；kind 词表 15 → 16 |
+| T4 | core | `229d939`（+ `8c1efc3`） | `pkg/model` 纯 Go 推理宿主 + 确定性基线 + 失败回退（D-5） |
+| T5 | analytics | `2678147` | 扣费后增量 / 漂移 / 归因内容寻址报告；`analysis_type` CHECK 13 → 14 |
+| T6 | core | `2390f98` | `e2e/v3m4` 回退演练 + 同输入确定性 + 负结论路径 |
+
+**实施选择（设计未逐字指定、本阶段落笔）**：`model` 派生字段一律不进自身 canonical（§6 排除自引用）；`extension` / `params` 用 `map[string]string`（键 `[a-z0-9_]`）；`last_known_good` 版本锚以 `last_known_good:<64hex>` 前缀携带（不新增列）；`passed` 额外要求非空 `oos_metrics` 与非空 `reason`；`ServingConfig.fallback_policy_ref` 固定形状 `model-fallback://<32hex>/<64hex>`。以上与 §5/§6 不冲突且更严，若后续设计升版以新版为准。
+
+**未启动**：Tier 2（T7-GBDT/DL / T7-GEN / T7-ROUTE / T7-DISTILL）——§3 进入闸门评估未产出实测痛点表、族类未选，按 D-1 停在设计。
