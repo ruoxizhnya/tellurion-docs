@@ -1,0 +1,32 @@
+{
+  "schema": "v3a09.promotion-ladder-evidence/v1",
+  "produced_at_utc": "2026-12-09T00:00:00Z",
+  "stack": {"project": "tellurion-next", "orchestration": "http://127.0.0.1:8088"},
+  "definition_hash": "863dc11b66aafcbc8d30b1d23aa90ebab07e3d25d8fe712728a5c2ad23d32998",
+  "strategy_ref": "momentum",
+  "protocol_ref": "research://protocol/c3-real-replay-e2e-20261208181736/v1@18805d9b0a42c4fd3626a3025cbcba9a07d03d5e5b496ccdb6f4205183ce8c70",
+  "transition_applied": {
+    "from": "draft",
+    "to": "research_ready",
+    "http": 201,
+    "created": true,
+    "evidence_id": "504bb5e7c35463a9b19ef3657f7c6734",
+    "evidence_hash": "334dbdd5d4af8cd853492724d308806590cb7892a436678d3323d8635881069d",
+    "decided_at": "2026-12-08T19:16:45Z"
+  },
+  "current_stage": "research_ready",
+  "next_gate_probe": {
+    "request": "research_ready -> event_validated",
+    "http": 409,
+    "code": "missing_evidence",
+    "error": "batch_event_diff：bundle 条目 absent（这些 trial 的 run 上都没有这一类证据）；batch_event_diff：这些 trial 的 run 上没有差异归因结论行",
+    "interpretation": "证据可读但该类真实缺失（absent），不是 unavailable —— 证明 replay→run 链接（parent_job_id 回退）已修通（V3A-09 ③）"
+  },
+  "still_missing": ["batch_event_diff", "investment_validation", "technical_validation", "shadow_comparison"],
+  "not_fabricated": true,
+  "notes": [
+    "research_ready 准入 = 冻结协议可读（bundle 组装成功即证），故可真实推进。",
+    "往上每一级都要真实分析产物；本轮不代造，登记为重开条件。",
+    "推进前同一请求曾返回 `bundle 条目 unavailable（trial …还没有 run_id…）`；修复 ApplyTransition 的 bundle Children 装配后才变 absent。"
+  ]
+}

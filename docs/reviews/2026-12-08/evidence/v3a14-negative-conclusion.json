@@ -1,0 +1,118 @@
+{
+  "schema": "v3a14.negative-conclusion-bundle/v1",
+  "purpose": "V3A-14『负结论可验收』的独立证据包：一个研究课题在真栈上走完 登记→replay→父作业→OOS 证据→三态结论，得到一个合法负结论（failed / overall_pass_false）。负结论是合法研究结果（设计 §6.1 / ADR-052），本文件把它作为可复核的机器可读证据归档。",
+  "produced_at_utc": "2026-12-08T18:23:32Z",
+  "verification": {
+    "kind": "real-stack-e2e",
+    "audit_item": "V3A-14（同时覆盖 V3A-07 的跨仓 HTTP 编排真栈调用腿）",
+    "stack_project": "tellurion-next",
+    "orchestration_url": "http://127.0.0.1:8088",
+    "images": {
+      "core": "tellurion-core:head (built from current working tree)",
+      "orchestration": "tellurion-orchestration:dev",
+      "data": "tellurion/data:latest",
+      "analytics": "tellurion-analytics:dev"
+    },
+    "source_command": "cd tellurion-orchestration; $env:C3_REAL_ORCHESTRATION_URL='http://127.0.0.1:8088'; go test ./internal/researche2e -run TestRealReplayAgainstStack -count=1 -v",
+    "test_source": "tellurion-orchestration/internal/researche2e/real_replay_test.go::TestRealReplayAgainstStack",
+    "result": "PASS (355.59s)"
+  },
+  "research_spec": {
+    "research_id": "c3-real-replay",
+    "version": "v1",
+    "content_hash": "bb538cc9183e74b9d696591f365fc8b9b1fa0daab9699978a9bfbd937fdca952",
+    "investment_question": "动量在 2025-01-02..2026-11-13 的 A 股样本外是否仍有超额？",
+    "registration_mode": "retrospective_replay",
+    "evidence_eligibility": "research_only"
+  },
+  "protocol": {
+    "protocol_id": "c3-real-replay-e2e-20261208181736",
+    "version": "v1",
+    "content_hash": "18805d9b0a42c4fd3626a3025cbcba9a07d03d5e5b496ccdb6f4205183ce8c70",
+    "frozen_at": "2026-12-08T18:17:36Z",
+    "universe_ref": {
+      "id": "c3-replay-50-real",
+      "version": "v1",
+      "content_hash": "d679161f9cb6c4bb38c988c3561992f07a5e59cf01ff44a13a558a7331aaab2a"
+    },
+    "label_ref": {
+      "id": "label-momentum-v1",
+      "version": "v1",
+      "content_hash": "5ff602e3817732ed2c25747bc158d33d6d01b675337c08ccc45a1a5559b406b5"
+    },
+    "base_run_spec": {
+      "strategy": "momentum",
+      "strategy_params": {"lookback_days": 10, "top_n": 5},
+      "start_date": "2025-01-02",
+      "end_date": "2026-11-13",
+      "initial_capital": 1000000,
+      "commission_rate": 0.0003,
+      "slippage_rate": 0.001,
+      "fill_timing": "next_open",
+      "seed": 7
+    },
+    "wfa_plan": {"train_days": 90, "test_days": 90, "step_days": 90, "min_train_days": 45},
+    "purge_embargo": {"purge_days": 2, "embargo_days": 2},
+    "trial_budget": {"max_trials": 3, "counting_rule": "attempts"}
+  },
+  "trial": {
+    "trial_id": "37e3bf5dd91e695dbcf2526c2438e5f5",
+    "attempts": [
+      {"attempt": 1, "parent_job_id": "16117545e4a63455383cb2efdbc8e944", "status": "submitted", "created_at": "2026-12-08T18:17:36.66512Z"},
+      {"attempt": 2, "parent_job_id": "16117545e4a63455383cb2efdbc8e944", "status": "submitted", "created_at": "2026-12-08T18:23:32.140282Z"}
+    ],
+    "retry_invariant": "换幂等键 ⇒ attempt=2 且 parent_job_id 与 attempt 1 相同（父作业身份 = plan_hash 内容寻址，不重新执行）"
+  },
+  "parent_job": {
+    "parent_job_id": "16117545e4a63455383cb2efdbc8e944",
+    "kind": "walkforward",
+    "status": "completed",
+    "plan_hash": "603f749e0e4caa38906f6c0e40a425287e352693ee6e8575b02475c6ac0e6ee4",
+    "total": 3,
+    "counts": {"completed": 3, "invalid": 0, "failed": 0, "pending": 0, "settled": 3},
+    "oos_status": "locked",
+    "oos_valid": true
+  },
+  "oos_evidence": {
+    "evidence_id": "ac294dcb400fe83b7c83946f6067352e",
+    "kind": "oos",
+    "subject_kind": "run",
+    "subject_id": "a1f7532fe3a0e6f20c3152302ad1bbbb",
+    "run_id": "a1f7532fe3a0e6f20c3152302ad1bbbb",
+    "payload_hash": "6dbed2d17f0a34feb2741b4b0deb8a4c02c9f2c843ea2cf2c87e4a925a28ce17",
+    "payload": {
+      "basis": "out_of_sample",
+      "passed": false,
+      "windows": 3,
+      "completed": true,
+      "step_days": 90,
+      "test_days": 90,
+      "train_days": 90,
+      "report_ref": "core://walkforward/metrics/16117545e4a63455383cb2efdbc8e944",
+      "report_hash": "26fb09900fb7db252e4e41a04b975dbd152ef1f315483ebb9d873225bf5ae5b2",
+      "candidate_run_id": "a1f7532fe3a0e6f20c3152302ad1bbbb",
+      "candidate_version_hash": "4cd66fc13a56018ff8b0e2b58f3950e92329ca798c24802bf43e8c3c237efc75",
+      "isolation_gap_days": 4
+    }
+  },
+  "conclusion": {
+    "status": "failed",
+    "reason": "overall_pass_false",
+    "report_ref": "core://walkforward/metrics/16117545e4a63455383cb2efdbc8e944",
+    "report_hash": "26fb09900fb7db252e4e41a04b975dbd152ef1f315483ebb9d873225bf5ae5b2",
+    "trial_ref": {"trial_id": "37e3bf5dd91e695dbcf2526c2438e5f5", "attempt": 2}
+  },
+  "traceability_chain": [
+    "ResearchSpec.content_hash = bb538cc9…（登记即冻结的研究课题）",
+    "Protocol.content_hash = 18805d9b…（冻结协议，含 universe/label refs 与 base_run_spec）",
+    "Trial 37e3bf5d… 两次 attempt 指向同一 parent_job 16117545…（父作业内容寻址）",
+    "Parent plan_hash = 603f749e…，walkforward 3 折全结算，oos_status=locked",
+    "OOS evidence ac294dcb… payload_hash = 6dbed2d1…（passed=false, completed=true）",
+    "Conclusion failed / overall_pass_false → report core://walkforward/metrics/16117545… hash 26fb0990…"
+  ],
+  "notes": [
+    "负结论（failed / overall_pass_false）是合法研究结论，不是环境故障：环境故障会落在 environment_failed / uncovered 两态并由测试判红。",
+    "本 bundle 的原始行存活于 tellurion-next 栈的 run.research_specs / run.research_protocols / run.research_trials / run.run_evidence / run.parent_jobs；本文件是其在栈销毁后仍可复核的归档副本。",
+    "definition_hash 在 trial 行上是测试夹具占位值 0123456789abcdef…（研究 replay 腿不使用策略定义身份）。"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "schema": "v3a09.forward-paper-preregistration/v1",
+  "purpose": "V3A-09『无生产 FP spec 与比较报告』的预注册一半：在真栈（tellurion-next）用 ForwardPaper 控制面登记一份**真实**预注册 spec，替换此前只有控制面、没有真实 spec 走 register 的状态。",
+  "produced_at_utc": "2026-12-09T00:00:00Z",
+  "stack": {"project": "tellurion-next", "orchestration": "http://127.0.0.1:8088"},
+  "endpoint": "POST /api/forward-paper/specs",
+  "result": {"http_status": 201, "created": true},
+  "spec": {
+    "paper_id": "v3a09-momentum-fp-v1",
+    "definition_hash": "7d002222f71bcb9496cb94c1e2713a936910b290dd845d17a513b29d4ea1cafc",
+    "protocol_ref": "research://protocol/c3-real-replay-e2e-20261208181736/v1@18805d9b0a42c4fd3626a3025cbcba9a07d03d5e5b496ccdb6f4205183ce8c70",
+    "account_id": "paper-acct-v3a09-momentum",
+    "universe_ref": "market://universe/c3-replay-50-real/v1@d679161f9cb6c4bb38c988c3561992f07a5e59cf01ff44a13a558a7331aaab2a",
+    "start_date": "2026-12-02",
+    "end_date": "2027-06-30",
+    "calendar_ref": "market://calendar/SSE",
+    "cost_model_ref": "fees.a-share/v1",
+    "risk_policy_ref": "risk://ruleset/latest",
+    "baseline_ref": "core://runs/61774cab6fa2ff561037a49907b436d1",
+    "stop_conditions": [
+      {"kind": "max_drawdown", "threshold": 0.15, "note": "pre-registered stop at 15% drawdown"},
+      {"kind": "data_gap_days", "threshold": 5, "note": "stop if data gaps 5 trading days"},
+      {"kind": "max_calendar_days", "threshold": 180, "note": "stop at 180 calendar days"}
+    ],
+    "registered_by": "agent:v3a09",
+    "registered_at": "2026-12-09T00:00:00Z",
+    "spec_hash": "c012513175641eae51d33082290f173d884b4da6b69b5d7aab823ae7d838df0e"
+  },
+  "readback": {"GET": "http://127.0.0.1:8088/api/forward-paper/v3a09-momentum-fp-v1", "state": "registered", "runs": []},
+  "reality_checks": {
+    "definition_hash": "取自 strategy.strategy_definitions 的 momentum 真实 active_version_hash（builtin 载体）",
+    "baseline_ref": "指向 run.backtest_results 中一条真实 completed run（61774cab6fa2ff561037a49907b436d1）",
+    "protocol_ref": "指向 V3A-14 真栈 replay 冻结协议（content_hash 18805d9b…）",
+    "universe_ref": "指向真栈解析通过的 c3-replay-50-real（content_hash d67916…）",
+    "forward_window": "start_date=2026-12-02 晚于行情数据上界 2026-12-01，是真正的前瞻窗口"
+  },
+  "not_closed_by_this_file": {
+    "same_window_comparison_report": "未产出。真『paper 实际 vs 回测预期』同窗口报告需要 cmd/paperday 日循环提供 paper 侧实际值；当前 head 镜像只构建 analysis-service/worker/dualrun，CMD_PAPER_URL 指向 analysis-service:8085 而该服务不提供 /api/paper/run-day（实测 404），run-day 502。",
+    "full_ladder_forward_paper_champion": "未走通。阻塞点：① orchestration 容器未配 STRATEGY_SERVICE_URL ⇒ evidence bundle strategy_identity=unavailable（definition_reader_unwired）；② strategy.strategy_definition_aggregates 为 0 行，无可被 promotion 读到的定义聚合；③ 现有 replay trial 的 run_id 为空 ⇒ 五类证据 unavailable ⇒ 无法进 shadow 级、→forward_paper 前置不满足。"
+  },
+  "reopen_conditions": [
+    "给 orchestration 装配 STRATEGY_SERVICE_URL（base compose 目前缺，是真实接线缺口）",
+    "在 strategy 侧登记策略定义聚合（strategy_definition_aggregates 至少 1 行，对应上面的 definition_hash）",
+    "replay 返回的 trial 必须携带 run_id（当前为 submitted 且 run_id 空，需核对 replay→run 链接）",
+    "为 cmd/paperday 进镜像并让 CORE_PAPER_URL 指向它，跑出真实日循环，再出 paper vs 回测同窗口报告"
+  ]
+}

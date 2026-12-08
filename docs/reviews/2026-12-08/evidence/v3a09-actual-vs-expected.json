@@ -1,0 +1,102 @@
+{
+  "snapshot_id": "73b478e0945a36cf2610a364e35e0711",
+  "definition_hash": "7d002222f71bcb9496cb94c1e2713a936910b290dd845d17a513b29d4ea1cafc",
+  "dual_run_id": "",
+  "period_start": "2026-07-03",
+  "period_end": "2026-12-01",
+  "dimensions": [
+    {
+      "name": "exposure",
+      "status": "present",
+      "actual_ref": "core://paper/v3a09-momentum-fp-v1/equity@2026-12-01",
+      "actual_hash": "12482474a84e786b2ebc4ae12f2e923a29ca489f19d9e4a515ddb48f41f07c53",
+      "expected_ref": "core://runs/61774cab6fa2ff561037a49907b436d1/result@2026-12-08T18:23:26Z",
+      "expected_hash": "896c85d5c199b00882020f8c4f41753ebcd68d68a842896707e6f71a0a3ab40e",
+      "metrics": [
+        {
+          "name": "position_count",
+          "actual": 28,
+          "expected": 28,
+          "delta": 0,
+          "tolerance_status": "within"
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "name": "fills",
+      "status": "present",
+      "actual_ref": "core://paper/v3a09-momentum-fp-v1/equity@2026-12-01",
+      "actual_hash": "12482474a84e786b2ebc4ae12f2e923a29ca489f19d9e4a515ddb48f41f07c53",
+      "expected_ref": "core://runs/61774cab6fa2ff561037a49907b436d1/result@2026-12-08T18:23:26Z",
+      "expected_hash": "896c85d5c199b00882020f8c4f41753ebcd68d68a842896707e6f71a0a3ab40e",
+      "metrics": [
+        {
+          "name": "fill_count",
+          "actual": 0,
+          "expected": 163,
+          "delta": -163,
+          "tolerance_status": "exceeded"
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "name": "returns",
+      "status": "present",
+      "actual_ref": "core://paper/v3a09-momentum-fp-v1/equity@2026-12-01",
+      "actual_hash": "12482474a84e786b2ebc4ae12f2e923a29ca489f19d9e4a515ddb48f41f07c53",
+      "expected_ref": "core://runs/61774cab6fa2ff561037a49907b436d1/result@2026-12-08T18:23:26Z",
+      "expected_hash": "896c85d5c199b00882020f8c4f41753ebcd68d68a842896707e6f71a0a3ab40e",
+      "metrics": [
+        {
+          "name": "equity_ratio",
+          "actual": 1.351888,
+          "expected": 0.962095,
+          "delta": 0.389793,
+          "tolerance_status": "exceeded"
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "name": "risk",
+      "status": "present",
+      "actual_ref": "core://paper/v3a09-momentum-fp-v1/equity@2026-12-01",
+      "actual_hash": "12482474a84e786b2ebc4ae12f2e923a29ca489f19d9e4a515ddb48f41f07c53",
+      "expected_ref": "core://runs/61774cab6fa2ff561037a49907b436d1/result@2026-12-08T18:23:26Z",
+      "expected_hash": "896c85d5c199b00882020f8c4f41753ebcd68d68a842896707e6f71a0a3ab40e",
+      "metrics": [
+        {
+          "name": "max_drawdown",
+          "actual": 0.030013,
+          "expected": 0.053411,
+          "delta": -0.023398,
+          "tolerance_status": "exceeded"
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "name": "stability",
+      "status": "present",
+      "actual_ref": "core://paper/v3a09-momentum-fp-v1/equity@2026-12-01",
+      "actual_hash": "12482474a84e786b2ebc4ae12f2e923a29ca489f19d9e4a515ddb48f41f07c53",
+      "expected_ref": "core://runs/61774cab6fa2ff561037a49907b436d1/result@2026-12-08T18:23:26Z",
+      "expected_hash": "896c85d5c199b00882020f8c4f41753ebcd68d68a842896707e6f71a0a3ab40e",
+      "metrics": [
+        {
+          "name": "data_gap_days",
+          "actual": 28,
+          "expected": 0,
+          "delta": 28,
+          "tolerance_status": "exceeded"
+        }
+      ],
+      "reason": ""
+    }
+  ],
+  "coverage": "complete",
+  "unresolved": [],
+  "content_hash": "506096dda141a84b145c9e278087f01ccb4f7be9bd759e81d178932d623e636f"
+}
