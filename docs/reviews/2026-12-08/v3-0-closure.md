@@ -209,9 +209,17 @@ macro adapter 按此声明。判据：`TestRegisterConnectors_EnabledPathsPassUn
 backtest 真库腿全绿；破坏验证把表名退回裸名 ⇒ 三条用例红、还原复绿；真栈复核 `run-day 2026-10-15`
 （该日裸名 0 行、`market.` 2 行）→ `data_gap_days=0`。
 
-**（c）残留**：`pkg/expression` 的两张可用性探测表（`stock_sector_map` / `market_activity`）仍是裸名。
-它们只判「表在不在」，缺表时保守判「字段不可用」，不产出错数据，因此本轮不改；要改需连同可用性
-三态语义一起裁决。
+**（c）同缺陷的另两个入口（同一笔修复里补掉，不是新问题）**
+
+修 `pkg/marketdata` 后再跑 CI，暴露了同一缺陷的另两处：① `pkg/expression` 的字段可用性探测
+（四张依赖表常量 → 三张 `market.` 限定、`stock_fundamentals` 保持裸名因为它归 core；
+`pkg/storage.TableHasRows` 增加 `schema.table` 支持）；② `tools/ci/seed_alignment_fixture.sql`
+的建表/插入仍写 `public`，导致 Dual-run 门禁读 `market.ohlcv_daily_qfq` 报 `relation does not exist`。
+两处都已改到 `market`，CI 首轮红即这两条，说明**这张门的覆盖面是有效的**。
+
+**（d）同时修掉的既有 CI 红（外仓）**：`tellurion-data` main 从 2026-12-07 起 Staticcheck 一直红
+（`internal/sync/reference_test.go` 的 `field rows is unused`，U1000），与本轮验收无关但挡着「CI 全绿」，
+data `f2498a9` 删掉该字段后 CI 已绿（run [48085683067](https://github.com/ruoxizhnya/tellurion-data/actions/runs/48085683067)）。
 
 ### 9.7 仍未验（不折成通过）
 
