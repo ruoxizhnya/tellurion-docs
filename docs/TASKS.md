@@ -34,8 +34,9 @@ verified-by: 2026-12-08 新增 `DOC-V3-M4-DESIGN`（M4 设计稿 + 闸门评估 
 - **收口事实（2026-12-08）**：T1–T6 落五仓 —— contracts `d63dadd`/`v0.32.0`（`model` 五形状，导出面 963→1008）、strategy `ee53aea`、orchestration `99c9add`、core `229d939`+`8c1efc3`+`2390f98`、analytics `2678147`；四仓 pin `v0.32.0` 并 push；16 条破坏验证全还原。出口 4 条均 in-process 可复核（[报告](reviews/2026-12-08/v3-m4-result.md) §2）。
 - **按「未跑即未完成」**：真栈 e2e / 跨仓 HTTP 联调 / `-race` / CI 未跑 ⇒ 状态写「实现完成、验收部分未跑」，**不写「M4 完成」**；Tier 2（GBDT/DL / 生成式 / 路由 / 蒸馏）未启动（§3 闸门评估未产实测痛点、族类未选）。
 - **偏差登记**：strategy `ee53aea` commit 标题带 BOM（已推送，未改写历史）；analytics 既有迁移重放缺陷 `ANA-MIGRATION-REPLAY-ORDER` ⏸（非本阶段引入）；core 三条既有红未修（P0-C 登记）。
+- **同日全面收口轮补记（2026-12-08 晚）**：五仓全量 `-race` 实测全绿（core 带隔离库 DSN，全 80+ 包 `EXIT=0`）；core **首次真跑真库腿**（`-tags=integration ./pkg/storage/... ./pkg/backtest/...`，隔离库 `tellurion_core_m4_test`）全绿；core 三条既有红**全修**（`E-V44-3` 维持 absent 但理由重登记 + 新增 `mutation.log` 与 `COVERAGE.d` 登记、§八 census 补 0）；`cmd/analysis` 16 个测试文件的 `gin.SetMode` 数据竞争按 AUD-12 规则清除（生产代码零改动）；analytics `ANA-MIGRATION-REPLAY-ORDER` **已修**（`NOT VALID` + 链尾 `VALIDATE`，非空库重放转绿 + 新增 `TestPGAnalysisTypeCheckIsValidated`）。破坏验证合计 18 条（新增第 17/18 条）全还原。**真栈 e2e 仍 `environment_failed` + `not_wired`**（M4 生产装配按裁决延后），CI 未跑 —— 详见[报告](reviews/2026-12-08/v3-m4-result.md) §8。
 - **关闭条件**：报告 + 看板 + 设计 §15 已回写，文档工具链 6 脚本 EXIT=0。关闭后移入归档（待 M4 全部验收跑完后）。
-- **重开条件**：真栈 / `-race` / CI 任一跑出结果、Tier 2 选族开工、或上述偏差状态变化时，按本行回写。
+- **重开条件**：真栈 / CI 跑出结果、Tier 2 选族开工、或上述偏差状态变化时，按本行回写。
 
 ### DOC-V3-M3-WRITEBACK · V3.0 M3 设计与三段收口回写 ✅ 2026-12-08（已移入[归档](archive/tasks-archive-2026-12.md#DOC-V3-M3-WRITEBACK)）
 
