@@ -1,7 +1,7 @@
 ---
 status: active
 last-verified: 2026-12-08
-verified-by: 2026-12-08 `DOC-V3-M3-WRITEBACK` ✅ 关闭（M3 三段报告 + 出口/阶段门判定 + 设计偏差登记，原文移入 `docs/archive/tasks-archive-2026-12.md`）；此前记录：2026-12-06 ADR-052 维持 Accepted、ADR-053 由 Proposed 转 Accepted（均非亲签），新增 M0 实现设计，并把 `DOC-V3-DECISION-REVIEW` 改为 `DOC-V3-M0-WRITEBACK`（等待实现回写）；此前 2026-11-30 `DOC-V2-ADR-BACKLOG` ✅ 收口（验收=三条各有明确状态且与目标 §9/`ADR.md`/各仓台账一致；② 判定「不起草」：触发链 `CORE-V2-P2A-MONITOR-WIRING` ⏸→`CORE-V2-P1D-FREEZE-V1` ⏸→P1b→`CORE-S1-EXIT-EVIDENCE` ⏸ 全部未达成且无可复核校准证据，原文、理由与证据链移入归档）；同日 DOC-14 重查上游（仍为 `v2.0.0rc9`，2026-11-10 发布，无正式版，维持 ⏸）；此前：ODR-075 D4 落账后按主任授权代裁六条（新增 `adr-042` 并推进 **Accepted**，注明「经主任授权本轮代裁、非亲签」；`ADR.md` 与 `docs/README.md` 计数同步 42 条 / ODR 001–075）
+verified-by: 2026-12-08 新增 `DOC-V3-M4-DESIGN`（M4 设计稿 + 闸门评估 + 拆单，未授权）；`DOC-V3-M3-WRITEBACK` ✅ 关闭（M3 三段报告 + 出口/阶段门判定 + 设计偏差登记，原文移入 `docs/archive/tasks-archive-2026-12.md`）；此前记录：2026-12-06 ADR-052 维持 Accepted、ADR-053 由 Proposed 转 Accepted（均非亲签），新增 M0 实现设计，并把 `DOC-V3-DECISION-REVIEW` 改为 `DOC-V3-M0-WRITEBACK`（等待实现回写）；此前 2026-11-30 `DOC-V2-ADR-BACKLOG` ✅ 收口（验收=三条各有明确状态且与目标 §9/`ADR.md`/各仓台账一致；② 判定「不起草」：触发链 `CORE-V2-P2A-MONITOR-WIRING` ⏸→`CORE-V2-P1D-FREEZE-V1` ⏸→P1b→`CORE-S1-EXIT-EVIDENCE` ⏸ 全部未达成且无可复核校准证据，原文、理由与证据链移入归档）；同日 DOC-14 重查上游（仍为 `v2.0.0rc9`，2026-11-10 发布，无正式版，维持 ⏸）；此前：ODR-075 D4 落账后按主任授权代裁六条（新增 `adr-042` 并推进 **Accepted**，注明「经主任授权本轮代裁、非亲签」；`ADR.md` 与 `docs/README.md` 计数同步 42 条 / ODR 001–075）
 ---
 
 # TASKS — 知识库维护
@@ -18,6 +18,15 @@ verified-by: 2026-12-08 `DOC-V3-M3-WRITEBACK` ✅ 关闭（M3 三段报告 + 出
 - **边界**：只做文档回写与状态同步；不改业务仓代码、不合并六分支、不打 kit tag、不派生 M1–M4。
 - **关闭条件**：M0 实现设计与跨仓 e2e 的完成定义全部满足，或明确判定阻断并保留未完成项；关闭时移入归档。
 - **重开条件**：contracts 发版/数据仓/编排仓实现状态变化时，按本行回写；若 V2 主阻断链状态变化，先复核再更新 V3 文档。
+
+### DOC-V3-M4-DESIGN · V3.0 M4 实现设计与进入闸门（未授权，只出设计）
+
+- **目标**：在 M4 未授权前提下，产出 [M4 实现设计](design/v3-0-m4-implementation-design.md)（D-1~D-8 裁决、`contracts/model` 五形状、canonical、三态 fail-closed、存储 owner、复用 M3 八态、T0–T6 主干 + Tier 2 族内、出口映射）并把 M3 收口缺口列为 M4 前置（设计 §0.2）。
+- **当前事实（2026-12-08）**：M3 为「实现完成、验收部分未跑」（出口 #3 partial / 四仓未 push / CI 与 `-race` 未跑 / analytics `analysis_type` CHECK 未扩）；M4 首切片采用「进入闸门评估先于族类选型」，族类未定。
+- **验收**：① 设计稿 14 节齐全，D-1~D-8 各有裁决/理由/代价/备选/状态；② §3 评估表四维 + 三件齐决策规则 + 族类映射；③ §10 T 表每单有仓/产出/验收/破坏验证；④ §11 四条出口逐条映射；⑤ 文档工具链 6 脚本 EXIT=0。
+- **边界**：只做设计与拆单；不写业务代码、不发版、不升下游 pin、不写各仓 `docs/TASKS.md`、不 push。
+- **关闭条件**：设计稿获用户批准且 §0.2 前置 #1–#4 收口或明确登记后，转入各仓施工单。
+- **重开条件**：M4 授权、族类经 §3 闸门选定、或 M3 前置缺口状态变化时，按本行回写。
 
 ### DOC-V3-M3-WRITEBACK · V3.0 M3 设计与三段收口回写 ✅ 2026-12-08（已移入[归档](archive/tasks-archive-2026-12.md#DOC-V3-M3-WRITEBACK)）
 
