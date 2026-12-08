@@ -1,7 +1,7 @@
 ---
 status: active
-last-verified: 2026-12-06
-verified-by: 2026-12-06 ADR-052 维持 Accepted、ADR-053 由 Proposed 转 Accepted（均非亲签），新增 M0 实现设计，并把 `DOC-V3-DECISION-REVIEW` 改为 `DOC-V3-M0-WRITEBACK`（等待实现回写）；此前 2026-11-30 `DOC-V2-ADR-BACKLOG` ✅ 收口（验收=三条各有明确状态且与目标 §9/`ADR.md`/各仓台账一致；② 判定「不起草」：触发链 `CORE-V2-P2A-MONITOR-WIRING` ⏸→`CORE-V2-P1D-FREEZE-V1` ⏸→P1b→`CORE-S1-EXIT-EVIDENCE` ⏸ 全部未达成且无可复核校准证据，原文、理由与证据链移入归档）；同日 DOC-14 重查上游（仍为 `v2.0.0rc9`，2026-11-10 发布，无正式版，维持 ⏸）；此前：ODR-075 D4 落账后按主任授权代裁六条（新增 `adr-042` 并推进 **Accepted**，注明「经主任授权本轮代裁、非亲签」；`ADR.md` 与 `docs/README.md` 计数同步 42 条 / ODR 001–075）
+last-verified: 2026-12-08
+verified-by: 2026-12-08 `DOC-V3-M3-WRITEBACK` ✅ 关闭（M3 三段报告 + 出口/阶段门判定 + 设计偏差登记，原文移入 `docs/archive/tasks-archive-2026-12.md`）；此前记录：2026-12-06 ADR-052 维持 Accepted、ADR-053 由 Proposed 转 Accepted（均非亲签），新增 M0 实现设计，并把 `DOC-V3-DECISION-REVIEW` 改为 `DOC-V3-M0-WRITEBACK`（等待实现回写）；此前 2026-11-30 `DOC-V2-ADR-BACKLOG` ✅ 收口（验收=三条各有明确状态且与目标 §9/`ADR.md`/各仓台账一致；② 判定「不起草」：触发链 `CORE-V2-P2A-MONITOR-WIRING` ⏸→`CORE-V2-P1D-FREEZE-V1` ⏸→P1b→`CORE-S1-EXIT-EVIDENCE` ⏸ 全部未达成且无可复核校准证据，原文、理由与证据链移入归档）；同日 DOC-14 重查上游（仍为 `v2.0.0rc9`，2026-11-10 发布，无正式版，维持 ⏸）；此前：ODR-075 D4 落账后按主任授权代裁六条（新增 `adr-042` 并推进 **Accepted**，注明「经主任授权本轮代裁、非亲签」；`ADR.md` 与 `docs/README.md` 计数同步 42 条 / ODR 001–075）
 ---
 
 # TASKS — 知识库维护
@@ -19,13 +19,10 @@ verified-by: 2026-12-06 ADR-052 维持 Accepted、ADR-053 由 Proposed 转 Accep
 - **关闭条件**：M0 实现设计与跨仓 e2e 的完成定义全部满足，或明确判定阻断并保留未完成项；关闭时移入归档。
 - **重开条件**：contracts 发版/数据仓/编排仓实现状态变化时，按本行回写；若 V2 主阻断链状态变化，先复核再更新 V3 文档。
 
-### DOC-V3-M3-WRITEBACK · V3.0 M3 设计与三段收口回写（施工中）
+### DOC-V3-M3-WRITEBACK · V3.0 M3 设计与三段收口回写 ✅ 2026-12-08（已移入[归档](archive/tasks-archive-2026-12.md#DOC-V3-M3-WRITEBACK)）
 
-- **目标**：M3a / M3b / M3c 各段收口时，把实际提交、tag、验收输出与未做项回写到 [M3 实现设计](design/v3-0-m3-implementation-design.md)、[看板](V3-HANDOFF/07-阶段进度看板.md) 与 `docs/reviews/2026-12-XX/v3-m3*-result.md`。
-- **当前事实（2026-12-08）**：M3 已获用户施工授权；设计 `approved`；施工单已登记到 contracts / orchestration / core / strategy / analytics 各仓 `docs/TASKS.md`；**M3a 收口（`docs/reviews/2026-12-08/v3-m3a-result.md`）、M3b 收口（`…/v3-m3b-result.md`）已回写**；M3b 施工偏差 8 条已登记到设计 §4.4 之后的「M3b 施工偏差登记」；M3c（T11–T15）待开工。
-- **验收**：每段一份结果报告（`05` §7 模板，含「未做/未验证」）；出口 4 条逐条映射测试名与 commit；设计偏差回写设计文档；文档工具链 4 条 EXIT=0。
-- **边界**：只做文档回写与状态同步；不改业务仓代码；不用「存在」冒充「通过」，未跑项如实写未跑。
-- **关闭条件**：M3 出口 4 条均可复核且阶段门 7 条全过；关闭时移入归档。
+- **收口**：M3a / M3b / M3c 三段报告齐全（[M3a](reviews/2026-12-08/v3-m3a-result.md) / [M3b](reviews/2026-12-08/v3-m3b-result.md) / [M3 收口](reviews/2026-12-08/v3-m3-result.md)）；出口 4 条逐条映射真实测试名与 commit（#1 / #2 / #4 可复核、**#3 partial：漂移面无实现**）；阶段门（`05` §8）7 条全过（#1 带边界）；[M3 设计](design/v3-0-m3-implementation-design.md) 新增「M3c 施工偏差登记」6 条；[看板](V3-HANDOFF/07-阶段进度看板.md) M3 行与 contracts 版本行回写；文档工具链 5 条 EXIT=0。
+- **按「未跑即未完成」关闭**：真栈 e2e / 跨仓 HTTP 联调 / `-race` / CI 未跑，四仓提交未 push ⇒ 状态写「实现完成、验收部分未跑」，**不写「M3 完成」**。原文与关闭说明见归档。
 
 ### DOC-14 · NautilusTrader v2.0.0 正式版文档升级（挂起）
 
@@ -36,7 +33,7 @@ verified-by: 2026-12-06 ADR-052 维持 Accepted、ADR-053 由 Proposed 转 Accep
 - **最近上游复核**：**2026-11-30 复核 —— 仍无正式版**。官方开源页与首页均标 `Latest release v2.0.0rc9`，`RELEASES.md` 记 `2.0.0rc9` 发布于 **2026-11-10**（rc8 2026-10-28、rc7 2026-10-15）；PyPI 上最后稳定版仍是 1.231.0。⇒ 重开条件（正式版发布）**今天不成立**，维持 ⏸；下轮复核按同一来源再查（rc 序列若有 rc10+ 只更新本行，不改文档正文）。
 - **2026-12-01 事实更正（不改变挂起状态）**：core `8523ce3` 已把侧车 pin 由 rc6 提到 rc9。据此只更正指南里三处与代码不符的过期事实（§1.1 当前 pin、§1.2 测试条数 63→108、§6 第 5 条 Python 区间），**未**按 RC 重写指南语义、未动 ADR 正文；`DOC-14` 的验收范围仍是正式版发布后的全流程复核。
 
-除 DOC-14 外，本仓当前无其他开放维护事项。`DOC-V2-ADR-BACKLOG` 已于 2026-11-30 ✅ 收口（① Accepted 授权代裁；**② 判定「不起草」**——触发点 `CORE-V2-P2A-MONITOR-WIRING` 仍未开工且无校准证据，先把「离散默认 / 防抖 / 外部 `StatePayload` 禁令」写成 ADR 只会变成预设答案；③ 不触发不立）。②③ 的状态唯一真相在 [目标 §9](design/v2-0-target-architecture.md) 表；**② 的立项条件 = `CORE-V2-P2A-MONITOR-WIRING` ✅ 且有可复核校准证据**，满足时按 ODR 新立起草单。原文、判定理由与证据链见[归档](archive/tasks-archive-2026-11.md#DOC-V2-ADR-BACKLOG)。
+除 DOC-14 与 `DOC-V3-M0-WRITEBACK` 外，本仓当前无其他开放维护事项。`DOC-V2-ADR-BACKLOG` 已于 2026-11-30 ✅ 收口（① Accepted 授权代裁；**② 判定「不起草」**——触发点 `CORE-V2-P2A-MONITOR-WIRING` 仍未开工且无校准证据，先把「离散默认 / 防抖 / 外部 `StatePayload` 禁令」写成 ADR 只会变成预设答案；③ 不触发不立）。②③ 的状态唯一真相在 [目标 §9](design/v2-0-target-architecture.md) 表；**② 的立项条件 = `CORE-V2-P2A-MONITOR-WIRING` ✅ 且有可复核校准证据**，满足时按 ODR 新立起草单。原文、判定理由与证据链见[归档](archive/tasks-archive-2026-11.md#DOC-V2-ADR-BACKLOG)。`DOC-V3-M3-WRITEBACK` 已于 2026-12-08 ✅ 关闭，原文见[2026-12 归档](archive/tasks-archive-2026-12.md)。
 
 ## 历史与跨仓入口
 

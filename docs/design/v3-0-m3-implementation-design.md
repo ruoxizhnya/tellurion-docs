@@ -2,7 +2,7 @@
 status: approved
 type: design
 last-verified: 2026-12-08
-verified-by: "2026-12-08 用户授权 M3 施工（『M2 已收口，按规划开始实现 M3』）；M2 出口四项产物已核实落地（strategy 1826d75 / orchestration 2b2f933 / core 3a9678b / orchestration aa4157f）；D-1~D-7 按本文落笔"
+verified-by: "2026-12-08 用户授权 M3 施工（『M2 已收口，按规划开始实现 M3』）；M2 出口四项产物已核实落地（strategy 1826d75 / orchestration 2b2f933 / core 3a9678b / orchestration aa4157f）；D-1~D-7 按本文落笔；2026-12-08 M3 三段收口，M3b / M3c 施工偏差已登记在 §4.4 之后（仅登记，不改裁决）"
 ---
 
 # Tellurion V3.0 M3 实现设计：双跑、监控与退役
@@ -292,6 +292,20 @@ Trigger {
 6. **orchestration 证据主体新增 `subject_kind='definition'`**（`run.run_evidence` 的 CHECK 加宽，非新表）：五维快照的主体是策略定义而不是某条 backtest run；按既有幂等约束替换块加宽，`revalidation_trigger` 仍未入词表（留 M3c）。
 7. **容差表 v1 无存储**：orchestration 的监控调度与 HTTP 入口**内联**契约 `dualrun.Tolerance`（启动期 `Validate` 复算），不建第二本容差账；后续若立容差存储单，再改为 `tolerance_ref` 取回。
 8. **analytics 漂移面**：本仓无漂移检测实现，报告只收 `drift_evidence`（`report_ref` + 64 hex hash），缺省如实 `unavailable`；TCA 走既有 `BuildTCAReport`，窗口结论复用 `dualrun.Conclusion` 四值。
+
+### M3c 施工偏差登记（2026-12-08，收口时回写；详细证据见 `docs/reviews/2026-12-08/v3-m3-result.md` §6 / §7 / §8）
+
+> 同 M3b 口径：以下不改变 D-1~D-7 的裁决；后续若与设计正文冲突，**以本条登记为准直到设计升版**。
+
+1. **`lifecycle.Trigger.source_ref` 与 core wire 的空串冲突**：§4.3 规则 4 要求 `evidence_refs` / 坐标可寻址，而 core 的八类源对 `state=unavailable` 返回 `SourceRef = ""`（如实「没查到东西」）。orchestration 因此合成**被查询源**坐标 `revalidation://core/paper-sources/<definition_hash>/<kind>`——它是「查询了哪个源」，**不是**观测值坐标，不得据此推断观测结果。
+2. **core 四类结构性 `unavailable` 在 v1 未被 orchestration 覆盖**：`definition_changed` / `execution_semantics_changed` / `drift_detected` / `cost_capacity_invalid` 由 core 如实回 `unavailable`，orchestration 一律**透传**并保留 reason。core 台账曾写「前两类由 orchestration 用自己的源覆盖」，实际 T13b 未实现（本仓无「最新定义版本 / 成本 registry」读面）⇒ 这是**设计留白**，不是已修复缺口；要覆盖需先给 orchestration 补两个只读面。
+3. **orchestration 只有显式触发、无后台调度**：唯一入口是 `POST /api/revalidation/triggers`（按日 / 按窗口自动评估未接）。幂等键 `(definition_hash, kind, source_ref, observed_at)` 只在**应用层**查重，未加唯一索引 ⇒ 并发首写理论上可各写一行。八条触发**全量入账**（`not_fired` 也是记录，便于复核「评估过但没触发」）。
+4. **analytics 的 `analysis_type` CHECK 未扩新枚举**：`analysis.reports` 的 `reports_analysis_type_check`（`internal/analysis/ddl.go` 107–109 行）仍只含 7 个旧值，**不含** `dual_run_diff` / `actual_vs_expected` / `revalidation_trigger` ⇒ 三个族的真库落行未验证（按任务单「零 DDL」执行，需独立 DDL 单扩 CHECK）。另：别族 `report_ref` 查询返回 **404**（兄弟端点多为 400）。
+5. **core T15 e2e 走纯函数链路**：`cmd/paperday` 是 `package main` 不可 import，HTTP 面走不通；只读端点侧行为由 `cmd/paperday` 既有单测覆盖，e2e 改用「入参类型无 interface / func / chan / unsafe」+「同输入两次逐字节相等」两道机械判据替代 store 计数。
+6. **推送状态**：除 contracts（`v0.31.0` 已推 main + tag）外，strategy / core / orchestration / analytics 的 M3c 提交**仅本地**（`git status -sb` 分别 ahead 3 / 9 / 6 / 7）。按 `origin/main` 引用的下游看不见 M3c，CI 门禁也未触发。
+
+> 另（已在 contracts 台账登记、与本设计 §4.3 规则 5 相关）：`rollback_to` 的**历史性**校验不在契约层（契约零状态，只判「合法且非终态」），历史性归 strategy T12 落账时校验；`superseded` 的后继定义引用 v1 走 `evidence_refs` 的 `strategy-definition://` 坐标，不加结构化字段。与 §4.3 规则 5 的措辞冲突以上述登记为准。
+
 
 ## 5 身份与 canonical
 
