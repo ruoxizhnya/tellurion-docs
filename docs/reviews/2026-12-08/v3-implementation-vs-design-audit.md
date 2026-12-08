@@ -686,16 +686,30 @@ sed -n '1,66p' tellurion-contracts/monitor/monitor.go
      exposure `within`（28=28），fills `0 vs 163`（v1 buy-and-hold 无调仓，事实性差异），returns `1.352 vs 0.962`、
      risk `0.030 vs 0.053`、stability `28 vs 0` 均 `exceeded`（两侧周期口径按设计不同）。
      归档：[`evidence/v3a09-actual-vs-expected.json`](evidence/v3a09-actual-vs-expected.json)。
-- **仍如实登记（未伪造、未关闭）**：
-  - `shadow_comparison` / `batch_event_diff` / `investment_validation` / `technical_validation` 四类证据仍 `absent`
-    ⇒ 阶梯真实推进到 `research_ready` 后停在 `→event_validated`（缺真实分析产物，非环境/接线）。
-  - 预注册 spec 的 `definition_hash` 取的是 momentum 的 `active_version_hash`（`7d002222…`），与定义聚合身份
-    `863dc11b…` 不同；`→forward_paper` 的 FP 准入按 `definition_hash` 比对，若要真正走该闸需再登记一份
-    `definition_hash=863dc11b…` 的 spec（或统一两处身份语义）。本轮未改，登记为重开条件。
+- **仍如实登记（未伪造）；四类证据的可行性已逐条判定（2026-12-09）**：
+  - **`batch_event_diff` —— 硬阻塞**：本质是 batch 结果 vs **event-kernel** 结果的差异归因，需要一条真实的
+    `kernel:"event_kernel"` run；该 kernel 在 K3 权威开关授权前对任何入口返回 400（ADR-044 D6「不许双权威」）。
+    没有真实 event run 就没有可归因的差异，不能造。**重开：K3 授权并注册 event_kernel 之后。**
+  - **`shadow_comparison` —— 非硬阻塞，缺两条接线 + 一次真实影子 run**：analytics 的
+    `ShadowDeltaReport.BuildComparisonEvidence` 已就绪但**没有 HTTP 路由**；且 `POST /api/runs/jobs/{id}/shadow-comparison`
+    的 `AssertReportDefinition` 只按 `trial.run_id` 匹配。故要做需：(a) 加一条 analytics 影子比较端点（或 orchestration
+    in-process 调用）；(b) `POST /api/runs/shadow` 跑出真实影子 run；(c) 把该 run 绑成某 trial 的 `run_id`（当前无
+    「绑定已有 run 到 trial」的对外接口，亦属可补接线）；(d) 入账。
+  - **`investment_validation` / `technical_validation` —— 报告可产，但受真实产物 / 人审 / K3 三重约束**：analytics
+    端点 `POST /api/analysis/investment-validation|technical-validation` 已接线；但 (i) 每条 present item 需真实
+    `ref`+64hex `hash`（部分产物尚无，如 `multiple_testing`、`return_concentration`）；(ii) technical 链的
+    `batch_event_diff_explained` 依赖 batch_event_diff ⇒ 受 K3 阻塞；(iii) 晋级 `independently_challenged` 另需
+    investment / technical 两位**人类** reviewer 的 `approved` 声明（C-4：agent 不得签）⇒ 属人审步骤，非环境缺口。
+  - **预注册 spec 身份 —— 已闭合**：已登记修正 spec `paper_id=v3a09-momentum-fp-v1-h`、`definition_hash=863dc11b…`
+    （`201 created`，`state=registered`，`spec_hash=53bcddcb…`，由服务端复算）。注意这只满足 `→forward_paper` 的
+    **FP 准入**一项；到达该级仍需先过 `event_validated` / `independently_challenged` / `shadow`。
   - 报告窗口 `2026-07-03..2026-12-01` 是数据可覆盖的**样本外回填验证**（行情上界 `2026-12-01`）；预注册的
     活窗口 `2026-12-02..` 尚无行情，属真正前瞻、等待数据。
-- **重开条件（剩余）**：产出上述四类证据的真实分析物 → 再走 reviews + transitions 至 `shadow` 以上；
-  若要 `→forward_paper`，先登记 `definition_hash=863dc11b…` 的 spec。
+- **重开条件（按可做性分层）**：
+  - 近期可做（无硬阻塞）：补「绑定已有 run→trial.run_id」接口 → `POST /api/runs/shadow` 跑影子 run → 加 analytics
+    影子比较端点产出 `shadow_comparison`；备齐 investment 5 项真实产物并出 `investment_validation` 报告。
+  - 硬阻塞（须 K3 后）：`batch_event_diff`；technical 链的 `batch_event_diff_explained`。
+  - 人审：`independently_challenged` 的 investment / technical `approved` 声明由两位不同人类 reviewer 签署。
 
 ### 9.4 仍未验证（沿用 §6）
 
