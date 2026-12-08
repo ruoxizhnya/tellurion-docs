@@ -174,9 +174,11 @@ quant.paper_equity: paper-v3-realtstack | equity=137960 | last_day=2026-08-04
 | `MODEL_ARTIFACT_FORMAT=onnx-plugin` | `cmd/paperday` | **拒起**，`exit status 1`，fatal「format=\"onnx-plugin\" 含 plugin：不得走插件加载…」 |
 | 同上 | analysis-service 容器 | **`Exited (1)`**，fatal「kernel: model: 推理宿主装配被拒…kernel assembly failed」 |
 
-### 9.6 外仓阻塞（本轮实测发现，**未修**）
+### 9.6 验收中发现的缺陷：两条已修，一条留残留
 
-`tellurion-data` HEAD `3f1c445` 在 `TUSHARE_TOKEN` 有值（`.env` 常态）时 **data-service 无法启动**：
+**（a）data-service 在 `TUSHARE_TOKEN` 有值时拒起 —— 已修（data `185314d`，`DATA-MACRO-UNIT-ROW`）**
+
+`tellurion-data` `3f1c445` 启动即退出：
 
 ```text
 data-service wiring failed: ingest: required numeric field has no declared unit:
@@ -184,9 +186,32 @@ tushare_macro.macro_series.value is required but declares no unit
 (undetermined; refusing to default to share/yuan …)
 ```
 
-即 `DATA-SCHEMA-UNIT-GATE`（data `759b7b3`，2026-12-01）与 `tushare_macro` 的 schema（`value` 必填 float、
-未声明 `Unit`）互斥。本轮只能以 `TUSHARE_TOKEN=""` 起栈（宏传输不装，服务能起），**这不是修复**；
-需 data 仓立单决定 `value` 的单位口径（各宏观序列单位不同，不是单值枚举能表达的）后再改。
+根因是 `DATA-SCHEMA-UNIT-GATE`（data `759b7b3`）与 `tushare_macro` 的 schema 互斥：`value` 必填 float
+却没声明单位，而宏观序列的单位本就随指标而变（`%` / 指数点 / 亿元 / 汇率），单值枚举表达不了。
+既有用例全走 `Transports{}`（关闸态只记 warning），所以 CI 一直是绿的。
+
+修法：新增一等声明 `SchemaField.UnitFromRow`——数值列显式声明「单位随行」，同 schema 必须有一列
+必填 string 的 `unit` 承载每行单位，与静态 `Unit`/`SourceUnit`/`Scale` 互斥（同时声明即语义矛盾，拒收）。
+macro adapter 按此声明。判据：`TestRegisterConnectors_EnabledPathsPassUnitGate`（启用态注册）+
+四条声明自洽用例；破坏验证在独立 worktree 做两条（改回「必填无单位」⇒ 启用态红；跳过校验 ⇒ 三条拒收红）。
+真栈复核：非空 token 下 `data-service Healthy`、`/healthz` 200（修复前同一条命令是 wiring failed）。
+
+**（b）core 只读行情表用裸名，静默读空表 —— 已修（core `1adc43b`，`CORE-MARKET-SCHEMA-QUALIFY`）**
+
+部署库与隔离栈里 `public.ohlcv_daily_qfq` 都是 **0 行**（D4 物理搬迁留下的空壳），真数据在
+`market.ohlcv_daily_qfq`（部署库实测 9,781 行）。本仓不设 `search_path`，而 `pkg/marketdata/router.go`
+与 `cmd/dualrun` 用裸表名 ⇒ 永远读 public 空表，**不报错、只返回空集**；`cmd/paperday` 会把每个持仓
+记成 `data_gap_days`，看起来像「行情没到」。**§9.2/§9.4 的 run-day 证据之所以能用，是因为夹具当时
+同时写进了 `public`——那是测试姿态，不是生产姿态**，这一点必须写清。
+
+修法：两个表名常量与 dualrun 的 `FROM` 显式限定 `market.`；`pkg/testenv` 的四张镜像表从 `public`
+搬到 `market` schema，四处真库用例同步改限定名（测试与生产走同一条 SQL）。判据：marketdata/paperday/
+backtest 真库腿全绿；破坏验证把表名退回裸名 ⇒ 三条用例红、还原复绿；真栈复核 `run-day 2026-10-15`
+（该日裸名 0 行、`market.` 2 行）→ `data_gap_days=0`。
+
+**（c）残留**：`pkg/expression` 的两张可用性探测表（`stock_sector_map` / `market_activity`）仍是裸名。
+它们只判「表在不在」，缺表时保守判「字段不可用」，不产出错数据，因此本轮不改；要改需连同可用性
+三态语义一起裁决。
 
 ### 9.7 仍未验（不折成通过）
 
