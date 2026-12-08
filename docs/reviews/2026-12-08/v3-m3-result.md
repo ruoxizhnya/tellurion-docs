@@ -75,7 +75,7 @@ M3 三段实现完成：双跑与单一权威（M3a）、五维实际 vs 预期�
 - strategy 带 DSN（`tellurion_strategy_m3c_test`，非部署库）：`go test ./... -count=1 -p 1` 全绿，覆盖率 **78.0%**（地板 72%），三条库腿 PASS，迁移幂等（`TestPGMigrationsAreReplayable` 连跑两次）。
 - analytics：端点面 19 → 21 条；`report_ref = analysis://revalidation-reports/<report_id>`；`unavailable` 逐字段原样保留。
 - core：`go test ./e2e/v3m3/...` 含 M3a 六条 + T15 四条共 10 条；`pkg/revalidation` / `cmd/paperday` 绿；`pkg/backtest` 无 DSN 时 5 条库侧用例 fail-loud（HEAD 既有，`SKIP_DB_TESTS=1` 下全绿）。
-- orchestration：路由 54 → 56 条（`g2_test.go` 普查同步）；真库腿 `TestMonitorEvidencePersistsOncePerPeriod`（M3b）实跑 PASS；**M3c 的 `TestRevalidationTriggerEvidenceAndVocabularyUpgrade` 本轮未声明执行**（见 §7）。
+- orchestration：路由 54 → 56 条（`g2_test.go` 普查同步）；真库腿 `TestMonitorEvidencePersistsOncePerPeriod`（M3b）实跑 PASS；M3c 的真库腿 `TestRevalidationTriggerEvidenceAndVocabularyUpgrade` 由主 session 在 `tellurion_orch_m3c_test` 上实跑 PASS，`internal/pgstore` 同批 25.4s 全 ok（迁移连跑两遍幂等）。
 
 ## 6 破坏验证清单（T11 / T12 / T13 / T13b / T14 / T15，共 16 条）
 
@@ -110,7 +110,7 @@ M3 三段实现完成：双跑与单一权威（M3a）、五维实际 vs 预期�
 | 跨仓 HTTP 联调：orchestration → core `POST /api/paper/revalidation-sources` | **未跑** | 只做了 `httptest` 级 `HTTPSourceReader` 状态码分类单测（`internal/revalidation/source_http_test.go`） |
 | 跨仓联调：analytics ↔ orchestration / lifecycle 消费 `report_ref + report_hash` | **未跑** | analytics 侧只验了自身可寻址与可重放 |
 | strategy 真库腿（本轮） | **SKIP** | 无 `STRATEGY_TEST_DSN`；台账记录带 DSN 时三条 PASS（`tellurion_strategy_m3c_test`） |
-| orchestration pgstore 真库腿 `TestRevalidationTriggerEvidenceAndVocabularyUpgrade` | **未跑 / 未声明** | 本机无 `ORCHESTRATION_TEST_DSN`；M3c 施工记录未声明该腿实跑（M3b 的监控腿有真库记录） |
+| orchestration pgstore 真库腿 `TestRevalidationTriggerEvidenceAndVocabularyUpgrade` | **已跑（主 session 复核）** | `ORCHESTRATION_TEST_DSN=postgres://postgres:postgres@127.0.0.1:5432/tellurion_orch_m3c_test?sslmode=disable` 下该用例 PASS（0.26s），`./internal/pgstore` 25.4s 全 ok；用例内迁移连跑两遍幂等 |
 | analytics 真库落行 | **未验证** | `analysis.reports` 的 `reports_analysis_type_check`（`internal/analysis/ddl.go` 107–109 行）仍只含 7 个旧值，**不含** `dual_run_diff` / `actual_vs_expected` / `revalidation_trigger` ⇒ 新枚举真库落行会被 CHECK 拒；按「零 DDL」任务单执行，需独立 DDL 单 |
 | 漂移检测 | **未实现** | analytics 无漂移实现，报告只收 `drift_evidence` 坐标，缺省 `unavailable`（M3b 偏差 #8；出口 #3 因此判 partial） |
 | orchestration 后台调度 | **未做** | 只有显式 `POST /api/revalidation/triggers`；按日 / 按窗口自动评估未接 |
