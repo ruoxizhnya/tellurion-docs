@@ -50,6 +50,8 @@ verified-by: "2026-12-08 用户授权逐项裁决并批准 D-1~D-8（细化见 �
 
 > 上述 #1–#4 是「进入 M4」的硬前置；#5–#7 至少要有明确登记与 owner。全部未处理前，本设计只能停在 §3 评估，不得进入 §10 的 T1+ 施工。
 
+**Phase 0 收口记录（2026-12-08）**：#1 四仓已 push（strategy `b0b7544` / core `62847cc` / orchestration `a4b9825` / analytics `9027244`）；#2 改动包 `-race` 绿（core `pkg/backtest` / analytics `internal/analysis`），全仓 CI 待跑；#3 真栈 e2e 仍 `environment_failed`（无隔离栈）；#4 analytics `analysis_type` CHECK 补到 13 值（`9027244`）；#5 漂移 owner 落 core 计算 + 证据坐标（core `b72d851`，analytics 渲染归 T5）；#6 orchestration 后台调度 / 首写唯一索引仍按 M3 边界登记；#7 orchestration 本地 `main` 已与 origin 对齐。core 全量测试剩三条既有红（E-V44-3 未登记 ×2、§八 census ×1，非本阶段引入，见 core `docs/TASKS.md` P0-C 条目）。据此进入 §10 的 T1+。
+
 ## 1 范围
 
 ### 1.1 四类工作（与 `01` §8.2 逐条对应）
