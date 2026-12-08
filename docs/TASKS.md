@@ -19,6 +19,14 @@ verified-by: 2026-12-06 ADR-052 维持 Accepted、ADR-053 由 Proposed 转 Accep
 - **关闭条件**：M0 实现设计与跨仓 e2e 的完成定义全部满足，或明确判定阻断并保留未完成项；关闭时移入归档。
 - **重开条件**：contracts 发版/数据仓/编排仓实现状态变化时，按本行回写；若 V2 主阻断链状态变化，先复核再更新 V3 文档。
 
+### DOC-V3-M3-WRITEBACK · V3.0 M3 设计与三段收口回写（施工中）
+
+- **目标**：M3a / M3b / M3c 各段收口时，把实际提交、tag、验收输出与未做项回写到 [M3 实现设计](design/v3-0-m3-implementation-design.md)、[看板](V3-HANDOFF/07-阶段进度看板.md) 与 `docs/reviews/2026-12-XX/v3-m3*-result.md`。
+- **当前事实（2026-12-08）**：M3 已获用户施工授权；设计 `approved`；施工单已登记到 contracts / orchestration / core / strategy / analytics 各仓 `docs/TASKS.md`；M3a T1 开工。
+- **验收**：每段一份结果报告（`05` §7 模板，含「未做/未验证」）；出口 4 条逐条映射测试名与 commit；设计偏差回写设计文档；文档工具链 4 条 EXIT=0。
+- **边界**：只做文档回写与状态同步；不改业务仓代码；不用「存在」冒充「通过」，未跑项如实写未跑。
+- **关闭条件**：M3 出口 4 条均可复核且阶段门 7 条全过；关闭时移入归档。
+
 ### DOC-14 · NautilusTrader v2.0.0 正式版文档升级（挂起）
 
 - **目标**：正式版发布后，复核 [NT 侧车运维指南](guides/nt-sidecar-operations.md) 的版本、启动、配置和数据契约。
