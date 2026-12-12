@@ -34,6 +34,10 @@ import sys
 TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(TOOLS_DIR)
 
+# Windows 控制台默认 GBK 时，末行 `\u2717` 会 UnicodeEncodeError 而不是给出退出码。
+if sys.stdout.encoding and sys.stdout.encoding.lower().replace('-', '') != 'utf8':
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+
 if TOOLS_DIR not in sys.path:
     sys.path.insert(0, TOOLS_DIR)
 

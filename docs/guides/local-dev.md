@@ -1,8 +1,8 @@
 ---
 status: evergreen
 type: how-to
-last-verified: 2026-11-13
-verified-by: 2026-11-13 DOC-19：§5.6 标注 `docker-compose.e2e.yml` 已于 2026-11-11 删除、覆盖层并入基础 compose。此前 2026-11-11 代码-文档对齐审计订正：① core 已 `require` contracts `v0.9.0` / kit `v0.3.0`（§1「core 不 require 两个库仓」、§2 的 `v0.6.0`/`v0.1.1` 已废）；② 生产 `:8081` 由 `tellurion-data:cmd/dataservice` 提供（core `cmd/data` 于 2026-11-08 删除，§5.1 的 `go run ./cmd/data` 已删）；③ §5.4 端口表补六服务 8087–8091；④ `make build` 今天会失败 —— core `Makefile` 仍保留 `build-data: cmd/data/Dockerfile`，该目录已删（core 侧待修项，本文只如实描述）。此前 2026-10-26 复测订正 ①：agent 已删 `replace tellurion => ../tellurion`（S3，QT-07 ⑥）；② core 已 `require` contracts `v0.6.0` / kit `v0.1.1`（走 tag，无 `replace`）；③ `Dockerfile.service` 的 `go build ./cmd/strategy` 行已删除（现只 build `./cmd/data` / `./cmd/analysis`）；④ agent 的本地/CI 构建不再需要 core 同级或 `go mod edit -replace`。此前 DOC-08 改 12 仓口径，逐项回实仓取证 —— ① checkout 集与同级约束（core `docker-compose.yml` 的 `context: ../tellurion-agent`）；
+last-verified: 2026-12-12
+verified-by: 2026-12-12 F10 第 4 项订正：① §3 Go 行 1.25 → 各仓 `go.mod` 实读（10 仓 `go 1.26.11`，contracts 仍 `1.25`）；② §3 Redis 行标注「已无消费方」（2026-11-12 删除 go-redis，`REDIS_URL` 全链路无读取点；`local-infra.sh` 仍会启动）；③ 删除「容器那半构建不出来」的过期阻断（`Dockerfile.service` 现只 build analysis/worker/dualrun/paperday，core `Makefile` 的 `build-data` 目标 2026-11-11 已删）；④ §4 compose 服务数三个 → 12 个并补端口。此前 2026-11-13 DOC-19：§5.6 标注 `docker-compose.e2e.yml` 已于 2026-11-11 删除、覆盖层并入基础 compose。此前 2026-11-11 代码-文档对齐审计订正：① core 已 `require` contracts `v0.9.0` / kit `v0.3.0`（§1「core 不 require 两个库仓」、§2 的 `v0.6.0`/`v0.1.1` 已废）；② 生产 `:8081` 由 `tellurion-data:cmd/dataservice` 提供（core `cmd/data` 于 2026-11-08 删除，§5.1 的 `go run ./cmd/data` 已删）；③ §5.4 端口表补六服务 8087–8091；④ `make build` 今天会失败 —— core `Makefile` 仍保留 `build-data: cmd/data/Dockerfile`，该目录已删（core 侧待修项，本文只如实描述）。此前 2026-10-26 复测订正 ①：agent 已删 `replace tellurion => ../tellurion`（S3，QT-07 ⑥）；② core 已 `require` contracts `v0.6.0` / kit `v0.1.1`（走 tag，无 `replace`）；③ `Dockerfile.service` 的 `go build ./cmd/strategy` 行已删除（现只 build `./cmd/data` / `./cmd/analysis`）；④ agent 的本地/CI 构建不再需要 core 同级或 `go mod edit -replace`。此前 DOC-08 改 12 仓口径，逐项回实仓取证 —— ① checkout 集与同级约束（core `docker-compose.yml` 的 `context: ../tellurion-agent`）；
   ② `go.work` 在 12 仓 `.gitignore` 里各有一条（本机 `Get-ChildItem -Recurse -Filter go.work` 实测 0 个）；
   ③ 当时 core **不 require** 两个库仓；④ 各仓测试文件数实测（core 438 / agent 89 / contracts 23 / kit 29 /
   ui 38 vitest + 23 e2e spec）；⑤ 当时实测到一处真阻断：`Dockerfile.service` 在
@@ -88,27 +88,30 @@ go env GOWORK          # 非空 = 已启用；空 = 没用 workspace
 
 | 项 | 版本 | 用在哪 |
 |---|---|---|
-| Go | **1.25** | core / agent / contracts / kit（四仓 `go.mod` 一致） |
+| Go | **1.26.11** | core / agent / kit / data / strategy / risk / analytics / orchestration / broker / devkit 十仓 `go.mod` 一致；`tellurion-contracts` 仍 `1.25` |
 | PostgreSQL | **17.5**（宿主机原生） | core（`~/.workbuddy/binaries/postgres/`） |
-| Redis | **7.4.11**（宿主机原生） | core（`~/.workbuddy/binaries/redis-7.4.11/`） |
+| Redis | **7.4.11**（宿主机原生） | **已无消费方**：2026-11-12 删除 go-redis、`REDIS_URL` 全链路无读取点；`tools/local-infra.sh` 仍会启动它（脚本历史行为），不起不影响任何服务 |
 | Node | 22 | `tellurion-ui:web/` 与 `tellurion-ui:e2e/` |
 | Python | **3.12+**（`nt-sidecar` 的硬要求）；本仓检查脚本仅标准库、语法下限 3.9 | core 的 `nt-sidecar/`、本仓的检查脚本 |
 
-> ⚠️ **Go 不在 PATH**：本机装在 `C:\Users\ruoxi\sdk\go1.25.0`。跑任何 Go 命令前先：
+> ⚠️ **Go 不在 PATH**：本机现有 `C:\Users\ruoxi\sdk\go1.25.0` 与桌面安装的
+> `C:\Users\ruoxi\AppData\Local\Programs\go1.25.14`，任选其一进 PATH：
 > ```bash
-> export PATH="/c/Users/ruoxi/sdk/go1.25.0/bin:$PATH"
+> export PATH="/c/Users/ruoxi/AppData/Local/Programs/go1.25.14/bin:$PATH"
 > ```
-> PowerShell 里是 `$env:PATH="C:\Users\ruoxi\sdk\go1.25.0\bin;$env:PATH"`。
+> PowerShell 里是 `$env:PATH="C:\Users\ruoxi\AppData\Local\Programs\go1.25.14\bin;$env:PATH"`。
+> 两个安装都是 1.25 工具链；各仓 `go.mod` 钉 `go 1.26.11`，靠 `GOTOOLCHAIN=auto`（默认）
+> 自动切到缓存/下载的 1.26.11 构建。
 
 ---
 
 ## 4. 起基础设施
 
-数据库与缓存是**宿主机原生安装**，不是容器（2026-09-25 定案，理由见 core
+数据库（以及已无消费方的 Redis）是**宿主机原生安装**，不是容器（2026-09-25 定案，理由见 core
 `docker-compose.yml` 文件头）；**应用服务仍然全在容器里**。这条形态没随拆仓改变 ——
 变的只是「哪些服务在哪个仓里被构建」。
 
-**今天真正能跑通的是「只起原生那半 + 服务用 `go run`」**（容器那半构建不出来，见下）：
+**今天两条路都能走**：整栈容器（`tools/local-stack.sh start`，见下）或只起原生库 + 服务用 `go run`（§5）：
 
 ```bash
 cd tellurion                 # 下面所有相对路径都以 core 仓根为基准
@@ -127,27 +130,25 @@ tools/local-infra.sh status  # 读真实 netstat 断言只绑回环（AUD-13 运
 
 1. 探 Docker 引擎**是否真的活着**（Docker Desktop 在本机**会自发退出**，此后所有 docker
    命令都报管道不存在，读起来像路径问题而不是「引擎没了」）；
-2. `tools/local-infra.sh start`（原生 PostgreSQL 17.5 + Redis 7.4.11，均显式绑回环）；
-3. `docker-compose up -d` —— **今天卡在这一步**，见下面的阻断；
+2. `tools/local-infra.sh start`（原生 PostgreSQL 17.5；Redis 已无消费方，脚本仍会顺带启动并验 PONG）；
+3. `docker-compose up -d`（构建 analysis/worker/dualrun/paperday 等镜像；历史阻断已清除，见本节末）；
 4. **等健康 + 端口体检** —— 判据是 HTTP 探针全通（`up` 返回 0 只代表容器被创建了），
-   再读真实 `netstat` 断言三个端口只绑回环（AUD-13 运行时那一半，见 [ADR-025](../adr/adr-025-auth-exposure-publish-layer.md)）。
+   再读真实 `netstat` 断言已发布端口只绑回环（AUD-13 运行时那一半，见 [ADR-025](../adr/adr-025-auth-exposure-publish-layer.md)）。
 
-`docker-compose.yml` 里的服务只有三个：`data-service`(:8081) / `analysis-service`(:8085) /
-`ai-service`(:8086)。**`strategy-service`(:8082) 已于 REV-16 删除**；前端 `web`(:8080) 由
-`tellurion-ui` 自己的镜像提供，不在 core 的 compose 里。
+`docker-compose.yml` 里现在有 **12 个服务**：`data-service`(:8081) / `analysis-service`(:8085) /
+`ai-service`(:8086) / `analytics`(:8087) / `orchestration`(:8088) / `risk`(:8089) /
+`strategy`(:8090) / `broker`(:8091) / `paperday`(:8092)，以及不发布端口、由上游拉起的
+`worker` / `dualrun` / `nt-sidecar`。**旧的 `strategy-service`(:8082) 已于 REV-16 删除**；
+前端 `web`(:8080) 由 `tellurion-ui` 自己的镜像提供，不在 core 的 compose 里。
 
-### ⚠️ 已知阻断：容器那半今天构建不出来
+### 容器构建的历史阻断（已清除）
 
-`Dockerfile.service` 第 26 行仍在 `go build -o /app/strategy-service ./cmd/strategy`，
-而该目录 REV-16（2026-10-17）已随 ADR-012 关闭删除。**实测**
-（`docker run --rm -v "$PWD:/app" -w /app golang:1.25-alpine go build ./cmd/strategy`
-→ `stat /app/cmd/strategy: directory not found`）⇒ 同一条 `RUN` 里的
-`data-service` / `analysis-service` 两个二进制也一起出不来，`docker-compose up` 在构建阶段
-就红。**本机迭代请走 §5 的原生 `go run` 路线**。
-
-> 修这一行是 core 仓的活（删掉那条 `go build` 与对应的 `COPY`），不属于本仓；
-> 本仓只负责把「今天实际可用的是哪条路」写清楚。AUD-48 那类「删目录忘了删 Dockerfile
-> COPY」的护栏只查 `COPY` 源路径，**查不到 `RUN` 里的 `go build` 目标** —— 这是它漏掉的一次。
+2026-10 前后容器那半确实红过两处：`Dockerfile.service` 里遗留的 `go build ./cmd/strategy`
+（REV-16 删除该目录后未同步），以及 core `Makefile` 的 `build-data` 目标
+（SVC-CORE-DATA-RETIRE 删 `cmd/data` 后未同步）。两者都已清除：`Dockerfile.service` 现在只
+build `analysis` / `worker` / `dualrun` / `paperday` 四个二进制；`Makefile` 的 `build` 目标
+现在等于 `build-analysis`；data-service 镜像由 `tellurion-data` 仓发布。
+**本文只核实到代码侧一致；Docker 引擎本身能否起来仍取决于本机 Docker Desktop。**
 
 ---
 
@@ -328,7 +329,7 @@ cd tellurion && go test ./... -count=1
 
 | 坑 | 现象 | 处置 |
 |---|---|---|
-| **容器构建必红（历史）** | `docker-compose up` 在 `go build ./cmd/strategy` 处失败 | 该目录 REV-16 已删、`Dockerfile.service` 同步行也已删；现在的真阻断是 `make build` 的 `build-data`（见本表「本机没有 `make`」行） |
+| **容器构建必红（历史，已清除）** | `docker-compose up` 曾在 `go build ./cmd/strategy` 处失败；`make build` 曾在 `build-data` 处失败 | 两处均已修：REV-16 删目录 + `Dockerfile.service` 同步删行；`build-data` 目标 2026-11-11 删除（见 §4「容器构建的历史阻断」） |
 | **在 agent 仓直接 `go run ./cmd/ai`** | `Failed to read config file` 后 Fatal | agent 已自持 `config/ai-service.yaml`，仓根直跑即可；若自定义路径才给 `CONFIG_PATH` |
 | **原生跑法报 `database password is empty`** | 拷了 `.env` 却没用 —— Go 侧不加载 dotenv | `export DATABASE_PASSWORD=postgres`（`.env` 只服务 compose） |
 | ~~**agent 被放到别处**~~ | ~~编译期 `replace tellurion => ../tellurion` 解析失败~~ | 已解除（S3 删 `replace`，agent 零 import core） |
@@ -337,7 +338,7 @@ cd tellurion && go test ./... -count=1
 | **存储测试"通过"但其实没跑** | 连不上库时 `testStore()` 会 `t.Skip` | 起 Postgres 再跑；`go test -v` 看 SKIP 数 |
 | **新库是空的** | 少数依赖预置数据的测试在空库下 `t.Skip` | 起 PG 并跑一次数据同步；多数存储层测试已「自灌自证」 |
 | **Windows 特有的测试失败** | 写死 POSIX 路径（`/tmp`）在 Windows 下语义不同 | 新增测试用 `t.TempDir()` |
-| **本机没有 `make`** | `make build` 报 `command not found`（Windows + Git Bash 未装 make） | 用 `go build ./...`；跨仓护栏用 `sh tools/ci/agent_compat.sh`。⚠️ **即使装了 `make`，`make build` 今天也会失败** —— core `Makefile` 的 `build-data` 仍指向 `cmd/data/Dockerfile`，而该目录已于 2026-11-08 删除（core 侧待修）。`make build-analysis` 可用 |
+| **本机没有 `make`** | `make build` 报 `command not found`（Windows + Git Bash 未装 make） | 用 `go build ./...`；跨仓护栏用 `sh tools/ci/agent_compat.sh`。装了 `make` 的话 `make build` 现在等价 `make build-analysis`（`build-data` 目标 2026-11-11 已删） |
 | **容器里连不上数据库/缓存** | 应用日志 `connection refused` 指向 `localhost:5432` | 容器内必须用 `host.docker.internal`；漏注入时 `check_deploy_consistency.py` 检查 3 会报 |
 | **服务起不来：`Failed to connect to PostgreSQL`** | 连不上库是 `logger.Fatal()`、**没有重试** | 先 `tools/local-infra.sh status`；容器启动由 `deploy/wait-for-deps.sh` 有界等待 |
 | **服务起不来：`auth: JWT secret missing`** | 没密钥就拒绝启动 | 见 §5.5（① 带鉴权 或 ② 本地无鉴权） |
