@@ -14,9 +14,9 @@
 
 | 优先级 | 文档 | 用途 |
 |---|---|---|
-| 1 | [V3.0 白皮书](file:///c:/Users/ruoxi/Workspace/tellurion-docs/docs/design/v3-0-target-design-whitepaper.md) | 设计承诺的唯一比对基准 |
-| 2 | [Vision 承接](file:///c:/Users/ruoxi/Workspace/tellurion-docs/docs/design/v3-0-vision-register.md) / [目标架构](file:///c:/Users/ruoxi/Workspace/tellurion-docs/docs/design/v3-0-target-architecture.md) / [迁移计划](file:///c:/Users/ruoxi/Workspace/tellurion-docs/docs/design/v3-0-migration-plan.md) | 展开与 owner 归属 |
-| 3 | [V3.0 收口结论](file:///c:/Users/ruoxi/Workspace/tellurion-docs/docs/reviews/2026-12-08/v3-0-closure.md) | 只作「官方自称状态」对照，不作事实来源 |
+| 1 | [V3.0 白皮书](../../design/v3-0-target-design-whitepaper.md) | 设计承诺的唯一比对基准 |
+| 2 | [Vision 承接](../../design/v3-0-vision-register.md) / [目标架构](../../design/v3-0-target-architecture.md) / [迁移计划](../../design/v3-0-migration-plan.md) | 展开与 owner 归属 |
+| 3 | [V3.0 收口结论](v3-0-closure.md) | 只作「官方自称状态」对照，不作事实来源 |
 
 ### 1.2 判定词表
 
