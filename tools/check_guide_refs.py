@@ -2,7 +2,7 @@
 """docs/guides/ 跨仓引用检查（DOC-08）。
 
 为什么需要它：三份 guide（`local-dev` / `deploy-config` / `data-dependencies`）
-从单仓口径改成 12 仓口径后，正文里会有大量 `repo:path` 形式的**纯文本**跨仓引用
+从单仓口径改成 13 仓口径后，正文里会有大量 `repo:path` 形式的**纯文本**跨仓引用
 （如 `tellurion:pkg/storage/postgres.go`、`tellurion-agent:pkg/ai/client.go`）。
 `check_doc_links.py` 只认 Markdown 链接 `[x](y)`，**看不见**这种写法 ——
 于是两类失效都没有执法者：
@@ -13,9 +13,9 @@
 
 判据分两层（与 DOC-07 的 `check_repo_docs.py` 同一套定位）：
 
-  默认            仓名必须是 12 仓之一。**CI 可跑**（只需要本仓）。
+  默认            仓名必须是 13 仓之一。**CI 可跑**（只需要本仓）。
   --workspace DIR 额外断言 path 在**该仓目录**里真实存在。**不进 CI** ——
-                  CI 只 checkout 本仓，看不到另外 11 个仓。
+                  CI 只 checkout 本仓，看不到另外 12 个仓。
 
 两类刻意不判：
 
@@ -43,7 +43,7 @@ import sys
 TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(TOOLS_DIR)
 
-# 12 仓清单的真相在 tellurion:docs/design/qt-decoupling/repo-inventory.md；
+# 13 仓清单的真相在 tellurion:docs/design/qt-decoupling/repo-inventory.md；
 # 本仓已有一份代码副本在 check_repo_docs.py（DOC-07）。**import，不复制** ——
 # 「同一个约定写两处、各改各的」正是这个仓反复收口过的那类失效。
 # 加一条 sys.path 兜底，让脚本入口与 `python -m unittest` 两种跑法都解析得到。
@@ -126,7 +126,7 @@ def check(guides_dir, workspace):
             where = '%s:%d' % (rel, lineno)
             if repo not in REPOS:
                 errors.append(
-                    '%s 引用了未登记的仓 `%s` —— 12 仓清单见 repo-inventory.md'
+                    '%s 引用了未登记的仓 `%s` —— 13 仓清单见 repo-inventory.md'
                     % (where, repo))
                 continue
             if workspace is None:

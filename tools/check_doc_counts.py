@@ -2,7 +2,7 @@
 """入口页关键计数校验（DOC-18 · R5 机械门）。
 
 为什么需要它：`docs/README.md` 是唯一入口，手写的「ADR 41 条 / 至 ADR-041、
-ODR 001–073、12 仓服务卡已落地」一改台账就会腐烂（2026-11-13 五角审查 H1
+ODR 001–073、13 仓服务卡已落地」一改台账就会腐烂（2026-11-13 五角审查 H1
 实测过一次：页面同时写着 31 条 / 001–064 / 12 仓未落地）。这个脚本把入口页
 的计数从「人肉同步」变成「改错即红」。
 
@@ -12,13 +12,13 @@ ODR 001–073、12 仓服务卡已落地」一改台账就会腐烂（2026-11-13
   2. 索引最大编号 == README 写的「至 ADR-NNN」；
   3. `docs/archive/odr/odr-*.md` 的编号区间 == README 写的「ODR NNN–NNN」；
   4. README 的「NNN 条」「已归档」清单与实测一致（清单 = superseded-adr/ 文件名编号）；
-  5. README 的「N 仓已全部落地」== `check_repo_docs.REPOS` 长度（12）；给了
+  5. README 的「N 仓已全部落地」== `check_repo_docs.REPOS` 长度（13）；给了
      `--workspace` 时再逐仓断言 `SERVICE.md` 真的存在；
-  6. `docs/REPO-MAP.md` §版本 pin 表（`<!-- pins:begin -->` 块）== 12 仓
+  6. `docs/REPO-MAP.md` §版本 pin 表（`<!-- pins:begin -->` 块）== 13 仓
      `go.mod` 实测 pin（只读其他仓，给了 `--workspace` 才执行）。
 
 CI 边界与 `check_guide_refs.py` 同款：CI 只 checkout 本仓，所以第 5 条的磁盘腿
-与第 6 条只在 `--workspace` 下执行；仓数腿（12）与 pin 表结构腿始终执行。
+与第 6 条只在 `--workspace` 下执行；仓数腿（13）与 pin 表结构腿始终执行。
 
 用法：
     python tools/check_doc_counts.py                       # CI 同款
@@ -53,7 +53,7 @@ ADR_ROW = re.compile(r'^\|\s*\[ADR-(\d{3})\]\(([^)]+)\)', re.M)
 README_ADR = re.compile(r'(\d+) 条；编号至 ADR-(\d{3})，([0-9/]+) 已归档')
 # `ODR 001–073`
 README_ODR = re.compile(r'ODR (\d{3})[–-](\d{3})')
-# `12 仓已全部落地`
+# `13 仓已全部落地`
 README_SERVICE = re.compile(r'(\d+) 仓已全部落地')
 
 FILE_NO = re.compile(r'^adr-(\d{3})-')
@@ -191,18 +191,18 @@ def check(workspace):
                       % (m.group(1), len(REPOS)))
 
     if workspace is None:
-        notes.append('未给 --workspace：跳过 12 份 SERVICE.md 与 REPO-MAP pin ↔ go.mod 比对'
+        notes.append('未给 --workspace：跳过 13 份 SERVICE.md 与 REPO-MAP pin ↔ go.mod 比对'
                      '（CI 只 checkout 本仓）')
     else:
         for repo in REPOS:
             path = os.path.join(workspace, repo, 'SERVICE.md')
             if not os.path.isfile(path):
                 errors.append('缺服务卡：%s' % path)
-        notes.append('12 仓 SERVICE.md 存在性已核对：%s' % workspace)
+        notes.append('13 仓 SERVICE.md 存在性已核对：%s' % workspace)
 
     check_pins(workspace, errors, notes)
     if workspace is not None:
-        notes.append('REPO-MAP pin 表已与 12 仓 go.mod 比对')
+        notes.append('REPO-MAP pin 表已与 13 仓 go.mod 比对')
     else:
         notes.append('REPO-MAP pin 表结构已校验（go.mod 比对腿跳过）')
 
@@ -213,13 +213,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description='docs/README.md 关键计数与 ADR/ODR 台账对齐校验')
     parser.add_argument('--workspace', default=None,
-                        help='12 仓所在目录；给了才校验每仓 SERVICE.md 存在性')
+                        help='13 仓所在目录；给了才校验每仓 SERVICE.md 存在性')
     args = parser.parse_args(argv)
 
     workspace = os.path.abspath(args.workspace) if args.workspace else None
     errors, notes = check(workspace)
 
-    print('入口页计数校验：ADR 索引 / ADR 文件 / ODR 范围 / 12 仓服务卡 / 版本 pin')
+    print('入口页计数校验：ADR 索引 / ADR 文件 / ODR 范围 / 13 仓服务卡 / 版本 pin')
     for n in notes:
         print('  · %s' % n)
     if errors:

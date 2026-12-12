@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""12 仓文档齐套巡检（DOC-07）。
+"""13 仓文档齐套巡检（DOC-07）。
 
-为什么需要它：拆成 12 个仓之后，"每仓该有的文档是否都在"只能靠人眼一仓一仓看。
+为什么需要它：拆成 13 个仓之后，"每仓该有的文档是否都在"只能靠人眼一仓一仓看。
 这个脚本只查**存在性与形状**，不读正文、不比对内容 —— 正文真相在各仓自己的三件套里，
 本仓 AGENTS.md §3 的「不复制，只索引」同样适用于检查器。
 
-每仓判据（默认 12 仓全查）：
+每仓判据（默认 13 仓全查）：
   AGENTS.md                       全部仓
   docs/TASKS.md                   全部仓
   docs/db-schema.md               非豁免仓
@@ -20,9 +20,9 @@
   另有两条按实仓取证追加，写在同一张表里（core 的 ADR / ODR 已随文档拆分迁走）。
 
 用法：
-    python tools/check_repo_docs.py                    # workspace = 本仓父目录（12 仓同级）
-    python tools/check_repo_docs.py --workspace DIR    # 显式指定 12 仓所在目录
-    python tools/check_repo_docs.py --repos a,b        # 只查部分仓（默认要求 12 仓齐）
+    python tools/check_repo_docs.py                    # workspace = 本仓父目录（13 仓同级）
+    python tools/check_repo_docs.py --workspace DIR    # 显式指定 13 仓所在目录
+    python tools/check_repo_docs.py --repos a,b        # 只查部分仓（默认要求 13 仓齐）
     python tools/check_repo_docs.py --explain          # 打印每仓的豁免理由
 退出码：0 = 齐套；1 = 有缺件 / 仓目录不存在 / 仓名未登记。
 """
@@ -47,6 +47,7 @@ REPOS = (
     'tellurion-analytics',
     'tellurion-orchestration',
     'tellurion-broker',
+    'tellurion-devkit',
     'tellurion-docs',
 )
 
@@ -66,6 +67,13 @@ EXEMPT = {
     'tellurion-docs': {
         'specs': '三件薄规格豁免（2026-10-21 H1/L3）：本仓只做索引、不复制各仓契约正文（AGENTS.md §3.1）',
         'adr_0001': '本仓 ADR 是跨仓 ADR（adr-001~），没有 0001-* 的编号惯例（2026-10-21 H1/L3 裁决）',
+    },
+    'tellurion-devkit': {
+        'docs/TASKS.md': '开发侧资产仓（2026-12-12 纳入第 13 仓）：台账由 plans/ 与技能自述承载，本仓不建 docs/ 目录',
+        'specs': '无 docs/ 三件套：本仓不提供 HTTP、不建表、不持有跨仓数据流；边界写在 AGENTS.md §2',
+        'adr_dir': '本仓不持有 ADR：设计裁决住 tellurion-docs/docs/adr，判据须指回那里（AGENTS.md §1）',
+        'adr_0001': '同上：本仓无 docs/adr',
+        'odr': '同上：本仓无 docs/odr 与 docs/archive/odr',
     },
 }
 
@@ -137,11 +145,11 @@ def check_repo(workspace, name):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description='12 仓文档齐套巡检（只查存在性与形状，不读正文）')
+        description='13 仓文档齐套巡检（只查存在性与形状，不读正文）')
     parser.add_argument('--workspace', default=os.path.dirname(REPO_ROOT),
                         help='12 个仓所在目录（默认：本仓的父目录）')
     parser.add_argument('--repos', default='',
-                        help='逗号分隔的仓名子集；缺省 = 12 仓全查')
+                        help='逗号分隔的仓名子集；缺省 = 13 仓全查')
     parser.add_argument('--explain', action='store_true',
                         help='打印每仓的豁免理由')
     args = parser.parse_args(argv)
@@ -153,11 +161,11 @@ def main(argv=None):
 
     unknown = [n for n in names if n not in REPOS]
     if unknown:
-        print('未登记的仓名：%s（12 仓清单见本文件 REPOS 与 repo-inventory.md）' % ', '.join(unknown))
+        print('未登记的仓名：%s（13 仓清单见本文件 REPOS 与 repo-inventory.md）' % ', '.join(unknown))
         return 1
 
     workspace = os.path.abspath(args.workspace)
-    print('12 仓文档齐套巡检：workspace=%s' % workspace)
+    print('13 仓文档齐套巡检：workspace=%s' % workspace)
 
     failed = 0
     exempted_repos = 0

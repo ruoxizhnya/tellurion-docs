@@ -66,14 +66,15 @@ class GuideRefsTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn('跨仓引用全部有效', out)
 
-    def test_all_twelve_repos_are_recognised(self):
+    def test_all_registered_repos_are_recognised(self):
         """仓清单是 import 来的（不是复制），这条同时钉住它的内容与条数。
 
-        「12 仓」这个数字写在十几份文档里；清单被误删或误加一条时要当场红，
+        「13 仓」这个数字写在十几份文档里；清单被误删或误加一条时要当场红，
         而不是让所有引用悄悄变成「未登记的仓」。
         """
-        self.assertEqual(len(subject.REPOS), 12, subject.REPOS)
+        self.assertEqual(len(subject.REPOS), 13, subject.REPOS)
         self.assertIn('tellurion-docs', subject.REPOS)
+        self.assertIn('tellurion-devkit', subject.REPOS)
         body = ''.join('`%s:docs/TASKS.md`\n' % r for r in subject.REPOS)
         d = make_guides(self.ws, body)
         code, out = run(d, self.ws)

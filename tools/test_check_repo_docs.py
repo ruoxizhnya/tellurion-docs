@@ -5,7 +5,7 @@
     python tools/test_check_repo_docs.py        # 或 python -m unittest discover -s tools -p 'test_*.py'
 
 为什么要有夹具：这个检查器的价值全在「缺件会不会红」与「豁免会不会误红」两条腿上。
-真实 12 仓今天恰好是齐的 —— 只跑真仓，删掉任何一个判据都照样绿（假护栏）。
+真实 13 仓今天恰好是齐的 —— 只跑真仓，删掉任何一个判据都照样绿（假护栏）。
 """
 import contextlib
 import io
@@ -57,6 +57,13 @@ def make_docs_like(workspace, name):
     return root
 
 
+def make_devkit_like(workspace, name):
+    """devkit：只有 AGENTS.md；台账 / 三件套 / adr / odr 全部按具名豁免不要求。"""
+    root = os.path.join(workspace, name)
+    write(os.path.join(root, 'AGENTS.md'))
+    return root
+
+
 def make_workspace(tmp, *, skip=()):
     for name in subject.REPOS:
         if name in skip:
@@ -65,6 +72,8 @@ def make_workspace(tmp, *, skip=()):
             make_core_like(tmp, name)
         elif name == 'tellurion-docs':
             make_docs_like(tmp, name)
+        elif name == 'tellurion-devkit':
+            make_devkit_like(tmp, name)
         else:
             make_normal_repo(tmp, name)
     return tmp
@@ -167,6 +176,17 @@ class CheckRepoDocsTest(unittest.TestCase):
         self.assertEqual(missing, [])
         keys = [k for k, _ in exempted]
         self.assertEqual(keys, ['specs', 'adr_0001'])
+
+    def test_devkit_exemptions_do_not_report_missing(self):
+        missing, exempted = self.missing_of('tellurion-devkit')
+        self.assertEqual(missing, [])
+        keys = [k for k, _ in exempted]
+        self.assertEqual(keys, ['docs/TASKS.md', 'specs', 'adr_dir', 'adr_0001', 'odr'])
+
+    def test_devkit_without_agents_is_red(self):
+        os.remove(os.path.join(self.ws, 'tellurion-devkit', 'AGENTS.md'))
+        missing, _ = self.missing_of('tellurion-devkit')
+        self.assertEqual(missing, ['AGENTS.md'])
 
     def test_exemption_reasons_are_not_empty(self):
         for name, rules in subject.EXEMPT.items():
