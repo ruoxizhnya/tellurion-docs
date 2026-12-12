@@ -36,7 +36,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核 §2 全部现状事实（行
 
 1. **F5-b**：core 快照查询的裸表名 → 显式 `market.` schema + 一条"生产库在 market 时不为空"的测试。改动面极小，且现在这条路径在生产是**真空读**。
 2. **F3**：UI WFA 改 snake_case + 一条真实 HTTP 消费者测试（断言"表单值 = 响应 folds"）。这条是本次审计里用户可感知度最高的断点。
-3. **F10**：`check_doc_links.py` 归零（5 条 pre-existing 断链）+ REPO-MAP 10 处 pin 漂移 + core `AGENTS.md` kit 版本。（状态 2026-12-12：前两项已完成——`6c86344` / `dbc2ba0`；kit 版本仍待处理）
+3. **F10**：`check_doc_links.py` 归零（5 条 pre-existing 断链）+ REPO-MAP 10 处 pin 漂移 + core `AGENTS.md` kit 版本。（状态 2026-12-12：**6 项全部完成**——`6c86344` / `dbc2ba0` / `828d7c4` / `0286414` / `b97a058`）
 
 **必须先裁的设计问题**：F4 的 `definition_hash` 生成方与绑定对象；F1 期末强平遇跌停的语义；F6 的 holdout 隔离形态；F9 的三级 `not_evaluated` 口径。汇总见 §5。
 
@@ -126,7 +126,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核 §2 全部现状事实（行
 
 > `check_doc_counts.py --workspace ..` 在 GBK 控制台会 `UnicodeEncodeError` 崩在最后一行打印（`\u2717`）；复现时加 `PYTHONIOENCODING=utf-8`。这本身是 F10 的一个小项。
 >
-> **状态（2026-12-12 晚）**：上表两条红已按 F10 第 1、2 项修掉（`6c86344` / `dbc2ba0`），`check_doc_links.py` 与 `check_doc_counts.py --workspace ..` 当前真实退出码均为 **0**；`check_repo_docs.py` 因第 13 仓（devkit）纳入，现为 13 仓齐套 / 豁免 3。上表保留复跑当时的快照，不回改。
+> **状态（2026-12-12 晚）**：上表两条红已按 F10 第 1、2 项修掉（`6c86344` / `dbc2ba0`），`check_doc_links.py` 与 `check_doc_counts.py --workspace ..` 当前真实退出码均为 **0**；`check_repo_docs.py` 因第 13 仓（devkit）纳入，现为 13 仓齐套 / 豁免 3。GBK 崩溃（第 7 项）也已修：`0286414` 让非 UTF-8 控制台自动 `reconfigure`，不带 `PYTHONIOENCODING` 复跑 `--workspace` 仍 EXIT=0。上表保留复跑当时的快照，不回改。
 
 ---
 
@@ -307,7 +307,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核 §2 全部现状事实（行
 
 ### F10 · DOCS-TRUTH-SYNC（P2，轨道 D）
 
-**状态（2026-12-12）**：第 1 项 ✅ `6c86344`（5 条 `file:///` 改**仓内相对路径**——目标文件都在本仓，未采用原计划的 GitHub URL）；第 2 项 ✅ `dbc2ba0`（pin 表按 13 仓 `go.mod` 回填）。复跑 `check_doc_links` EXIT=0、`check_doc_counts --workspace ..` EXIT=0。第 3~6 项未含在本次改动内。
+**状态（2026-12-12）**：**6 项全部 ✅** —— 第 1 项 `6c86344`（5 条 `file:///` 改仓内相对路径，目标文件都在本仓）；第 2 项 `dbc2ba0`（pin 表按 13 仓 `go.mod` 回填）；第 3 项 `828d7c4`（core `AGENTS.md` kit → `v0.7.0`）；第 4 项 `0286414`（`local-dev.md` Go/Redis/compose/构建链订正 + `PRODUCT.md` 备份口径）；第 5 项 `0286414`（`V3-HANDOFF/00-README.md` 取代指针）；第 6 项 `b97a058`（UI 双台账收敛：`UI-REDESIGN-*` 17 条全部 ✅ 并登记为主台账「子台账 2」）。第 7 项（GBK 输出）同批 `0286414` 修掉。复跑 `check_doc_links` EXIT=0（活跃层 0 断）、`check_doc_counts --workspace <Workspace>` EXIT=0（不带 `PYTHONIOENCODING` 亦同）。
 
 **做法**
 
@@ -376,5 +376,5 @@ F9（先裁 D8；真钱前置，不与研究功能同阶段）
 - 不落任何仓的 `docs/TASKS.md` 单号；批准后由主任按仓立单（[core 台账](https://github.com/ruoxizhnya/tellurion/blob/main/docs/TASKS.md) 是唯一真相）。本文只回填状态指针。
 - 不改代码、契约、DDL、迁移；本文件只做规划。
 - 不替主任拍板 §5 的八个裁决点。
-- 不把"审计已发现"当成"已修复"——F1–F10 全部处于未开工状态。
+- 不把"审计已发现"当成"已修复"——F1–F10 全部处于未开工状态（**更新 2026-12-12：F10 已收口，F1–F9 仍未开工**）。
 - 不进 `docs/README.md` 日常导航：与同批的 2026-12-08 / 2026-12-10 审查一致，一次性审查材料不占导航位。

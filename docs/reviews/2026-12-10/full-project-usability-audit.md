@@ -36,6 +36,7 @@ verified-by: 2026-12-12 复核订正（只改本报告）：按当前 HEAD 逐�
 - **5 条 `file:///` 断链**：`6c86344` 改为仓内相对路径（4 条指向 `../../design/…`，1 条指向同目录 `v3-0-closure.md`）；`check_doc_links.py` 复跑 **EXIT=0，活跃层 0 断**。
 - **REPO-MAP 10 处 pin 漂移**：`dbc2ba0` 按 13 仓 `go.mod` 回填；`check_doc_counts.py --workspace ..` 复跑 **EXIT=0**。
 - 同日晚仓库清单由 12 仓扩到 13 仓（新增 `tellurion-devkit`，服务卡见该仓 `SERVICE.md`），`check_repo_docs.py` 现为 13 仓齐套 / 豁免 3 仓——正文里的「12 仓」是审查当时的基线，不回改。
+- **F10 其余四项**（同日）：core `AGENTS.md` kit → `v0.7.0`（`828d7c4`）；`local-dev.md` / `PRODUCT.md` / `V3-HANDOFF/00-README.md` 过期陈述订正与 `check_doc_counts.py` GBK 修复（`0286414`）；UI 双台账收敛（`b97a058`，`UI-REDESIGN-*` 17 条全部 ✅ 并登记为主台账「子台账 2」）。**至此 F10 六项全部 ✅；F1–F9 仍未开工。**
 
 ---
 
