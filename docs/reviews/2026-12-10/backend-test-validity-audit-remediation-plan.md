@@ -1,7 +1,7 @@
 ---
 status: active
 last-verified: 2026-12-12
-verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 的代码事实（行号以此日为准）；本文件为规划文档，不是施工台账
+verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 的代码事实（行号以此日为准）；同日 17 单（A1/A2 · B1–B4 · C1–C4 · D1–D5 · E1–E3）全部收口，§3 状态指针已回填「单号 + 仓」，逐单证据见 core `docs/archive/tasks-archive-2026-12.md` §三十；本文件为规划文档，不是施工台账
 ---
 
 # 后端测试有效性审计 · 修复计划
@@ -158,7 +158,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
 ## 3. 工作单
 
 > 每单四件套：**目标** / **落点** / **最小反证（先红）** / **验收**。
-> 「状态指针」一栏留空，立单后回填「单号 + 仓」。
+> 「状态指针」一栏已于 2026-12-12 回填（单号 + 仓）；17 单的施工记录与逐单证据在 core `docs/archive/tasks-archive-2026-12.md` §三十。
 
 ### A1 · TEST-DSN 一次性库强制与最小范围清理（P0，轨道 A）
 
@@ -172,7 +172,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
   带 `TEST_DATABASE_DSN` 指向隔离库，退出码 0 且 sentinel 留存件在。
 - **依赖**：无。**风险**：改 DSN 校验会打到本机开发库（`postgres://…/tellurion`）——必须先确认本机
   `TEST_DATABASE_DSN` 指向哪个库，再决定是收紧还是给显式逃生阀。
-- **状态指针**：（待立单）
+- **状态指针**：core `152ce64`（A1 与 A2 同笔提交；含 `pkg/testenv/dbenv.go` 一次性库校验与 `internal/repoguard/test_db_cleanup_scope_test.go`）。
 
 ### A2 · 全 11 仓无 WHERE 清表静态守卫（P0，轨道 A）
 
@@ -184,7 +184,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
   「已改 / 已豁免 + 豁免理由」的对账表。
 - **依赖**：与 A1 同批（守卫先上，A1 的改动才不会漏）。**风险**：豁免清单会变长（迁移守卫的 `DROP TABLE`、
   integration tag 的 `truncateAll`），必须逐条写理由，不许整文件豁免。
-- **状态指针**：（待立单）
+- **状态指针**：core `152ce64`；data `9653716`；risk `6f42b07`；analytics `a0b4db6`；agent `b93660b`；strategy `c80d81b`；broker `65915b0`；orchestration `a899b7a`（contracts / kit / devkit 一次性扫描零命中；对账表见 core `docs/archive/tasks-archive-2026-12.md` §30.2 / §30.3）。
 
 ### B1 · golden 收益真断言（P0，轨道 B）
 
@@ -199,7 +199,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
   且在反证 ①② 下退出码非 0。
 - **依赖**：无。**风险**：真断言会暴露真实收益与 fixture 期望的差距——**不许为了让测试变绿去改期望值**，
   差距本身就是要报的结论。
-- **状态指针**：（待立单）
+- **状态指针**：core `24cf923`（真实收益 `0.01277552046747` / 终值 `1012775.5205`，与 fixture 原期望 `0.18` 的差距按「不许改期望值」保留为结论）。
 
 ### B2 · dualrun 费用 mismatch 与重复同键双向计数（P0，轨道 B）
 
@@ -211,7 +211,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
 - **验收**：`go test ./cmd/dualrun/... -count=1` 退出码 0，且三条反证在修复前各自非零退出。
 - **依赖**：无。**风险**：`mismatch` 一旦真能产出，会让历史双跑报告变红——那是**预期结果**，
   需要先确认门禁阈值表（`k15-dualrun-report.md` §2）是否要同步。
-- **状态指针**：（待立单）
+- **状态指针**：core `c87433a`（费用容差 0.005 产出 `mismatch`；同键按 `min(go, nt)`、多出侧计单侧差异，含 NT 侧）。
 
 ### B3 · data 15m 聚合输入 PIT fail-closed（P0，轨道 B）
 
@@ -226,7 +226,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
   且 `TestResolve_AggregatesBeforePITFiltering` 仍绿。
 - **依赖**：无。**风险**：若历史分钟数据本身大量缺 `visible_at`，本单会把它从「静默通过」变成「整批拒收」——
   需先跑一次存量数据体检，再决定是否分批修数据。
-- **状态指针**：（待立单）
+- **状态指针**：data `a92023e`（`ErrVisibleAtMissing`；bucket 可见时间取 `max(派生, 桶内最新输入)`，「先聚合后过滤」纪律保留）。
 
 ### B4 · settlement `RollOver` 语义（P1，轨道 B，需裁决）
 
@@ -236,7 +236,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
 - **最小反证**：`RollOver(50, 100)` 在「旧昨日仓 + 当日仓」口径下应保留 150（当前返回 100）。
 - **验收**：按裁决结果二选一 —— 统一语义后用例绿；或删除函数与用例并登记退役。
 - **依赖**：**裁决 §5.1**。**风险**：低（无生产调用方），但删改共享原语要先确认没有仓外引用。
-- **状态指针**：（待立单）
+- **状态指针**：core `2bc83ab`（裁决 = 删除 `RollOver` 与三条用例并登记退役；`t1_test.go` 按 tracker 口径演算）。
 
 ### C1 · orchestration 技能使用真实 core 请求/响应契约（P0，轨道 C）
 
@@ -250,7 +250,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
 - **验收**：`go test ./internal/coreskill/... ./internal/httpapi/... -count=1` 退出码 0。
 - **依赖**：无（core 侧形状已稳定）。**风险**：改 `parseOutcome` 会改变失败语义（当前「无 id = 不可重试」），
   必须同时裁决「202 异步腿要不要轮询」——若不轮询，`job_id` 只能算「已受理」而不是「已完成」。
-- **状态指针**：（待立单）
+- **状态指针**：orchestration `64f1ace`（裁决：202 不轮询，`completed` = 已受理；`skillSubmitTimeout = 2m`）。
 
 ### C2 · agent 跨仓守卫进入可执行 CI，skip 不再记成通过（P1，轨道 C）
 
@@ -262,7 +262,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
   同时修掉 `schema_core_drift_test.go:17` 那条已过期的注释。
 - **验收**：CI 里出现一条独立 job，守卫真跑且 skip 会让该 job 非零退出。
 - **依赖**：需要先确定 core schema 快照的**更新机制**（谁在 core 改动时刷新快照）。
-- **状态指针**：（待立单）
+- **状态指针**：agent `7bbf7fc`（`tools/core_snapshot` 生成/`-check` 校验 + `cross-repo-guards` CI job，SKIP 即红；快照 22 表 / openapi 7603 行）。
 
 ### C3 · PG 行为测试补齐（P1，轨道 C）
 
@@ -276,7 +276,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
   - data `internal/store/write_pg_test.go`：由测试自建 `ingest.raw`（或显式依赖统一 fixture）。
 - **验收**：四仓各自 `go test ./... -count=1` 带 DSN 退出码 0，且新增用例在无 DSN 时**显式 skip**（不假绿）。
 - **依赖**：A1（DSN 约束先落，避免新用例继承旧清场风险）。**风险**：broker 需要 `BROKER_TEST_DSN` 指向真库。
-- **状态指针**：（待立单）
+- **状态指针**：risk `004486c`；broker `e224cf6`；orchestration `ac56c5c`；data `6f00be1`。
 
 ### C4 · 真工具链腿进入 CI 或明确 nightly（P2，轨道 C）
 
@@ -285,7 +285,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
 - **最小反证**：CI 里加 `-tags=integration` 与 `STRATEGY_TINYGO_IMAGE`，当前状态下两条腿分别「未编译」与「skip」。
 - **验收**：要么进 CI（带服务依赖），要么立一条 nightly 并把结果接成可查证据；**不得**继续留在「无人跑」状态。
 - **依赖**：CI runner 是否可用 Docker（strategy 需要拉 tinygo 镜像）。
-- **状态指针**：（待立单）
+- **状态指针**：kit `f0736ab`（`integration` CI job：postgres:16 + redis:7，`--- SKIP` 即红）；strategy `a1a901c`（`tinygo-nightly.yml`，cron + 手动，SKIP 即红）。
 
 ### D1 · 生产 router 鉴权/能力/第二态写门行为测试（P1，轨道 D）
 
@@ -297,7 +297,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
   本单必须连同真库腿一起做，否则仍是同一条假绿。
 - **验收**：`go test ./cmd/analysis/... -count=1` 带 DSN 退出码 0。
 - **依赖**：C3 的 DSN 约束。**风险**：中等（要装配真 auth pool）。
-- **状态指针**：（待立单）
+- **状态指针**：core `e1d1bea`（生产 router 真库闸门腿：viewer 403 / trader 410 / 无能力令牌 403 / 第二态 503 且 `/metrics` 200）。
 
 ### D2 · emergency flatten 的 token / confirmation / reason 与成功副作用（P1，轨道 D）
 
@@ -306,7 +306,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
 - **最小反证**：错误/缺失 token 与 confirmation 必须拒绝且 trader **零调用**；成功路径只调用一次并透传结果。
 - **验收**：`go test ./cmd/analysis/... -run 'EmergencyFlatten' -count=1` 退出码 0（先确认 `-run` 匹配到用例）。
 - **依赖**：无。**风险**：低。
-- **状态指针**：（待立单）
+- **状态指针**：core `8db8afc`（7 条拒绝路径 trader 零调用、disabled 503 零调用；成功仅一次 + reason + `latency_ms`）。
 
 ### D3 · 审计中间件落库断言（P1，轨道 D）
 
@@ -315,7 +315,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
 - **最小反证**：漏挂中间件、删除 `RecordAudit`、丢失身份/状态/body hash 任一项，当前用例仍绿。
 - **验收**：`go test ./pkg/auth/... -count=1` 带 DSN 退出码 0。
 - **依赖**：与 D1 共用真库腿。
-- **状态指针**：（待立单）
+- **状态指针**：core `8148ba3`（一次 POST 恰一行、`payload_hash=sha256(body)`、400 也落库、GET 零行）。
 
 ### D4 · 订单创建 / 列表 / GET / 撤单的写后读回（P1，轨道 D）
 
@@ -324,7 +324,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
 - **最小反证**：建单后断言列表非空、GET 字段、撤单调用与状态变化（当前只测空列表）。
 - **验收**：`go test ./cmd/analysis/... -run 'ExecutionHandler' -count=1` 退出码 0。
 - **依赖**：无。**风险**：低。
-- **状态指针**：（待立单）
+- **状态指针**：core `003397d`（空列表 → 创建 → 列表字段 → GET → 撤单 → 两侧均 `cancelled`，fake `cancelCalls==1`）。
 
 ### D5 · e2e require-stack fail-loud 与服务端构建版本核验（P1，轨道 D，需裁决）
 
@@ -339,7 +339,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
 - **验收**：结果显式分 `PASS / FAIL / INCONCLUSIVE`；require-stack 下任何关键 skip、鉴权形态不符、
   依赖不可用或版本不匹配都非零退出。
 - **依赖**：**裁决 §5.2**（版本核验形态：读服务端 `/version`、注入 `COMMIT`、还是由部署侧保证）。
-- **状态指针**：（待立单）
+- **状态指针**：core `a2383c3`（裁决：`main.Commit` + `/healthz.commit` + `E2E_EXPECT_COMMIT`；e2e 三态 PASS/FAIL/INCONCLUSIVE，缺栈/缺 commit/不一致均 exit 1）。
 
 ### E1 · §7 弱测试逐条修（P2，轨道 E）
 
@@ -354,7 +354,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
   - agent `handlers_rbac_tools_test.go:102-113`：断言 200、结构化结果与工具执行次数。
 - **验收**：各仓 `go test` 对应用例退出码 0；每条都要能说清「改坏实现会红」。
 - **依赖**：无。**风险**：低，但**不许**用「删断言」的方式求绿。
-- **状态指针**：（待立单）
+- **状态指针**：core `3e581e4`；agent `60cbf5b`。
 
 ### E2 · 四条孤立门禁：接线或明确标注（P2，轨道 E，需裁决）
 
@@ -365,7 +365,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
 - **验收**：接线的一条要有端到端反证；标未接线的一条要在报告、任务台账与验收材料中写明「未接线工具/目标能力」，
   **不得**把这些测试作为「能力已生效」的关闭证据。
 - **依赖**：**裁决 §5.3**（四条各自独立）。
-- **状态指针**：（待立单）
+- **状态指针**：data `7f3cd16`；strategy `b46c8a1`；broker `b1f3f6b`（裁决 = 标注「未接线」；重开条件见 core `docs/TASKS.md` §一 `CORE-V2-GATES-UNWIRED`）。
 
 ### E3 · 数值边界与结论语义（P2，轨道 E，部分需裁决）
 
@@ -376,7 +376,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
   - analytics `actual_vs_expected_report.go:495-511`：`incomplete` 不得得到 `consistent`（当前落入 default）。
 - **验收**：`go test ./internal/analysis/... -count=1` 退出码 0。
 - **依赖**：`consistent` 语义需 **裁决 §5.4**。
-- **状态指针**：（待立单）
+- **状态指针**：analytics `828d91f`（裁决：`coverage=incomplete` ⇒ `ConclusionInconclusive`；另含逐持仓行业校验与排列层蒙特卡洛验证）。
 
 ---
 
