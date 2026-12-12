@@ -36,7 +36,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核 §2 全部现状事实（行
 
 1. **F5-b**：core 快照查询的裸表名 → 显式 `market.` schema + 一条"生产库在 market 时不为空"的测试。改动面极小，且现在这条路径在生产是**真空读**。
 2. **F3**：UI WFA 改 snake_case + 一条真实 HTTP 消费者测试（断言"表单值 = 响应 folds"）。这条是本次审计里用户可感知度最高的断点。
-3. **F10**：`check_doc_links.py` 归零（5 条 pre-existing 断链）+ REPO-MAP 10 处 pin 漂移 + core `AGENTS.md` kit 版本。
+3. **F10**：`check_doc_links.py` 归零（5 条 pre-existing 断链）+ REPO-MAP 10 处 pin 漂移 + core `AGENTS.md` kit 版本。（状态 2026-12-12：前两项已完成——`6c86344` / `dbc2ba0`；kit 版本仍待处理）
 
 **必须先裁的设计问题**：F4 的 `definition_hash` 生成方与绑定对象；F1 期末强平遇跌停的语义；F6 的 holdout 隔离形态；F9 的三级 `not_evaluated` 口径。汇总见 §5。
 
@@ -125,6 +125,8 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核 §2 全部现状事实（行
 | `check_doc_links.py` | **1** | 活跃层 597 条、**5 条断链**，全部是 `v3-implementation-vs-design-audit.md` 里的 `file:///` 链接（早于本次审查） |
 
 > `check_doc_counts.py --workspace ..` 在 GBK 控制台会 `UnicodeEncodeError` 崩在最后一行打印（`\u2717`）；复现时加 `PYTHONIOENCODING=utf-8`。这本身是 F10 的一个小项。
+>
+> **状态（2026-12-12 晚）**：上表两条红已按 F10 第 1、2 项修掉（`6c86344` / `dbc2ba0`），`check_doc_links.py` 与 `check_doc_counts.py --workspace ..` 当前真实退出码均为 **0**；`check_repo_docs.py` 因第 13 仓（devkit）纳入，现为 13 仓齐套 / 豁免 3。上表保留复跑当时的快照，不回改。
 
 ---
 
@@ -304,6 +306,8 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核 §2 全部现状事实（行
 **依赖**：无，但**不应与普通研究功能混在同一阶段**。**需裁决**：D8。
 
 ### F10 · DOCS-TRUTH-SYNC（P2，轨道 D）
+
+**状态（2026-12-12）**：第 1 项 ✅ `6c86344`（5 条 `file:///` 改**仓内相对路径**——目标文件都在本仓，未采用原计划的 GitHub URL）；第 2 项 ✅ `dbc2ba0`（pin 表按 13 仓 `go.mod` 回填）。复跑 `check_doc_links` EXIT=0、`check_doc_counts --workspace ..` EXIT=0。第 3~6 项未含在本次改动内。
 
 **做法**
 
