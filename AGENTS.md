@@ -22,7 +22,7 @@ python tools/check_doc_links.py          # 活跃层 0 断链才通过（退出�
 python tools/check_doc_links.py --all    # 连历史层明细一起看
 
 python tools/check_doc_counts.py         # 入口页计数 vs ADR/ODR 台账（CI 同款）
-python tools/check_doc_counts.py --workspace ..  # 连 12 份 SERVICE.md 与 pin↔go.mod（工作区级，不进 CI）
+python tools/check_doc_counts.py --workspace ..  # 连 13 份 SERVICE.md 与 pin↔go.mod（工作区级，不进 CI）
 
 python tools/check_archive_index.py      # 归档层清单覆盖 + status 语义（CI 同款）
 
@@ -30,15 +30,15 @@ python tools/check_guide_refs.py         # docs/guides 的 `repo:path` 引用：
 python tools/check_guide_refs.py --workspace ..   # 连路径存在性（工作区级，不进 CI）
 python tools/test_check_guide_refs.py    # 它自己的夹具测试（21 条）
 
-python tools/check_repo_docs.py          # 12 仓文档齐套（默认 workspace = 本仓父目录）
+python tools/check_repo_docs.py          # 13 仓文档齐套（默认 workspace = 本仓父目录）
 python tools/check_repo_docs.py --explain   # 另打印每仓的豁免理由
-python tools/test_check_repo_docs.py     # 巡检脚本自身的夹具测试（17 条）
+python tools/test_check_repo_docs.py     # 巡检脚本自身的夹具测试（19 条）
 ```
 
 - Python 3.9+，仅标准库，无依赖、无虚拟环境。
 - 没有 `make` 目标：一条命令就是全部。
-- `check_guide_refs.py` 的**仓名腿**进 CI（只需要本仓）；`--workspace` 那条腿**不进**（CI 只 checkout 本仓，看不到另外 11 个仓）。
-- `check_repo_docs.py` **不进 CI**：同上理由。它是工作区级的本地巡检（`--workspace` 指向 12 仓同级目录）。
+- `check_guide_refs.py` 的**仓名腿**进 CI（只需要本仓）；`--workspace` 那条腿**不进**（CI 只 checkout 本仓，看不到另外 12 个仓）。
+- `check_repo_docs.py` **不进 CI**：同上理由。它是工作区级的本地巡检（`--workspace` 指向 13 仓同级目录）。
 
 ## 2. 目录职责（写东西前先确认落在哪）
 
@@ -46,7 +46,7 @@ python tools/test_check_repo_docs.py     # 巡检脚本自身的夹具测试（1
 |---|---|---|
 | `README.md` | 知识库入口：四种读法 + 文档分层 + 检查入口 | 具体设计内容 |
 | `docs/SYSTEM-DESIGN.md` | **现行总体设计**：分层 / 四条主链路 / 数据归属 / 边界原则 / 演进阶梯 | 单仓的表与端点 |
-| `docs/REPO-MAP.md` | 12 仓：管什么 / 不管什么 / 拥有 schema / 依赖 | 实现细节 |
+| `docs/REPO-MAP.md` | 13 仓：管什么 / 不管什么 / 拥有 schema / 依赖 | 实现细节 |
 | `docs/SERVICE-INDEX.md` | 各仓 db / api / dataflow 的**索引** | 复制过来的契约正文 |
 | `docs/archive/ARCHITECTURE-pre-split.md` | ⚠️ 拆仓前历史 Reference（已归档，不再更新） | 新的现状描述 |
 | `docs/adr/` | 跨领域架构决策（编号 `adr-NNN`） | 单仓决策（放该仓 `docs/adr/`） |

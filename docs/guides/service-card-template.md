@@ -1,7 +1,7 @@
 ---
 status: evergreen
-last-verified: 2026-11-11
-verified-by: 首版模板 —— 与 guides/service-card.md 同批；字段注释覆盖"写什么/不写什么"
+last-verified: 2026-12-12
+verified-by: 2026-12-12 随规范扩到 13 仓：`kind` 增加 `tooling`；其余字段注释沿用首版
 ---
 
 # 服务卡模板（SERVICE.md）
@@ -22,9 +22,9 @@ service-card: 1
 repo: <repo-name>
 # 必填：目标仓目录名，必须与目录名一致；不要写 GitHub URL
 
-kind: <service|application|library|frontend|docs>
+kind: <service|application|library|frontend|docs|tooling>
 # 必填：service = 六个能力服务；application = core/agent；library = contracts/kit；
-#       frontend = ui；docs = 文档仓
+#       frontend = ui；docs = 文档仓；tooling = 只被开发侧 session 消费的资产仓（devkit）
 
 lifecycle: <production|skeleton|suspended|retired>
 # 必填：production = 今天有真实实现；skeleton = 有边界无实现；

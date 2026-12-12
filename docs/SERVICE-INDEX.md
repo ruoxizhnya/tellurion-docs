@@ -1,7 +1,7 @@
 ---
 status: evergreen
-last-verified: 2026-11-29
-verified-by: 2026-11-29 现行基线核验：broker G3 已于 2026-11-10 完成（Mock 切读）；X6c 真钱通道仍挂起，读法继续区分两者。
+last-verified: 2026-12-12
+verified-by: 2026-12-12 补记第 13 仓 tellurion-devkit 的服务卡与边界一句话；其余各行沿用 2026-11-29 现行基线核验（broker G3 已于 2026-11-10 完成，X6c 真钱通道仍挂起）。
 ---
 
 # 服务仓功能边界索引（SERVICE INDEX）
@@ -9,7 +9,7 @@ verified-by: 2026-11-29 现行基线核验：broker G3 已于 2026-11-10 完成�
 > **本页只做索引，不复制内容。** 判断"这个功能该放哪"时：先读本页的「边界一句话」，再点开该仓的 `db-schema`（谁拥有数据）与 `api-schema`（对外承诺什么）；两处都不该收的，就是不该放。
 > 链接全部指向各仓 `main` 分支的绝对路径 —— 拆仓后相对路径必断，这是硬约束。
 >
-> **服务卡（2026-11-11）**：12 仓根目录各有一份 `SERVICE.md`，是「5 分钟入口」；规范见 [服务卡规范](guides/service-card.md)。卡片只放稳定字段，端口 / 版本 / 端点数量一律指向单一真相。**是否写 `check_service_cards.py` 做门禁仍是待定，本轮不设门禁**，只靠卡片 frontmatter 的 `last-verified` 与规范的触发复核。
+> **服务卡（2026-11-11，2026-12-12 扩到 13 仓）**：13 仓根目录各有一份 `SERVICE.md`，是「5 分钟入口」；规范见 [服务卡规范](guides/service-card.md)。卡片只放稳定字段，端口 / 版本 / 端点数量一律指向单一真相。**是否写 `check_service_cards.py` 做门禁仍是待定，本轮不设门禁**，只靠卡片 frontmatter 的 `last-verified` 与规范的触发复核。
 
 ## 底座（两个库）
 
@@ -49,6 +49,12 @@ verified-by: 2026-11-29 现行基线核验：broker G3 已于 2026-11-10 完成�
 | `tellurion-agent` | [db-schema](https://github.com/ruoxizhnya/tellurion-agent/blob/main/docs/db-schema.md) | [api-schema](https://github.com/ruoxizhnya/tellurion-agent/blob/main/docs/api-schema.md) | [dataflow](https://github.com/ruoxizhnya/tellurion-agent/blob/main/docs/dataflow.md) | [ARCHITECTURE](https://github.com/ruoxizhnya/tellurion-agent/blob/main/docs/ARCHITECTURE.md) | [TASKS](https://github.com/ruoxizhnya/tellurion-agent/blob/main/docs/TASKS.md) | [adr](https://github.com/ruoxizhnya/tellurion-agent/tree/main/docs/adr) | [SERVICE.md](https://github.com/ruoxizhnya/tellurion-agent/blob/main/SERVICE.md) |
 | `tellurion-ui` | [db-schema](https://github.com/ruoxizhnya/tellurion-ui/blob/main/docs/db-schema.md) | [api-schema](https://github.com/ruoxizhnya/tellurion-ui/blob/main/docs/api-schema.md) | [dataflow](https://github.com/ruoxizhnya/tellurion-ui/blob/main/docs/dataflow.md) | [ARCHITECTURE](https://github.com/ruoxizhnya/tellurion-ui/blob/main/docs/ARCHITECTURE.md) | [TASKS](https://github.com/ruoxizhnya/tellurion-ui/blob/main/docs/TASKS.md) | [adr](https://github.com/ruoxizhnya/tellurion-ui/tree/main/docs/adr) | [SERVICE.md](https://github.com/ruoxizhnya/tellurion-ui/blob/main/SERVICE.md) |
 | `tellurion-docs`（本仓） | 无表 | —（本仓不提供 HTTP） | — | [SYSTEM-DESIGN](https://github.com/ruoxizhnya/tellurion-docs/blob/main/docs/SYSTEM-DESIGN.md) | [TASKS](https://github.com/ruoxizhnya/tellurion-docs/blob/main/docs/TASKS.md) | [adr](https://github.com/ruoxizhnya/tellurion-docs/tree/main/docs/adr) | [SERVICE.md](https://github.com/ruoxizhnya/tellurion-docs/blob/main/SERVICE.md) |
+
+## 开发侧资产（第 13 仓，2026-12-12）
+
+| 仓 | 边界一句话 | **不该放这里的东西** | 服务卡 |
+|---|---|---|---|
+| `tellurion-devkit` | agent 执行技能 + 编排清单（顺序 / 预算 / 阶段门 / 来源哈希）+ 跨仓缺口探针；唯一消费者是被派活的 session | 业务判据本体（住 `tellurion:docs/test-plans/v3.yaml`）；业务仓的 `skills/` / `plans/` 副本；执行产物（日志、覆盖率、临时库 DSN） | [SERVICE.md](https://github.com/ruoxizhnya/tellurion-devkit/blob/main/SERVICE.md) |
 
 ---
 

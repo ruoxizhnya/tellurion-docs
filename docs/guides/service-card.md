@@ -1,7 +1,7 @@
 ---
 status: evergreen
-last-verified: 2026-11-11
-verified-by: 首版规范设计 —— 实读 core / data / broker / contracts 四仓的 README、AGENTS、ARCHITECTURE、api-schema、runbook、go.mod 与 compose/config；卡片只保留稳定字段，端口与端点一律指向单一真相
+last-verified: 2026-12-12
+verified-by: 2026-12-12 扩到 13 仓（新增 `kind: tooling` 与 tellurion-devkit 行）、补记 docs 仓绝对链接的具名豁免，并按 13 仓 go.mod 复核 requires / required-by；首版设计依据见 §2~§4
 ---
 
 # 服务卡（Service Card）规范
@@ -137,7 +137,7 @@ verified-by: 首版规范设计 —— 实读 core / data / broker / contracts �
 ---
 service-card: 1                 # schema 版本，整数
 repo: tellurion-data            # 必须是本仓目录名
-kind: service                   # service | application | library | frontend | docs
+kind: service                   # service | application | library | frontend | docs | tooling
 lifecycle: production           # production | skeleton | suspended | retired
 owner: ruoxizhnya               # GitHub handle；单人项目即决策人
 impact: degrading               # blocking | degrading | compile-time | none
@@ -172,7 +172,7 @@ verified-by: 2026-11-11 代码-文档对齐审计；端口/端点未复制
 |---|---|---|
 | `service-card` | 整数 | schema 版本；当前 `1` |
 | `repo` | 仓目录名 | 与目录名、`go.mod` module 名对齐；不写 GitHub URL |
-| `kind` | 五选一 | `service` = 六个能力服务；`application` = core / agent；`library` = contracts / kit；`frontend` = ui；`docs` = 文档仓 |
+| `kind` | 六选一 | `service` = 六个能力服务；`application` = core / agent；`library` = contracts / kit；`frontend` = ui；`docs` = 文档仓；`tooling` = 不进运行时、只被开发侧 session 消费的资产仓（devkit） |
 | `lifecycle` | 四选一 | `production` = 有真实实现、在今天的系统里；`skeleton` = 有边界无实现；`suspended` = 主体挂起；`retired` = 已退役但保留仓 |
 | `owner` | GitHub handle | 只写决策人，不写"团队"；单人项目即仓库 owner |
 | `impact` | 四选一 | `blocking` = 缺它主链路起不来/断；`degrading` = 局部功能降级；`compile-time` = 只影响编译；`none` = 文档或无运行时 |
@@ -266,10 +266,11 @@ verified-by: 2026-11-11 代码-文档对齐审计；端口/端点未复制
 | 枚举合法 | `kind` / `lifecycle` / `impact` / `status` 在枚举内 | 分类漂移 |
 | `repo` 对齐 | 等于卡片所在仓目录名，且等于 `go.mod` module 末段 | 复制粘贴串仓 |
 | `truth` 路径存在 | 每个非 `null` 路径在本仓存在 | 指针断链 |
-| 仓名合法 | `requires` / `required-by` / `calls` / `called-by` 的值 ∈ 12 仓名单，且不含自己 | 依赖图脏 |
+| 仓名合法 | `requires` / `required-by` / `calls` / `called-by` 的值 ∈ 13 仓名单，且不含自己 | 依赖图脏 |
 | 不写裸端口/URL | 正文（代码块外）不出现 `:\d{4,5}`、`http://`、`postgres://` | 复制了易变信息 |
 
 > 最后一条是**防腐烂 lint**，不是接口校验。它不判断端口对不对，只判断"你有没有把端口抄进来"。
+> **具名豁免（2026-12-12）**：`tellurion-docs` 自身卡片的正文允许 `https://github.com/ruoxizhnya/<repo>/blob/main/<path>` 形式的跨仓阅读链接 —— 该仓的硬约束是「跨仓引用必须是绝对链接」，删掉链接读者就找不到真相源。端口与 DSN 仍然不写。
 
 ### 6.2 软校验（工作区级，告警不阻断）
 
@@ -368,8 +369,9 @@ verified-by: 2026-11-11 代码-文档对齐审计；端口/端点未复制
 | `library` | `required-by`、导出面真相（`docs/API.md` / `api-surface.txt`）、版本纪律 | 探针、端口、runbook |
 | `frontend` | 消费的 HTTP 面、静态托管形态 | DB、runbook |
 | `docs` | 知识库边界、导航入口 | 数据、运行时、依赖边 |
+| `tooling` | 资产边界（谁消费、判据归谁）、执行入口（`go test` / session 加载） | 运行时身份、探针、DB schema、runbook |
 
-### 8.5 12 仓初判（2026-11-11 基线，落地时以实测为准）
+### 8.5 13 仓初判（2026-11-11 基线，devkit 为 2026-12-12 补记；落地时以实测为准）
 
 | 仓 | `kind` | `lifecycle` | `impact` 初判 | 卡片重点 |
 |---|---|---|---|---|
@@ -385,6 +387,7 @@ verified-by: 2026-11-11 代码-文档对齐审计；端口/端点未复制
 | `tellurion-contracts` | library | production | compile-time | 跨仓形状；零实现/零 DB；版本纪律 |
 | `tellurion-kit` | library | production | compile-time | 横切工具；零业务概念 |
 | `tellurion-docs` | docs | production | none | 总体设计索引；不复制单仓真相 |
+| `tellurion-devkit` | tooling | production | none | 开发侧 AI 资产：技能 / 编排清单 / 跨仓探针；唯一消费者是 agent session，不进任何业务仓构建 |
 
 > 这张表是**落地起点**，不是新真相源。`impact` 尤其会随部署开关变化（例如 risk 的 `resolve_enabled`），落地时按该仓当时的默认配置重判，并在正文 §6 写清开关。
 
@@ -405,9 +408,10 @@ verified-by: 2026-11-11 代码-文档对齐审计；端口/端点未复制
 
 ---
 
-## 10. 落地状态（2026-11-11）
+## 10. 落地状态（2026-11-11 首轮；2026-12-12 扩到 13 仓）
 
-- 12 仓根目录的 `SERVICE.md` 已按本规范落地，各仓 `README.md` 顶部加了指针；每仓一个独立 commit（`docs(card): 新增 service card`）。
+- 13 仓根目录的 `SERVICE.md` 已按本规范落地，各仓 `README.md` 顶部加了指针；每仓一个独立 commit（`docs(card): 新增 service card`）。
+- 2026-12-12：新增第 13 仓 `tellurion-devkit`（`kind: tooling`），并按 13 仓 `go.mod` 复核修正四处漂移 —— analytics / risk 的 `requires` 补入 `tellurion-contracts`；contracts 的 `required-by` 补入 analytics / risk / devkit；data 的 `called-by` 补入 analytics；risk 卡正文里的 pin 版本号删除（改指针）。同时把 §6.1 的仓名名单改为 13 仓，并给 docs 仓的绝对链接登记具名豁免。
 - core / agent / ui 三仓没有 runbook，其卡片 `truth.runbook` 写 `null`，「排查」段指向 `docs/TASKS.md` 的六字段缺口条；**没有虚构 runbook 指针**。
 - 原 DDD 审查中的三项归属均已裁决，卡片不再标注「待裁决」：`factor_returns` / `ic_analysis` 归 core（[ADR-038](../adr/adr-038-factor-derived-tables-ownership.md)）；core 是运行时指标权威、analytics 是只读参考实现（[ADR-039](../adr/adr-039-metric-authority-and-dual-implementation.md)）；`Snapshot` 等风控快照形状以 `contracts/risk` 为唯一真相（[ADR-040](../adr/adr-040-risk-snapshot-single-source.md)）。[2026-11-11 DDD 审查](../archive/ddd-boundary-review-2026-11-11.md) 仅作历史证据。
 - `SERVICE-INDEX.md` 已加「服务卡」列。

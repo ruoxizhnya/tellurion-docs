@@ -1,7 +1,7 @@
 ---
 status: evergreen
-last-verified: 2026-11-29
-verified-by: 2026-11-29 现行基线核验：依赖图删除 core → analytics 的误绘出站边，注明 analytics 只读上游 artifact；broker 订正为 G0–G4 完成，X6c 真钱通道仍挂起。
+last-verified: 2026-12-12
+verified-by: 2026-12-12 补记第 13 仓 tellurion-devkit（仓表行与 pin 行）；pin 表其余各行与 go.mod 的既有漂移**未在本次处理**，以 `python tools/check_doc_counts.py --workspace ..` 的实测输出为准。
 ---
 
 # 仓地图（REPO MAP）
@@ -26,6 +26,7 @@ verified-by: 2026-11-29 现行基线核验：依赖图删除 core → analytics 
 | 10 | `tellurion-orchestration` | 服务 | `tellurion-orchestration` | job 队列 / batch / walkforward / worker 注册 / `run_artifacts` 三 hash 留痕 | **不解释结果**、不重算指标、不做风控裁决；**`run` 是任务域，不含订单/持仓** | `run`（六表；`strategy_state` **不属本仓** —— 2026-10-21 H5 裁决归 core `quant.strategy_state`；**表粒度例外**：`run.backtest_results` 归 core，见本节注） | 16 条 `/api/*`：任务 7 + 父作业 2 + worker 5 + artifacts 1 + provenance 1（另 2 条公开探针） | 已实装；G0–G4 全绿（G1 ✅ 2026-11-09、G3 ✅ 2026-11-09，:8088）；worker 进程在 core（本仓零 import core）；`run.backtest_jobs` 是唯一 owner（core 裸表 `backtest_jobs` 已随 Migration 065 删除）；pin 见 §版本 pin 表 |
 | 11 | `tellurion-broker` | 服务 | `tellurion-broker` | 交易通道适配（`MockTrader` → `XTPTrader`）：下单/撤单/查单/持仓/成交 | 不做风控判断；不改订单内容（除柜台最小单位换算）；**无对账+幂等+熔断不接真钱**；不做本地交易真相 | 无（订单/成交/持仓在 **core `quant`**；将来建 `exec` 镜像须先立 ADR） | `BrokerGateway` port + HTTP 面（G1） | 服务（ADR-036）：Mock 网关 :8091 + `Dockerfile` / `deploy/compose.yaml`；G0–G4 已收口（G3 ✅ 2026-11-10，Mock 切读），G1 HTTP 面已落且 **core 唯一真实通道已切到本仓 HTTP**（`SVC-CORE-BROKER-RETIRE` 2026-11-10：`pkg/bootstrap.BuildExecutionTrader` → `pkg/brokerhttp`，缺 `BROKER_URL` 即 fail-loud；`pkg/trading` 的 `MockTrader` 类型仍在但已无装配入口）；真实 XTP 挂起（X6c ⏸，重开条件 P1~P5）；pin 见 §版本 pin 表 |
 | 12 | `tellurion-docs` | 文档 | — | 总体设计 / 跨领域 ADR / 运维指南 / 历史档案 | 不复制服务仓的 db/api/dataflow；不放过期现状数字 | 无 | 本仓 | 现行 |
+| 13 | `tellurion-devkit` | 工具（开发侧资产） | `tellurion-devkit` | agent 执行技能 / 编排清单（顺序、预算、阶段门、来源哈希）/ 跨仓缺口探针 | 不参与任何业务仓的 `go build`；不持有业务判据本体（系统级用例住 `tellurion:docs/test-plans/v3.yaml`）；不提交执行产物 | 无 | 无（唯一消费者是 agent session） | 已落 skills + plans + probes；首轮执行状态见该仓 README |
 
 > **`run.backtest_results` 表粒度例外（2026-11-12 补注，DOC-P3-MATRIX-TABLE-GRAIN）**：该表归 **core**（结果面单一写者），orchestration 只经 API 读结果；证据 = core `pkg/storage/backtest_results.go` 的 `CREATE TABLE run.backtest_results` + core 审计矩阵 `:41`（2026-10-21 裁决）。本仓 `SYSTEM-DESIGN.md` §5 `run` 行已同步标注同一例外。另：core 审计矩阵 `:43` 的因子派生表 owner 仍写 `tellurion-data`（与 ADR-038 矛盾），属 core 仓文件，本仓已立待派指针 `CORE-MATRIX-FACTOR-OWNER-FIX`（见 [TASKS.md](TASKS.md)），不代改。
 
@@ -50,7 +51,7 @@ ui ──(HTTP)──► core ◄──(HTTP)── agent
 > 本节是这条规则的**唯一处**；`SYSTEM-DESIGN.md` §2 只放指针，避免两处漂移。
 
 **现状（机器可读，2026-11-13 实测 `go.mod`）**：下表是 pin 的**唯一真相源**，由
-`python tools/check_doc_counts.py --workspace <12 仓父目录>` 逐仓比对 `go.mod`；
+`python tools/check_doc_counts.py --workspace <13 仓父目录>` 逐仓比对 `go.mod`；
 改 pin 先改表再改代码，或改完代码回改表 —— 表与 `go.mod` 不一致即红。`—` = 无 Go 模块。
 
 <!-- pins:begin -->
@@ -68,6 +69,7 @@ ui ──(HTTP)──► core ◄──(HTTP)── agent
 | `tellurion-contracts` | — | — |
 | `tellurion-kit` | — | — |
 | `tellurion-docs` | — | — |
+| `tellurion-devkit` | v0.32.0 | — |
 <!-- pins:end -->
 
 **库最新发版 tag**：contracts `v0.10.0`、kit `v0.5.0`（2026-11-13 实测本地 tag；发版后本行与上表同步改）。

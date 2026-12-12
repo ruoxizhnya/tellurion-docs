@@ -16,7 +16,7 @@ verified-by: 2026-12-06 新增 V3.0 审查与三份承接设计（Vision 承接 
 | [PRODUCT.md](PRODUCT.md) | 产品为谁服务、解决什么问题，以及功能边界。 |
 | [VISION.md](VISION.md) | 长期设计原则、优先级与不可让渡的判断标准。 |
 | [SYSTEM-DESIGN.md](SYSTEM-DESIGN.md) | **现行总体设计真相**：分层、主链路、数据归属、边界原则与演进阶梯。 |
-| [REPO-MAP.md](REPO-MAP.md) | **现行仓级地图真相**：12 仓职责、schema owner、依赖方向与文档入口。 |
+| [REPO-MAP.md](REPO-MAP.md) | **现行仓级地图真相**：13 仓职责、schema owner、依赖方向与文档入口。 |
 | [ROADMAP.md](ROADMAP.md) | **产品阶段真相**：当前阶段、出口与依赖顺序，不是施工工单。 |
 
 理解现状时以 SYSTEM-DESIGN / REPO-MAP 为准；判断“现在该做什么产品阶段”时看 ROADMAP，不能用目标架构倒推现状。
@@ -60,7 +60,7 @@ verified-by: 2026-12-06 新增 V3.0 审查与三份承接设计（Vision 承接 
 
 | 需求 | 入口 | 状态 / 说明 |
 |---|---|---|
-| 查 12 仓服务卡、架构、契约与台账 | [SERVICE-INDEX.md](SERVICE-INDEX.md) | 现行；12 仓已全部落地 |
+| 查 13 仓服务卡、架构、契约与台账 | [SERVICE-INDEX.md](SERVICE-INDEX.md) | 现行；13 仓已全部落地 |
 | 查跨领域架构决策 | [ADR.md](ADR.md) → `adr/` | 53 条；编号至 ADR-053，009/010/012/021/022 已归档（042、050、052、053 为授权代裁 `Accepted`、非亲签；044~049 为 2026-12-01 V2.0 设计链裁决；050 为合约与数据模型四类型；051 为文件湖列式依赖选型；052 为平台/策略分离；053 为 V3 owner/身份边界）；历史实施记录 ODR 001–077 仅供溯源 |
 | 查测试策略与读数口径 | [TEST.md](TEST.md) | 现行；注意文首读数快照声明 |
 | 本地起步、部署、数据依赖与运维 | [guides/local-dev.md](guides/local-dev.md)、[guides/nt-sidecar-operations.md](guides/nt-sidecar-operations.md) | 长期操作指南；一次性排查记录不进导航 |
