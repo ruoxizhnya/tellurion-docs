@@ -408,11 +408,12 @@ verified-by: 2026-11-11 代码-文档对齐审计；端口/端点未复制
 
 ---
 
-## 10. 落地状态（2026-11-11 首轮；2026-12-12 扩到 13 仓）
+## 10. 落地状态（2026-11-11 首轮；2026-12-12 扩到 13 仓并全量复核）
 
 - 13 仓根目录的 `SERVICE.md` 已按本规范落地，各仓 `README.md` 顶部加了指针；每仓一个独立 commit（`docs(card): 新增 service card`）。
 - 2026-12-12：新增第 13 仓 `tellurion-devkit`（`kind: tooling`），并按 13 仓 `go.mod` 复核修正四处漂移 —— analytics / risk 的 `requires` 补入 `tellurion-contracts`；contracts 的 `required-by` 补入 analytics / risk / devkit；data 的 `called-by` 补入 analytics；risk 卡正文里的 pin 版本号删除（改指针）。同时把 §6.1 的仓名名单改为 13 仓，并给 docs 仓的绝对链接登记具名豁免。
-- core / agent / ui 三仓没有 runbook，其卡片 `truth.runbook` 写 `null`，「排查」段指向 `docs/TASKS.md` 的六字段缺口条；**没有虚构 runbook 指针**。
+- 首轮时 core / agent / ui 三仓没有 runbook，其卡片 `truth.runbook` 写 `null`；agent / ui 已于 2026-11-12 补 `docs/runbook.md`，core 卡片也指向 `docs/runbook.md`——三张卡的 `truth.runbook` 现在都非 null；**没有虚构 runbook 指针**。
+- 2026-12-12 二轮：13 张卡全部复核（agent / ui / orchestration / strategy / broker 五张补盖 `last-verified`，其余八张已在同日首轮修正），`last-verified` 统一到 2026-12-12；`REPO-MAP.md` pin 表按 13 仓 `go.mod` 回填（10 处漂移清零），`check_doc_counts.py --workspace` 的工作区腿转绿。
 - 原 DDD 审查中的三项归属均已裁决，卡片不再标注「待裁决」：`factor_returns` / `ic_analysis` 归 core（[ADR-038](../adr/adr-038-factor-derived-tables-ownership.md)）；core 是运行时指标权威、analytics 是只读参考实现（[ADR-039](../adr/adr-039-metric-authority-and-dual-implementation.md)）；`Snapshot` 等风控快照形状以 `contracts/risk` 为唯一真相（[ADR-040](../adr/adr-040-risk-snapshot-single-source.md)）。[2026-11-11 DDD 审查](../archive/ddd-boundary-review-2026-11-11.md) 仅作历史证据。
 - `SERVICE-INDEX.md` 已加「服务卡」列。
 - **没有写 `tools/check_service_cards.py`**：是否把 frontmatter / 边 / 路径做成门禁仍是**待定**，本轮不设门禁；现阶段只靠 `last-verified` 与本规范 §9 的触发复核。
