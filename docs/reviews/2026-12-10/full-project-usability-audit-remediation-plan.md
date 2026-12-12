@@ -126,7 +126,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核 §2 全部现状事实（行
 
 > `check_doc_counts.py --workspace ..` 在 GBK 控制台会 `UnicodeEncodeError` 崩在最后一行打印（`\u2717`）；复现时加 `PYTHONIOENCODING=utf-8`。这本身是 F10 的一个小项。
 >
-> **状态（2026-12-12 晚）**：上表两条红已按 F10 第 1、2 项修掉（`6c86344` / `dbc2ba0`），`check_doc_links.py` 与 `check_doc_counts.py --workspace ..` 当前真实退出码均为 **0**；`check_repo_docs.py` 因第 13 仓（devkit）纳入，现为 13 仓齐套 / 豁免 3。GBK 崩溃（第 7 项）也已修：`0286414` 让非 UTF-8 控制台自动 `reconfigure`，不带 `PYTHONIOENCODING` 复跑 `--workspace` 仍 EXIT=0。上表保留复跑当时的快照，不回改。
+> **状态（2026-12-12 晚）**：上表两条红已按 F10 第 1、2 项修掉（`6c86344` / `dbc2ba0`），`check_doc_links.py` 与 `check_doc_counts.py --workspace ..` 当前真实退出码均为 **0**；`check_repo_docs.py` 因第 13 仓（devkit）纳入，现为 13 仓齐套 / 豁免 3。GBK 崩溃（第 7 项）也已修：`0286414`（`check_doc_counts`）与 `022d1ad`（`check_guide_refs` / `check_archive_index` 同类），五个脚本不带 `PYTHONIOENCODING` 复跑全部 EXIT=0。上表保留复跑当时的快照，不回改。
 
 ---
 
@@ -307,7 +307,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核 §2 全部现状事实（行
 
 ### F10 · DOCS-TRUTH-SYNC（P2，轨道 D）
 
-**状态（2026-12-12）**：**6 项全部 ✅** —— 第 1 项 `6c86344`（5 条 `file:///` 改仓内相对路径，目标文件都在本仓）；第 2 项 `dbc2ba0`（pin 表按 13 仓 `go.mod` 回填）；第 3 项 `828d7c4`（core `AGENTS.md` kit → `v0.7.0`）；第 4 项 `0286414`（`local-dev.md` Go/Redis/compose/构建链订正 + `PRODUCT.md` 备份口径）；第 5 项 `0286414`（`V3-HANDOFF/00-README.md` 取代指针）；第 6 项 `b97a058`（UI 双台账收敛：`UI-REDESIGN-*` 17 条全部 ✅ 并登记为主台账「子台账 2」）。第 7 项（GBK 输出）同批 `0286414` 修掉。复跑 `check_doc_links` EXIT=0（活跃层 0 断）、`check_doc_counts --workspace <Workspace>` EXIT=0（不带 `PYTHONIOENCODING` 亦同）。
+**状态（2026-12-12）**：**6 项全部 ✅** —— 第 1 项 `6c86344`（5 条 `file:///` 改仓内相对路径，目标文件都在本仓）；第 2 项 `dbc2ba0`（pin 表按 13 仓 `go.mod` 回填）；第 3 项 `828d7c4`（core `AGENTS.md` kit → `v0.7.0`）；第 4 项 `0286414`（`local-dev.md` Go/Redis/compose/构建链订正 + `PRODUCT.md` 备份口径）；第 5 项 `0286414`（`V3-HANDOFF/00-README.md` 取代指针）；第 6 项 `b97a058`（UI 双台账收敛：`UI-REDESIGN-*` 17 条全部 ✅ 并登记为主台账「子台账 2」）。第 7 项（GBK 输出）`0286414` + `022d1ad`（后者补 `check_guide_refs` / `check_archive_index` 同类崩溃）。复跑五个巡检脚本**不带 `PYTHONIOENCODING`** 全部 EXIT=0（`check_doc_links` 活跃层 0 断；`check_doc_counts --workspace <Workspace>` 计数与 pin 一致）。
 
 **做法**
 
