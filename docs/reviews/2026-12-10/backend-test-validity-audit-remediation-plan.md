@@ -262,7 +262,7 @@ verified-by: 2026-12-12 按当前 HEAD 逐条复核审计 P0-1~P0-6、§5~§8 �
   同时修掉 `schema_core_drift_test.go:17` 那条已过期的注释。
 - **验收**：CI 里出现一条独立 job，守卫真跑且 skip 会让该 job 非零退出。
 - **依赖**：需要先确定 core schema 快照的**更新机制**（谁在 core 改动时刷新快照）。
-- **状态指针**：agent `7bbf7fc`（`tools/core_snapshot` 生成/`-check` 校验 + `cross-repo-guards` CI job，SKIP 即红；快照 22 表 / openapi 7603 行）。
+- **状态指针**：agent `7bbf7fc`（`tools/core_snapshot` 生成/`-check` 校验 + `cross-repo-guards` CI job，SKIP 即红；快照 21 表 / openapi 7603 行）；快照伪名修正 `a534530`（动态建表语句的 `IF` 不再被当成表名）。
 
 ### C3 · PG 行为测试补齐（P1，轨道 C）
 
