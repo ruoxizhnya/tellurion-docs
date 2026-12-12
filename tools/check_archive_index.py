@@ -24,6 +24,10 @@ import sys
 
 TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(TOOLS_DIR)
+
+# Windows 控制台默认 GBK 时，末行 `\u2713` 会 UnicodeEncodeError 而不是给出退出码。
+if sys.stdout.encoding and sys.stdout.encoding.lower().replace('-', '') != 'utf8':
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 DOCS = os.path.join(REPO_ROOT, 'docs')
 ARCHIVE = os.path.join(DOCS, 'archive')
 INDEX = os.path.join(ARCHIVE, 'README.md')

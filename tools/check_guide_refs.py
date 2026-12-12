@@ -43,6 +43,10 @@ import sys
 TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(TOOLS_DIR)
 
+# Windows 控制台默认 GBK 时，末行 `\u2713` 会 UnicodeEncodeError 而不是给出退出码。
+if sys.stdout.encoding and sys.stdout.encoding.lower().replace('-', '') != 'utf8':
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+
 # 13 仓清单的真相在 tellurion:docs/design/qt-decoupling/repo-inventory.md；
 # 本仓已有一份代码副本在 check_repo_docs.py（DOC-07）。**import，不复制** ——
 # 「同一个约定写两处、各改各的」正是这个仓反复收口过的那类失效。
