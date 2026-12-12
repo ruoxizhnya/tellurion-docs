@@ -1,7 +1,7 @@
 ---
 status: active
-last-verified: 2026-12-10
-verified-by: 2026-12-10 后端测试有效性审查；11 个 Go 仓定向阅读、静态筛查与无外部 DSN 全量 go test；本报告为新增独立审查产物，未改业务代码或台账
+last-verified: 2026-12-12
+verified-by: 2026-12-12 复核订正（只改本报告）：按当前 HEAD 逐条重核 P0-1~P0-6、§5~§8 的代码事实，补做报告自己建议的「无 WHERE 清表」全仓专项扫描，复跑 §3.3 与 dualrun 两条用例并取真实退出码，重数 §2.2 规模表；未改业务代码、契约、DDL、TASKS 或其它文档
 ---
 
 # 后端代码库测试有效性审查
@@ -15,6 +15,126 @@ verified-by: 2026-12-10 后端测试有效性审查；11 个 Go 仓定向阅读�
 >
 > **证据边界**：代码结论固定到审查时提交（见 §2）。审查结束后 core 与 agent 有新提交，
 > 其中 core 的 Migration 085 末尾守卫已修复并在当前 HEAD 复测通过；其余新改动未纳入本轮复审。
+> **2026-12-12 已按当前 HEAD 复核，订正见 §0；本报告的原始判断与证据一律保留，不原地改写历史。**
+
+---
+
+## 0. 订正记录（2026-12-12）
+
+2026-12-12 按**当前 HEAD** 逐条重核了 P0-1~P0-6、§5、§6、§7、§8 的代码事实，补做了本报告自己建议的
+「无 WHERE 清表」全仓专项扫描，重数了 §2.2 规模表，并复跑了两条用例取真实退出码。
+
+**结论：全部主要发现的代码事实仍成立，没有一条被证伪。** 本次订正只做三件事：
+① 修正两处已被后续提交改写的表述（P0-6）；② 补齐报告漏掉的同类问题与反例；
+③ 把行号更新到当前 HEAD（原文行号是基线行号，不再逐条原地改写）。
+
+### 0.1 复核基线（报告 §2.1 的表已过期）
+
+报告只记录了 core 与 agent 前进。**实际有 8 个仓前进**，其中 6 个是 CI/QA 镜像类提交：
+
+| 仓库 | 报告基线 | 2026-12-12 HEAD | 期间变化 |
+|---|---|---|---|
+| tellurion | `e2805ef` | `a877caf` | 11 提交：`b5fac68` WASM、`95ad4e1` 迁移守卫、`7454a22`/`fc65e7a`/`ce9c1d3` QA 镜像与 e2e token、`094382a`/`ecaf610` worker 与真编译、其余 docs |
+| tellurion-agent | `ccefc09` | `13f7591` | 5 提交（`57e41cf` 模板导出名、`13f7591` 资产登记活栈腿、3 条 QA）；**另有未提交改动**（`cmd/ai/builders.go` 已改；`cmd/buildsandbox/`、`pkg/copilot/remote_executor*.go` 未跟踪） |
+| tellurion-data | `f2498a9` | `1b5f737` | 3 提交，全部 CI/QA |
+| tellurion-strategy | `ee53aea` | `0c911fc` | 6 提交，含 `0c911fc` 编译门归因码、`39651f5` 编译进程 service token、`aed6c7b` Dockerfile.service |
+| tellurion-risk | `3823683` | `da6dfec` | 3 提交，全部 CI/QA |
+| tellurion-analytics | `0237f13` | `1c57e32` | 3 提交，全部 CI/QA |
+| tellurion-orchestration | `50a2767` | `2b520f5` | 3 提交，全部 CI/QA |
+| tellurion-broker | `155f3cd` | `5aec821` | 3 提交，全部 CI/QA |
+| tellurion-contracts / kit / devkit | `d63dadd` / `0cdc7bc` / `961d590` | 未变 | — |
+
+### 0.2 必须订正的两处表述（P0-6）
+
+1. **「检测到栈要求鉴权后仍 `os.Exit(0)`」现在分两支**（`e2e/tests/integration_test.go:138-156`）：
+   设置了 `E2E_SERVICE_TOKEN`（`fc65e7a` 新增的全局注入）时**已改为 `os.Exit(1)`**（`ce9c1d3` fail-loud，`:141-147`）；
+   未设置 token 时仍 `os.Exit(0)`（`:155`），且该分支**不读 `E2E_REQUIRE_STACK`**。
+   ⇒ 报告结论「require-stack 下仍可零关键验证退出 0」**仍成立**，但成立路径是「无 token + 鉴权栈」，不是无条件。
+2. **报告漏记两条已落地的收紧**（属遗漏，不是错误）：
+   - 缺栈时 `E2E_REQUIRE_STACK=1` 已 `os.Exit(1)`（2026-12-01 收紧，`integration_test.go:110-126`）；
+   - 活栈 e2e 自 2026-12-09（TP-G0-02）改为**显式 opt-in**：不设 `E2E_REQUIRE_STACK=1` 时 `TestMain`
+     直接 `os.Exit(0)`（0 条用例，`:103-107`）、`TestManualOrderChain_RealStack` 直接 `t.Skip`。
+     报告写于该变更之后但未记录这条。
+
+仍成立未变的部分：`E2E_FORCE_SKIP` 在 require-stack 判断**之前** `os.Exit(0)`（`:84-88`）且两者同时出现无冲突检测；
+`seedReferencePrice` 三处 `t.Skip` 不看 require-stack（现 `:462-491`）；`TestManualOrderChain_RealStack`
+在 401/403/503 时仍 skip（即使 require-stack=1），只有「响应无 `risk_chain`」分支在 require-stack 下失败；
+e2e Go 代码中仍**没有**任何 build commit / 镜像 revision / engine version 核验（`make e2e` 只重置锚点后跑测试）。
+
+### 0.3 报告漏掉的同类问题（本次补齐）
+
+**无 WHERE 清表专项扫描（全 11 仓，报告只列了 3 个 helper）**，新增确认：
+
+| 位置 | 语句 | 备注 |
+|---|---|---|
+| `tellurion:internal/champion/freeze_pg_test.go:38-44,100` | `DISABLE TRIGGER USER` + `DELETE FROM champion.v1_freeze_log` | 冻结链治理日志，敏感度高于报告所列三处 |
+| `tellurion:internal/orchestrationworker/wire_e2e_test.go:39-52` | `TRUNCATE run.parent_jobs, run.backtest_jobs CASCADE` | 注释自称「本包独占测试库」，但无任何强制 |
+| `tellurion:cmd/analysis/auth_public_paths_test.go:256-270` | `DELETE FROM users`（同款 `requireEmptyUsersForAnalysis`） | 报告只点了 `pkg/auth` 的同款 |
+| `tellurion:pkg/auth/bootstrap_test.go:147` | 用例体内另一处 `DELETE FROM users` | 报告只点了 helper 的 cleanup |
+| `tellurion:pkg/storage/integration_test.go:205-220` | `truncateAll`：`TRUNCATE ... RESTART IDENTITY CASCADE` 覆盖 `stock_fundamentals` / `factor_returns` / `ic_analysis` / `run.backtest_results` | `-tags=integration` + Docker 腿，风险较低但应纳入守卫范围 |
+| `tellurion:pkg/storage/migrate_guard_integration_test.go:32,34,202` | `DROP TABLE` | 迁移守卫用例，需逐条判是否 intentional |
+| `tellurion:pkg/backtest/pit_audit_wiring_test.go:109`、`pkg/sandbox/audit_pg_test.go:42` | `DISABLE TRIGGER USER` | 删除本身带 WHERE，风险在触发器而非范围 |
+
+**同时补一条报告漏记的缓解事实**：`pkg/testenv/dbenv.go` 现在有跳过登记 + 包末汇总
+（`SkipNoDB` / `RunWithDBSummary`），「无 DSN 的绿」是**看得见**的绿；报告只说了它「不要求一次性库名」。
+该 helper 的真实缺口仍然成立：不校验一次性库名 / 独立 schema / `_test` 后缀。
+
+**其余补漏**：
+
+- **P0-2**：该用例**根本没有权益曲线** —— `RecordDailyValue` 只在最后一天调用一次；信号回放分支把
+  `ExecuteTrade` 的错误全部丢弃（`_, _ =`）。因此「从真实权益曲线生成 actual metrics」不是改一行断言的事。
+- **P0-3**：报告漏了**对称缺口** —— `reconcileTrades` 的 NT 循环 `if seen[k] || goKeys[k] > 0 { continue }`
+  会把 **NT 侧多出的同键重复成交完全丢弃**（既不计 matched 也不计 nt_only）：「Go 1 笔 / NT 2 笔」时
+  `ntFills=1`。另确认 `gate.go:153` 消费 `Kind=="mismatch"`，而生产侧唯一产出者只有测试手工构造
+  （`gate_test.go:168`）。
+- **P0-4**：修复必须保住「先聚合后过滤」的半桶纪律 —— `aggregator.go` 与 `store/bars.go:56-57` 都写明，
+  并有 `TestResolve_AggregatesBeforePITFiltering` 钉住。报告的「聚合前验证全部输入行的可见性」可行，
+  但**不能**改成对 1m 直接走 `ReadBarsAsOf`。
+- **§5.1**：`TestRoutePolicy_ProductionRouterMountsPolicy` 只数 handler 是**有记录的原因**
+  （`AuditMiddleware` 在 auth pool 为 nil 时 panic，发请求需真库）。报告结论成立，但「换同数量空壳仍绿」
+  这条反证必须连同真库腿一起做，不能只改测试。
+- **§5.2 Brinson**：`validatePortfolioSnapshot` 的注释自称「缺了会静默按 0 计算…必须 fail-closed」，
+  实现却只校验整表非空 —— **注释与实现不一致**，报告未提。
+- **§5.2 风控**：`checkorder_test.go` 唯一带 `PositionValue` 的用例是 `TestCheckOrder_SellSkipsWeightCap`
+  （平仓路径，不做权重裁决）⇒ 报告「已有持仓均为 0」成立。
+- **§5.3 broker**：`internal/gateway/xtp_test.go:11` 用内存 `durableStore` 冒充持久实现，注释自认
+  「生产实现是 ackstore.PgStore」⇒ 报告成立。
+- **§5.3 orchestration**：`TestPGSkillJobsNonRetryableFailure` 的注释写「租约已释放 → ErrLeaseLost」，
+  断言却是 `ErrInvalidTransition`（终态）—— **注释与断言不一致**，报告未提。
+- **§5.4 agent**：`schema_core_drift_test.go:17` 的注释仍写「CI 会 checkout core…那条腿在 CI 里是跑的」，
+  而当前 CI 明确不 checkout core —— **注释已过期且误导**，报告结论成立但未点出这条。
+- **§8.5**：`pkg/api` 的唯一引用者是 `internal/repoguard/package_wiring_test.go:96`，其登记理由就是
+  「各服务目前各自手写 /api/v1，待统一接线」⇒ 报告成立，且已有护栏登记。
+
+### 0.4 复核通过、无需订正的部分
+
+- **§2.2 规模表口径正确**。复现命令（排除 `TestMain`）：
+  `find <repo> -name '*_test.go' -not -path '*/.git/*' -not -path '*/vendor/*' -not -path '*/node_modules/*' -exec grep -hE '^func Test[A-Za-z0-9_]*\(' {} + | grep -v '^func TestMain(' | wc -l`
+  当前 HEAD 实测：core 713/3782、agent 206/1451、data 98/618、strategy 43/239、risk 41/142、
+  analytics 91/344、orchestration 107/562、broker 15/97、contracts 81/454、kit 46/420、devkit 5/5，
+  合计 **1446 / 8114**。与报告 1441 / 8095 的差异全部来自基线后新增文件与用例；
+  **kit 的 420 与实测一致**（报告排除 `TestMain` 的口径是对的）。
+- **§2.3 CI 断言准确**：agent / data / strategy / risk / analytics / orchestration / broker 七仓 CI
+  均有 `postgres:16` service + 各自 DSN；core 有 `-tags=integration` 腿（`ci.yml:223-224`，范围
+  `pkg/storage/... ./pkg/backtest/...`）、`-race` 与覆盖率门。补充报告未列的阈值：kit 81%、contracts 74%、
+  data 54%、risk 69%、strategy 72%、analytics 72%、broker 73%、agent 60%、orchestration 51%。
+- **§3.3 复跑通过**：`go test ./pkg/storage -run '^TestNewestMigrationIsLast$' -count=1` → `EXIT=0`（`ok tellurion/pkg/storage 0.085s`）。
+- **dualrun 复跑通过**：`go test ./cmd/dualrun/... -count=1` → `EXIT=0`。这**不改变** P0-3 的结论：
+  现有用例本来就不覆盖费用矛盾与重复同键。
+- **§6 四条孤立门禁全部确认**：`EvaluateQuality` / `AuditConsistency` / `EvaluateV2Gate` / `GateForTCA`
+  在各自仓内除定义与注释外**无任何非测试调用点**。
+- **§7 全部 11 条弱测试逐条确认**（含 `RollOver` 无生产调用方：全仓非测试引用只有 `settlement.go:36` 的定义本身）。
+- **§5.4 四条**（agent 跨仓守卫、kit integration tag、strategy 真 TinyGo、devkit 目标仓缺失 skip）全部确认；
+  agent 另有两条依赖 `ANALYSIS_URL` 的对拍腿同样默认 skip。
+
+### 0.5 本次复核未做的验证
+
+- 未重跑 §3 的全量无 DSN 套件表（只复跑了上面两条点名单例）；
+- 未运行 PostgreSQL / Redis / TimescaleDB 真库腿、integration tag、`-race`、Docker/TinyGo、真实券商/LLM/行情；
+- 未做 mutation 或破坏性反证（所有「最小反证」仍待实现为测试）；
+- §8.1 只做了静态确认（`DeduplicateWithCount` 确实无条件保留首条；其注释把内容冲突交给写面
+  「同 hash no-op / 异内容 fail-loud」，写面是否真的对 ETL 批路径 fail-loud 未核）；
+- §8.4（evidence 幂等）、kernel 真库 replay 断言、repoguard 文本守卫只做了样例确认，未逐条穷举。
 
 ---
 
@@ -47,6 +167,9 @@ contracts 的严格解码与 canonical 向量、core 的部分风控和迁移隔
 
 审查开始时 11 个代码仓工作树均干净。审查期间其他会话有新提交，因此代码行号以下表“证据基线”为准；
 所有代码链接均固定到对应 commit，而不是会移动的 `main`。
+
+> **2026-12-12 复核**：下表「审查后变化」列已过期 —— 实际有 8 个仓前进（6 个是 CI/QA 镜像类提交），
+> 当前 HEAD 与期间变化见 [§0.1](#01-复核基线报告-21-的表已过期)。本表作为**历史基线**保留。
 
 | 仓库 | 证据基线 | 审查后变化 |
 |---|---|---|
@@ -513,6 +636,8 @@ core 同步回测预算为 [`10 * time.Minute`][core-run-budget]。
   未列出的模块仍可能存在同类问题；
 - 未核验 GitHub Actions 历史运行记录，CI 结论只基于当前 workflow 文件；
 - 报告不代表对当前所有 HEAD 的完整复验，尤其 core `b5fac68`、`95ad4e1` 与 agent `57e41cf` 的新改动需另审。
+- **2026-12-12 复核**已按当前 HEAD 逐条重核代码事实（见 [§0](#0-订正记录2026-12-12)）；
+  该轮复核同样**未**重跑全量套件、未接真库、未做 mutation，具体边界见 [§0.5](#05-本次复核未做的验证)。
 
 ---
 

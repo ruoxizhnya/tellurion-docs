@@ -1,3 +1,9 @@
+---
+status: active
+last-verified: 2026-12-12
+verified-by: 2026-12-12 复核订正（只改本报告）：按当前 HEAD 逐条重核 §3.1–§3.12、复跑 docs 仓巡检脚本、逐个核对证据目录留存件；未改业务代码、契约、DDL、TASKS 或其它文档
+---
+
 # Tellurion 全方位与真实可用性审查
 
 > 日期：2026-12-10。审查执行时间跨 UTC 2026-12-09 晚至 12-10。
@@ -5,6 +11,23 @@
 > 性质：**只查不改业务**。本报告是本次新增文件；未修改代码、契约、DDL、TASKS 或既有文档，未 commit/push。
 > 主要核查基线：core `1ac4e05`、agent `7c3b55c`、UI `0d96d45`、orchestration `50a2767`、contracts `d63dadd`、kit `0cdc7bc`、data `f2498a9`、strategy `ee53aea`、risk `3823683`、analytics `0237f13`、broker `155f3cd`、docs `c39d8bc`。审查期间 core/agent 有并行提交，关键结论以所引当前代码和实际运行环境为准。
 > 证据目录：`%TEMP%/tellurion-audit-20261210/`。临时 worktree 与一次性数据库均已删除；未重启、重建或清理既有 `tellurion-next` 栈。
+
+---
+
+## 0. 订正记录（2026-12-12）
+
+2026-12-12 按**当前 HEAD** 逐条重核了 §3.1–§3.12（多数仓已比本报告基线前进），复跑了 docs 仓五个巡检脚本，并逐个核对了证据目录里的留存件。**所有主要发现的代码事实均仍成立**；本次只订正下列 6 处表述与证据口径，**未新增发现、未改判级**：
+
+| # | 位置 | 原表述的问题 | 订正 |
+|---|---|---|---|
+| C1 | §3.2 | 影响面未限定：本报告自测的有效口径是 `next_open`，而该口径下首日无成交，首个权益点恰等于初始资金，偏差**不出现** | 补范围限定：该缺陷只在 `same_close` 下生效，`next_open` 下为潜伏缺陷 |
+| C2 | §3.2 / §8.1 | 反例的输入形态未说明 | 补：反例是**以合成权益序列直接调用 `GenerateBacktestResult`**（`startEquity=999000`），不是引擎跑出的 run |
+| C3 | §3.3 | “window-lock 返回 400”与留存证据不符：`j4-wfa.ps1` 打的是 `POST /api/walkforward`（完整 WFA），不是 `/api/walkforward/window-lock`；“snake_case 成功签出 3 折”在证据目录里无留存件 | 按留存件重述，并把无留存件的数据点标为“未留存” |
+| C4 | §3.1 | 反例成交价 `9.9925` 高于止损事件价 `9.99`（多头平仓走 `price×(1−slippage)`，需约 −0.00025 的负滑点），报告未解释 | 补注：probe 的 tracker 滑点配置未随日志留存，该数无法从留存件复原；**结论（跌停日新增平仓）不受影响** |
+| C5 | 报告头 | 基线 SHA 与证据目录的 `git-baseline.txt` 对不上（该文件记 core `e2805ef`、agent `ccefc09`） | 补对照：12 仓中 10 仓一致，仅 core/agent 不一致（与“审查期间有并行提交”一致）；core 的 `1ac4e05` 由 `core-full-testrun.log` 的 `versionOverride` 佐证，agent 的 `7c3b55c` **无留存佐证** |
+| C6 | §8.1 | 文档巡检行漏了 `check_doc_links.py`，而该脚本**实际退出码为 1**（活跃层 5 条断链，全部是 `v3-implementation-vs-design-audit.md` 里的 `file:///` 链接，早于本次审查）；devkit 无验证行 | 补该行并写明真实退出码；补 devkit 行（基线已记录 HEAD `961d590`，但未作为 harness 执行） |
+
+同时补：§8.2 增加三条“本次未覆盖”的如实登记；新增 **附录 A 证据索引**（断言 → 留存文件），并标出**无留存件的断言**。
 
 ---
 
@@ -117,6 +140,8 @@
 - [tracker.ExecuteTrade](https://github.com/ruoxizhnya/tellurion/blob/1ac4e05/pkg/backtest/tracker/tracker.go#L364-L471)
 - 运行日志：`%TEMP%/tellurion-audit-20261210/probe-stoplimit3.log`、`probe-stoplimit-red.log`
 
+> **订正 C4（2026-12-12）**：留存日志记的成交价是 `price=9.9925`，高于止损事件价 `9.99`。多头平仓走 `price×(1−slippage)`，要得到 9.9925 需要约 −0.00025 的负滑点；probe 的 tracker 滑点配置未随日志留存，这个数**无法从留存件复原**。判定所依赖的事实是 `before=1 after=2 positions=0` 与 `AUDIT_TRADE[1] dir=close`，二者都在留存件里，**结论不受影响**。
+
 ### 3.2 P1：总收益与 Sharpe 漏掉首个权益基准（已复现）
 
 `GenerateBacktestResult` 用 `portfolioValues[0].TotalValue` 作为期初，而首个记录可能已经发生交易和费用；`initialCapital` 参数没有参与总收益基准。`CalculateReturns` 也从第二个点开始。
@@ -128,6 +153,14 @@
 首日交易越多、费用越大，收益和风险指标偏差越明显；不同策略若首日仓位不同，横向比较会失真。胜率的开仓费用归属和部分平仓费用也需要同批核对。
 
 证据：[performance.go](https://github.com/ruoxizhnya/tellurion/blob/1ac4e05/pkg/backtest/metrics/performance.go#L479-L517)、[CalculateReturns](https://github.com/ruoxizhnya/tellurion/blob/1ac4e05/pkg/backtest/metrics/performance.go#L92-L109)、`probe-trading-metrics.log`。
+
+> **订正 C1 / C2（2026-12-12）**
+>
+> **反例形态**：`probe-trading-metrics.log` 记的是 `total=0.001001001001001001 initial=1000000 end=1000000 startEquity=999000` —— 这是**以合成权益序列直接调用 `GenerateBacktestResult`** 的单元级反例，不是引擎跑出来的 run。它证明的是函数口径，不是某次真实回测的收益被算错。
+>
+> **影响范围必须限定**：本报告 §4.1 自测的有效口径是 `fill_timing=next_open`。该口径下待成交队列初值为空，首个交易日**没有任何成交**（信号、exec-algo 子单、止损均无），因此 `portfolioValues[0].TotalValue` 恰好等于初始资金，**偏差不出现**。该缺陷只在 `same_close`（首日即按收盘成交）下生效；在 `next_open` 下它是**潜伏缺陷**——一旦首日出现任何成交（未来改口径、加首日建仓、接入新执行路径）就会立刻变成真偏差。
+>
+> 因此本条的定级应读作「口径缺陷 + same_close 下生效」，而不是「当前默认口径下收益被系统性算错」。
 
 ### 3.3 P1：WFA 页面参数被静默忽略，默认请求不可依赖
 
@@ -148,6 +181,19 @@
 用户看到的窗口和实际执行窗口不一致；短区间页面操作直接失败。现有 UI 测试只验证“发了对象”，没有验证线上键名和后端解释。
 
 证据：[WalkForwardBatch.vue](https://github.com/ruoxizhnya/tellurion-ui/blob/0d96d45/web/src/pages/WalkForwardBatch.vue#L413-L428)、[contracts/domain/backtest.go](https://github.com/ruoxizhnya/tellurion-contracts/blob/d63dadd/domain/backtest.go#L87-L110)、[openapi.yaml](https://github.com/ruoxizhnya/tellurion/blob/1ac4e05/docs/openapi.yaml#L6444-L6461)、`wodyewvhnv` 命令输出、`j4-wfa.log`。
+
+> **订正 C3（2026-12-12）**：上面三条实测数据点里，**只有两条有留存件**，且端点与原表述不同：
+>
+> | 数据点 | 留存件 | 实际端点 |
+> |---|---|---|
+> | PascalCase 请求 → HTTP 400 | `j4-ui-exact-request.json` + `j4-wfa.log`（`===== ui-exact ===== HTTP 400`） | `j4-wfa.ps1` 打的是 `POST /api/walkforward`（**完整 WFA**），不是 `/api/walkforward/window-lock` |
+> | snake_case 合法小窗口 → 4 折、`oos_status=locked` | `j4-valid-small-request.json` + `j4-valid-small-response.json` + `j4-wfa.log` | `POST /api/walkforward` |
+> | “window-lock 返回 400『没有可锁定的折』” | **无留存件** | 未留存 |
+> | “snake_case 40/20 → 成功签出 3 折” | **无留存件** | 未留存 |
+>
+> 「没有可锁定的折」这句错误文案确实存在于 `pkg/backtest/walkforward/oos_lock.go`（窗口锁签发路径），但**本报告没有留存任何打到 `/api/walkforward/window-lock` 的请求**。原表述把 400 归到 window-lock 端点，这一点无证据支撑，按上表重述。
+>
+> 不受影响的部分：PascalCase 请求被静默丢弃、回落 250/60/60、UI 注释与 OpenAPI 仍是旧口径——这三条由代码与留存请求体直接证明，仍成立。
 
 ### 3.4 P1：冻结协议 replay 的跨仓请求形状不兼容（真实 HTTP 复现）
 
@@ -455,12 +501,16 @@ L0 不可达；L1 仅代码/API 碎片；L2 可由开发者手工拼通；L3 用
 | orchestration research/promotion/httpapi/evidencebundle | 通过 |
 | data / risk / strategy / analytics / broker / contracts / kit 默认测试 | 通过 |
 | 文档 count/archive/guide/repo docs | count 无 workspace 通过；workspace pin 10 处漂移；archive/guide/repo docs 通过 |
+| 文档链接检查 `check_doc_links.py`（**订正 C6 补入**） | **退出码 1**：活跃层 597 条链接、5 条断链，全部是 `docs/reviews/2026-12-08/v3-implementation-vs-design-audit.md` 里的 `file:///` 链接，**早于本次审查**，非本报告引入 |
+| `tellurion-devkit`（**订正 C6 补入**） | 基线已记录 HEAD `961d590`；**未作为 harness 执行**，仅静态阅读 `START-HERE.md` 的证据规则 |
 | 15 个 UI 路由 | 实际打开，无控制台错误和 4xx/5xx |
 | 手工同步回测 | 实际完成并读取 report/provenance/monitor |
 | 合法小窗口 WFA | 实际完成 4 折，locked |
 | 协议 replay 负向 HTTP | 400 `definition_hash_required` |
 | 跌停止损反例 | 先复现成交，再以“不应成交”断言得到预期 FAIL |
-| 收益基准反例 | 复现 +0.1001% 与初始资金应为 0 的差异 |
+| 收益基准反例 | 复现 +0.1001% 与初始资金应为 0 的差异（**订正 C2**：合成权益序列直调 `GenerateBacktestResult` 的单元级反例，非引擎 run） |
+
+> **留存件核对（2026-12-12）**：本表并非每一行都有留存件。逐行映射见 **附录 A**；其中「协议 replay 负向 HTTP 400」「§3.8 的三个读数（calibration / pending / experiments）」「§3.3 的 window-lock 400 与 3 折」在证据目录里**没有对应文件**，只能按“当时执行过、结果未留存”登记，不应按 E3 证据等级引用。
 
 ### 8.2 明确未验证 / 不能据此下结论
 
@@ -472,6 +522,9 @@ L0 不可达；L1 仅代码/API 碎片；L2 可由开发者手工拼通；L3 用
 - 未查询当前部署数据库来归因 `experiments=0` 与 `adoption=3` 的具体来源；只确认了计数定义和可能路径。
 - 未做用户访谈或计时实验；满意度与认知负荷来自页面走查和可观察操作，不是统计意义上的可用性研究。
 - 未评价任何策略的收益水平或未来有效性，报告中的 run 仅作链路证据。
+- **（2026-12-12 补登记）** 未把 `tellurion-devkit` 作为 harness 执行，只读了它的证据规则；因此“独立验收框架可用”这一优点是文档级判断，不是本次跑通的结果。
+- **（2026-12-12 补登记）** 未给出 ISO 9241-11 的效果 / 效率 / 满意度**代理指标数字**（任务完成率、重复操作次数、错误次数、关键等待时间、文档跳数）。§7 只声明未做计时访谈，正文也没有这些数字；本报告的“可用性”结论因此只到页面走查与可观察操作这一层。
+- **（2026-12-12 补登记）** 未盘点第三档 F 组的工程质量项：死路由 / 死页面、超大文件、全局状态、生产零消费者包、资源池。依赖漏洞扫描已在上面声明未做。
 
 ---
 
@@ -507,3 +560,46 @@ L0 不可达；L1 仅代码/API 碎片；L2 可由开发者手工拼通；L3 用
 10. **DOCS-TRUTH-SYNC**：pin、启动指南、备份、手工单、V3 状态、UI 台账和 OpenAPI 描述。
 
 其中 1–5 应先于任何“策略已通过验证”的对外结论；6–8 是产品从“能跑”变成“愿意每天用”的关键；9 是真钱重开的前置，不应与普通研究功能混在同一阶段。
+
+---
+
+## 附录 A：证据索引（2026-12-12 核对）
+
+证据目录 `%TEMP%/tellurion-audit-20261210/` 共 50 个文件，2026-12-12 逐个核对仍在（临时 worktree `wt-core` 已按声明删除）。
+
+### A.1 有留存件的断言
+
+| 报告位置 | 断言 | 留存件 |
+|---|---|---|
+| §3.1 | 跌停日止损旁路新增平仓 | `probe-stoplimit3.log`（`before=1 after=2 positions=0`、`AUDIT_TRADE[1] dir=close qty=100 price=9.9925`）；`probe-stoplimit-red.log`（断言后 expected 1 / actual 2，FAIL） |
+| §3.2 | 收益基准漏首个权益点 | `probe-trading-metrics.log`（`total=0.001001001001001001 initial=1000000 end=1000000 startEquity=999000`） |
+| §3.3 | PascalCase 请求被拒 / snake_case 成功 4 折 locked | `j4-ui-exact-request.json`、`j4-valid-small-request.json`、`j4-valid-small-response.json`、`j4-wfa.log`、`j4-wfa.ps1` |
+| §3.5 | 快照读裸表名的测试盲区 | `probe-fundamentals.log`（该用例 PASS —— 正是“写裸表、读裸表”所以测不出生产空读） |
+| §4.1 | 手工同步回测样例 | `j2-backtest.log`（run id `098f8c53-b357-46d4-9a73-c3b76f1d7168`、7 笔成交、`fill_timing=next_open`）、`j2-valid-response.json`、`j2-missing-lock-error.json`、`j2-drift-form-slippage-error.json` |
+| §8.1 | core 全量真库 `-race` + 覆盖率 | `core-full-testrun.log`（`go test ./... -count=1 -race`、`versionOverride=1ac4e05…`、总量 76.8%、`pkg/backtest` 82.9%、门通过） |
+| §8.1 | core 无 DSN 时 DB 用例直接失败 | `core-target-tests.log`（5 条 `--- FAIL`，均为 `TEST_DATABASE_DSN 未设置`） |
+| §8.1 | UI lint / typecheck / 单测 / build | `ui-lint.log`、`ui-typecheck.log`、`ui-unit-tests.log`（88 files / 932 passed）、`ui-build.log` |
+| §8.1 | 15 个 UI 路由无控制台错误与 4xx/5xx | `ui-recon.log`、`ui-recon.json`、`ui-recon.cjs` + 15 张 `.png` |
+| §8.1 | agent / orchestration 关键包 | `agent-target-tests.log`、`orch-target-tests.log` |
+| §8.1 | 七个仓默认测试 | `data-tests.log`、`risk-tests.log`、`strategy-tests.log`、`analytics-tests.log`、`broker-tests.log`、`contracts-tests.log`、`kit-tests.log`（均为 `ok` 行；**未记录退出码**） |
+
+### A.2 无留存件的断言（按“当时执行过、结果未留存”登记，不得按 E3 引用）
+
+- §3.3 的「window-lock 返回 400『没有可锁定的折』」与「snake_case 40/20 → 成功签出 3 折」——留存的 `j4-wfa.ps1` 打的是 `/api/walkforward`。
+- §3.4 的 replay `400 definition_hash_required` 响应体——证据目录里没有任何 orchestration 的 HTTP 日志。
+- §3.8 的三个读数（`/api/pipeline/calibration` `sample_size=0/pending=3`、`/api/review/pending` `pending=3`、`/api/pipeline/experiments/count` `count=0`）。
+- §8.1 的「core build / vet / gofmt 通过」——无对应日志。
+- §8.1 的文档巡检四个脚本结果——2026-12-12 复跑可复现（`check_archive_index` / `check_guide_refs` / `check_repo_docs` 退出码 0；`check_doc_counts --workspace ..` 退出码 1、10 处漂移；`check_doc_links` 退出码 1、5 条断链），但本次审查当时未留存。
+
+### A.3 基线 SHA 对照（订正 C5）
+
+`git-baseline.txt`（12-09 23:28 采集）与本报告头逐仓对照：
+
+| 仓 | `git-baseline.txt` | 报告头 | 一致 |
+|---|---|---|---|
+| core | `e2805ef` | `1ac4e05` | ✗（`core-full-testrun.log` 的 `versionOverride` 佐证 `1ac4e05`） |
+| agent | `ccefc09` | `7c3b55c` | ✗（**无留存佐证**） |
+| UI / data / strategy / risk / orchestration / analytics / broker / contracts / kit / docs | `0d96d45` / `f2498a9` / `ee53aea` / `3823683` / `50a2767` / `0237f13` / `155f3cd` / `d63dadd` / `0cdc7bc` / `c39d8bc` | 同左 | ✓（10 仓） |
+| devkit | `961d590` | 未列 | — |
+
+不一致的只有 core 与 agent 两仓，与报告头“审查期间 core/agent 有并行提交”一致；agent 侧缺留存佐证这一点已在此登记。
